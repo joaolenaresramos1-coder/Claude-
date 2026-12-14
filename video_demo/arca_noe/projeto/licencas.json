@@ -1,0 +1,38 @@
+{
+ "c04_nasa_pia03399.jpg": {
+  "file": "PIA03399",
+  "license": "Domínio público (NASA)",
+  "artist": "NASA",
+  "url": "https://images-assets.nasa.gov/image/PIA03399/PIA03399~orig.jpg"
+ },
+ "c04_nasa_iss064e029480.jpg": {
+  "file": "iss064e029480",
+  "license": "Domínio público (NASA)",
+  "artist": "NASA",
+  "url": "https://images-assets.nasa.gov/image/iss064e029480/iss064e029480~large.jpg"
+ },
+ "c04_nasa_iss028e015023.jpg": {
+  "file": "iss028e015023",
+  "license": "Domínio público (NASA)",
+  "artist": "NASA",
+  "url": "https://images-assets.nasa.gov/image/iss028e015023/iss028e015023~large.jpg"
+ },
+ "c04_nasa_sl3-122-2562.jpg": {
+  "file": "sl3-122-2562",
+  "license": "Domínio público (NASA)",
+  "artist": "NASA",
+  "url": "https://images-assets.nasa.gov/image/sl3-122-2562/sl3-122-2562~large.jpg"
+ },
+ "c04_0_mount_ararat_armenia_1922.jpg": {
+  "file": "Mount Ararat, Armenia (1922)",
+  "license": "Domínio público",
+  "artist": "Library of Congress",
+  "url": "https://www.loc.gov/"
+ },
+ "c04_1_mount_ararat_the_resting_place_of_the_ar.jpg": {
+  "file": "Mount Ararat, the resting place of the ark (gravura do séc. XIX)",
+  "license": "Domínio público",
+  "artist": "Library of Congress",
+  "url": "https://www.loc.gov/"
+ }
+}
