@@ -1,0 +1,2 @@
+var IMG_BC1='c01_2_banco_central_do_brasil_de_fortaleza_0.jpg',IMG_CENTRO1='c01_3_banco_central_do_brasil_de_fortaleza_0.jpg',IMG_BC2='c01_0_banco_central_do_brasil_de_fortaleza.jpg';
+var IMG_PF1='c01_1_banco_central_do_brasil_de_fortaleza_0.jpg',IMG_BC3='c01_2_banco_central_do_brasil_de_fortaleza_0.jpg',IMG_BC2B='c01_3_banco_central_do_brasil_de_fortaleza_0.jpg';

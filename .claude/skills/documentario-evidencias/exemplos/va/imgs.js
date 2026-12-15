@@ -1,0 +1,6 @@
+var IMG_PET='c00_pet_0_the_tiber_castle_st_angelo_and_st_peter.jpg',IMG_SWISS='c00_sw_0_clare_boothe_luce_with_a_priest_and_vat.jpg',IMG_LOGGIA='c00_vat_0_arabesque_decorations_on_pilaster_in_th.jpg';
+var IMG_LEO1='c02_leo_0_pope_leo_xiii_three_quarter_length_port.jpg',IMG_LEO2='c02_leo_1_pope_leo_xiii_half_length_portrait_seat.jpg';
+var IMG_CAT1='c04_cat_0_catherine_of_aragon_consort_of_henry_vi.jpg',IMG_CAT2='c04_cat_1_catherine_d_aragon.jpg',IMG_CLE='c04_cle_1_pope_clement_vii_1478_1534.jpg',IMG_HENANNE='c04_hen_0_henry_s_reconciliation_with_anne_boleyn.jpg',IMG_HEN1='c04_hen_1_henry_viii.jpg';
+var IMG_GAL2='c05_gal_0_galileo_offering_his_telescope_to_three.jpg',IMG_GAL1='c05_gal_1_galileo_galilei_half_length_portrait_fa.jpg',IMG_NAP='c05_nap_0_napoleon_bonaparte_half_length_portrait.jpg';
+var IMG_BIB='c08_lib_0_roma_biblioteca_vaticana.jpg',IMG_PIO='c09_pio_1_pope_pius_xii_half_length_portrait_stan.jpg',IMG_ROMA44='c09_wwii_1_along_the_road_to_rome_italy_two_lines_o.jpg';
+var IMG_REF1='c11_ref_0_50_refugee_children_arrive_to_be_adopted.jpg',IMG_REF2='c11_ref_1_babes_without_a_nation_these_little_girl.jpg',IMG_MAN1='c12_man_0_medieval_illuminated_manuscripts_the_an.jpg',IMG_MAN2='c12_man_1_medieval_illuminated_manuscripts_virgin.jpg';
