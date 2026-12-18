@@ -51,7 +51,7 @@ ANIMS.rota_voo=function(b,o,idx){const {world,hud,film}=animBase(b);const c=G(wo
   const p2=svgEl('path',{d:`M${IG[0]} ${IG[1]} C ${IG[0]+10} ${IG[1]-40}, ${IG[0]-40} ${IG[1]-30}, ${PN[0]} ${PN[1]} L${LR[0]} ${LR[1]}`,stroke:GOLD,'stroke-width':5,fill:'none'},c);const L2=p2.getTotalLength();
   const E=pj9(...END9);const p3=svgEl('path',{d:`M${LR[0]} ${LR[1]} C ${LR[0]-120} ${LR[1]+120}, ${LR[0]-160} ${LR[1]+380}, ${E[0]} ${E[1]}`,stroke:ARC9,'stroke-width':5,'stroke-dasharray':'4 14','stroke-linecap':'round',fill:'none'},c);const L3=p3.getTotalLength();p3.setAttribute('opacity',0);const dots3=[...Array(60)].map((_,i)=>{const pp=p3.getPointAtLength((i+0.5)/60*L3);return svgEl('circle',{cx:pp.x,cy:pp.y,r:4,fill:ARC9,opacity:0},c);});
   const q=G(c,{opacity:0});tx6(q,'?',E[0]+40,E[1]+10,90,ARC9,'middle','Libre Baskerville');
-  const radar=G(c,{opacity:0});svgEl('circle',{cx:LR[0],cy:LR[1],r:22,fill:'none',stroke:GOLD,'stroke-width':3},radar);svgEl('rect',{x:LR[0]-260,y:LR[1]-90,width:250,height:56,fill:PAPER9,stroke:ink,'stroke-width':3},radar);tx6(radar,'ÚLTIMO PONTO NO RADAR',LR[0]-135,LR[1]-54,16,RED);
+  const radar=G(c,{opacity:0});svgEl('circle',{cx:LR[0],cy:LR[1],r:22,fill:'none',stroke:GOLD,'stroke-width':3},radar);svgEl('rect',{x:LR[0]-340,y:LR[1]-90,width:330,height:56,fill:PAPER9,stroke:ink,'stroke-width':3},radar);tx6(radar,'ÚLTIMO PONTO NO RADAR',LR[0]-175,LR[1]-54,16,RED);
   const pings=[...Array(7)].map((_,i)=>svgEl('circle',{cx:0,cy:0,r:10,fill:'none',stroke:'#7fd1b0','stroke-width':3,opacity:0},c));
   const pl9=plane9(c,0.9);const tv=o.volta?T(o.volta):b.t0+3,tp=o.pings?T(o.pings):tv+3;
   const clk=G(world,{opacity:0});svgEl('rect',{x:1560,y:880,width:300,height:110,fill:PAPER9,stroke:ink,'stroke-width':3},clk);const ct=tx6(clk,'',1710,948,40,ink,'middle','Libre Baskerville');tx6(clk,'8 MAR 2014',1710,980,16,RED);
@@ -295,7 +295,7 @@ ANIMS.relevo=function(b,o,idx){const {world,hud,film}=animBase(b);const c=G(worl
   ITEMS.push(t=>{if(!film(t))return;const k=P(t,b.t0+0.3,b.t1-0.5);const ax=lerp(A0[0],1500,k),ay=A0[1]+Math.sin(t*1.5)*6;au.setAttribute('transform',`translate(${ax},${ay})`);
     const L=[ax-40,ay+14],Rr=[ax+420,ay+14];beam.setAttribute('d',`M${ax} ${ay+14} L${ax-120} ${ay+420} L${ax+260} ${ay+420}Z`);
     const ks=P(t,ts,ts+0.6);sh.setAttribute('d','M700 640 L760 880 L820 900 L880 640Z');sh.setAttribute('opacity',ks*0.6);ring(eo(ks));lb.setAttribute('opacity',ks);lb2.setAttribute('opacity',P(t,te,te+0.4));
-    const z=eio(P(t,ts-0.5,ts+1));cam6(c,lerp(960,800,z),lerp(560,760,z),lerp(1,1.5,z));vis(h1,t,b.t0+0.3);});};
+    const z=eio(P(t,ts-0.5,ts+1));cam6(c,lerp(960,880,z),lerp(560,640,z),lerp(1,1.2,z));vis(h1,t,b.t0+0.3);});};
 
 // ---------- 14. a janela do tempo bom ----------
 ANIMS.janela=function(b,o,idx){const {world,hud,film}=animBase(b);const c=G(world);
