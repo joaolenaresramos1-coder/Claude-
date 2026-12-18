@@ -48,6 +48,7 @@ Isso transcreve (faster-whisper), alinha palavras ao roteiro e insere **pausas d
   - extras6 (crime): mapa_centro, tunel, tunel_dentro, cofre, cctv, dinheiro, calendario, cegonha, investigacao, recuperado, fachada, planta, pacote
   - extras7 (arqueologia): mapa_ararat, formacao, radar, solo, corte, perfuracao, fragmentos, drone, geologia, laboratorio
   - extras8 (arquivos/documentos): bunker, estantes, selos, bula, catalogo, cartas (mapa-múndi com cartas voando), pontificados, canal, carta42, pedidos, cronovisor
+  - extras9 (busca no mar / aviação): rota_voo, arcos (satélite e 7º arco), contrato (balança "no find, no fee"), auv (robô submarino + vista de cima), sonar (mosaico), tempestade, cronologia (marcos 2025–2027), mapa_busca (áreas no Índico), deriva (destroços até a África), flaperon, planeio, dezembro (calendário), relevo (zona de sombra), janela (meses de mar calmo)
 - **Padrão exigido: animações muito detalhadas.** Para cada tema novo, crie `anims/extrasN.js` com 8–12 animações específicas (helpers: `tx6, G, cam6, ring6, grad6, rgrad6, hatch6, stamp7, blob7, boat7, lines8, seal8, box8`; padrão `ANIMS.x=function(b,o){const {world,hud,film}=animBase(b);…ITEMS.push(t=>{if(!film(t))return;…})}`).
 - Regras do motor:
   - `T('frase')` só no momento de montar a cena, **nunca dentro de `ITEMS.push`**.
