@@ -68,6 +68,7 @@ Regras visuais: zoom suave; **nenhuma imagem repetida em sequência, nem reutili
 bash $K/scripts/render.sh $P       # em background (~15–25 min), 6 partes
 python3 $K/scripts/musica.py $P "Night Vigil,Echoes of Time,The Descent,Long Note Four,Despair and Triumph,Ascending the Vale"
 bash $K/scripts/mix_final.sh $P video_demo/<tema>/<tema>_1080p.mp4
+# música -9 dB e efeitos -11 dB (pedido do usuário: mais baixos e agradáveis). Ajuste com MUS_DB=-12 SFX_DB=-14 bash …
 ```
 Faixas disponíveis em `musica/`: Night Vigil, Echoes of Time, The Descent, Long Note Four, Despair and Triumph, Ascending the Vale, Interloper, Mechanolith, Volatile Reaction, Hitman, Hero Down, Rising Tide. A música troca nas pausas dos capítulos.
 
