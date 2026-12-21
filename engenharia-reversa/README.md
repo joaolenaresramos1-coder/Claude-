@@ -56,3 +56,12 @@ servir de referência a um jogo de MMA **original**. Nenhum arquivo do jogo
 - Extrair e descriptografar os overlays (`GameCore.bin` etc.).
 - Documentar as fórmulas (dano, cansaço, finalização) em linguagem própria,
   para usar no jogo original.
+
+## Do estudo para o jogo original (`jogo/index.html`)
+Conceitos aproveitados (com valores e nomes próprios, nada copiado):
+- Atributos base + habilidades, com custo de evolução que cresce por faixa.
+- Defesa alta/baixa (`UpperGuard`/`LowerGuard`), estado atordoado (`Rocked`),
+  contragolpe.
+- Posições de chão em escada (guarda → meia-guarda → cem-quilos → montada →
+  costas), com custo de fôlego para transição (`Position Cost`) e reversões.
+- Finalização como cabo de guerra (`Submission_Seesaw`).
