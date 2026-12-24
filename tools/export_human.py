@@ -69,18 +69,12 @@ def find(pat):
 ITEMS = {  # nome: (mhclo, textura, normal, tamanho)
  'eyes': ('sys/eyes/high-poly/high-poly.mhclo', None, None, 0),
  'teeth': ('sys/teeth/teeth_base/teeth_base.mhclo', 'sys/teeth/teeth_base/teeth.png', None, 256),
- 'lashes': ('sys/eyelashes/eyelashes01/eyelashes01.mhclo', 'sys/eyelashes/eyelashes01/eyelashes01.png', None, 512),
- 'gloves': ('pk/gloves01_cc0/clothes/learning_mma*/*.mhclo', None, None, 0),
- 'trunks': ('pk/pants03_ccby/clothes/mindfront*01/*.mhclo', 'pk/pants03_ccby/clothes/mindfront*01/M_Swimming_trunks_01.png', 'pk/pants03_ccby/clothes/mindfront*01/*NRM.png', 1024),
- 'trunks2': ('pk/pants03_ccby/clothes/mindfront*02/*.mhclo', 'pk/pants03_ccby/clothes/mindfront*02/*02.png', 'pk/pants03_ccby/clothes/mindfront*02/*NRM.png', 1024),
+ 'trunks': ('pk/pants03_ccby/clothes/mindfront*01/*.mhclo', None, None, 0),
+ 'trunks2': ('pk/pants03_ccby/clothes/mindfront*02/*.mhclo', None, None, 0),
+ 'low_m': ('sys/proxymeshes/male1591/male1591.proxy', None, None, 0),
+ 'low_f': ('sys/proxymeshes/female1605/female1605.proxy', None, None, 0),
 }
-for i in ('001', '003', '006', '008', '010', '012'):
-    ITEMS['brow' + i] = (f'sys/eyebrows/eyebrow{i}/*.mhclo', f'sys/eyebrows/eyebrow{i}/eyebrow{i}.png', None, 256)
-for h in ('short01', 'short02', 'short03', 'short04', 'afro01', 'braid01', 'ponytail01'):
-    ITEMS['hair_' + h] = (f'sys/hair/{h}/{h}.mhclo', f'sys/hair/{h}/*diffuse.png', None, 1024)
-ITEMS['hair_crop'] = ('pk/hair01_cc0/hair/culturalibre_hair_02/*.mhclo', 'pk/hair01_cc0/hair/culturalibre_hair_02/*iff*.png', None, 1024)
-ITEMS['hair_bun'] = ('pk/hair01_cc0/hair/rehmanpolanski*/*.mhclo', 'pk/hair01_cc0/hair/rehmanpolanski*/*.png', None, 1024)
-ITEMS['hair_braids'] = ('pk/hair01_cc0/hair/elvs_double*/*.mhclo', 'pk/hair01_cc0/hair/elvs_double*/*.png', None, 1024)
+for i in ('001', '006', '008', '012'): ITEMS['brow' + i] = (f'sys/eyebrows/eyebrow{i}/*.mhclo', f'sys/eyebrows/eyebrow{i}/eyebrow{i}.png', None, 256)
 
 clos = {}; used = set()
 for k, (p, t, n, sz) in ITEMS.items():
@@ -244,16 +238,14 @@ for k, c in clos.items():
         im = im.convert('RGBA' if alpha else 'RGB').resize((c['sz'],) * 2, Image.LANCZOS)
         fn = f"{k}_{kind}.{'webp' if alpha else 'jpg'}"; im.save(f'{OUT}/{fn}', quality=84); items[k][kind] = fn
 for e in ('brown', 'blue', 'green', 'grey', 'brownlight', 'deepblue'):
-    Image.open(f'{SRC}/sys/eyes/materials/{e}_eye.png').convert('RGBA').resize((512, 512), Image.LANCZOS).save(f'{OUT}/eye_{e}.webp', quality=90)
+    Image.open(f'{SRC}/sys/eyes/materials/{e}_eye.png').convert('RGBA').resize((256, 256), Image.LANCZOS).save(f'{OUT}/eye_{e}.webp', quality=90)
 
 # ---------- peles ----------
 SK = {'m_cauc1':'sys/skins/young_caucasian_male/*diffuse.png','m_cauc2':'sys/skins/young_caucasian_male2/*diffuse2.png','m_cauc3':'sys/skins/middleage_caucasian_male/*diffuse.png',
  'm_asian':'sys/skins/young_asian_male/*diffuse3.png','m_eur':'pk/skins02_cc0/skins/onlytheghosts*/*diffuse.png','m_ging':'pk/skins02_cc0/skins/toigo*ginger/*Ginger.png','m_bronze':'pk/skins02_cc0/skins/toigo*bronze/*Bronze.png',
  'm_afr1':'pk/skins02_cc0/skins/mindfront_skin_male*/skin_male_african_middleage.png','m_afr2':'sys/skins/middleage_african_male/*diffuse.png','m_aksel':'pk/skins02_cc0/skins/mindfront_aksel*/Aksel_Skin_diffuse.png',
  'f_cauc':'sys/skins/young_caucasian_female/*diffuse.png','f_asian':'sys/skins/young_asian_female/*diffuse3.png','f_afr':'sys/skins/middleage_african_female/*diffuse.png'}
-for k, p in SK.items(): Image.open(find(p)).convert('RGB').save(f'{OUT}/skin_{k}.jpg', quality=84)
-Image.open(find('pk/skins02_cc0/skins/mindfront_skin_male*/*NRM.png')).convert('RGB').save(f'{OUT}/skin_nrm.jpg', quality=88)
-Image.open(find('pk/skins02_cc0/skins/mindfront_aksel*/*SPEC.png')).convert('L').resize((1024, 1024)).save(f'{OUT}/skin_spec.jpg', quality=84)
+for k, p in SK.items(): Image.open(find(p)).convert('RGB').resize((512, 512), Image.LANCZOS).save(f'{OUT}/skin_{k}.jpg', quality=88)
 open(f'{OUT}/human.bin', 'wb').write(blob)
 json.dump(dict(nv=NV, nb=NB, nj=NJ, bones=bones, arrays=man, targets=tdir, items=items, skins=list(SK)), open(f'{OUT}/human.json', 'w'), separators=(',', ':'))
 print('bin MB', len(blob) / 1e6)
@@ -289,5 +281,9 @@ goat=ss(.8,1.2,lips)*(1-ss(.24,.36,x))*(1-ss(6.52,6.62,y))*ss(6.0,6.15,y)*ss(.7,
 sc=np.nan_to_num(np.maximum(ss(7.95,8.12,y)*1.0,ss(7.3,7.6,y)*(1-ss(.35,.75,z)))*(pos[...,1]>6.4))
 from PIL import ImageFilter
 m=np.stack([beard,must,goat],-1)*face[...,None]; m=np.nan_to_num(m)
-Image.fromarray((m*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)).save(f'{OUT}/mask_beard.png')
-Image.fromarray((sc*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)).save(f'{OUT}/mask_scalp.png')
+Image.fromarray((m*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.5)).resize((512,512)).save(f'{OUT}/mask_beard.png')
+Image.fromarray((sc*255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)).resize((512,512)).save(f'{OUT}/mask_scalp.png')
+# relevo dos músculos como sombra pintada (do mapa de normais CC0)
+nm = np.asarray(Image.open(find('pk/skins02_cc0/skins/mindfront_skin_male*/*NRM.png')).convert('RGB').resize((1024, 1024), Image.LANCZOS), np.float32) / 127.5 - 1
+sh = 1 - np.clip(np.hypot(nm[..., 0], nm[..., 1]) * 1.15, 0, .75); sh = np.where(np.isfinite(pos[..., 0]) , sh, 1)
+Image.fromarray((np.clip(sh, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)).resize((512, 512)).save(f'{OUT}/muscle.jpg', quality=88)
