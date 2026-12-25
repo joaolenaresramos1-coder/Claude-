@@ -15,7 +15,12 @@ export class Show {
   get speed() { const w = WALK[this.id] || WALK.calmo; return clipOf(w[0]).v * this.v.rig.leg * w[1] * this.mul; }
   step(dt, F, op) {
     this.t += dt; this.dt = dt; const v = this.v, r = v.rig; v.mood = null; this.flat = 0; this.floorY = this.y; this.aim = {}; r.curl.l = r.curl.r = .32;
-    if (this.kind === 'walk') this.walk(dt); else if (this.kind === 'win') (WIN[this.id] || WIN.bracos)(this, this.t, op); else (POSE[this.id] || POSE.parado)(this, this.t, op); this.girdle(); this.clear();
+    if (this.kind === 'walk') this.walk(dt); else if (this.kind === 'win') (WIN[this.id] || WIN.bracos)(this, this.t, op), this.dodge(op, dt); else (POSE[this.id] || POSE.parado)(this, this.t, op); this.girdle(); this.clear();
+  }
+  /** comemorando perto de quem está caído: contorna o corpo dele em vez de pisar em cima */
+  dodge(op, dt) {
+    const R = op?.rig; if (!R || !op.b.root.visible || R.P[0].y > .5 || this.v.rig.P[0].y > 1.5) return; let d = 9, n = V(); const p = V(this.x, 0, this.z), L = [5, 3, 0].map(i => R.P[i]), seg = (a, b) => { const A = V(a.x, 0, a.z), D = V(b.x - a.x, 0, b.z - a.z), t = clamp(p.clone().sub(A).dot(D) / (D.lengthSq() + 1e-6)), q = p.clone().sub(A.addScaledVector(D, t)), l = q.length(); if (l < d) { d = l; n = q; } }; for (const q of 'lr') for (const c of ['calf_', 'foot_']) L.push(R.P[SI[c + q]]); seg(L[0], L[1]); seg(L[1], L[2]); seg(L[2], L[3]); seg(L[3], L[4]); seg(L[2], L[5]); seg(L[5], L[6]);
+    const m = .46 * this.v.k; if (d >= m) return; if (d < .01) n.set(-this.z, 0, this.x); n.normalize().multiplyScalar(Math.min(m - d, 1.6 * dt)); this.x += n.x; this.z += n.z;
   }
   /** ombro no lugar (ver FighterView.lower). A mão que tinha destino, cintura ou braço cruzado, volta para ele */
   girdle() { const r = this.v.rig, H = {}; for (const q in this.aim) { const i = SI['upperarm_' + q]; H[q] = [r.P[i + 2].clone(), r.P[i + 1].clone(), r.W[i + 1].clone()]; } if (!this.v.lower(this.dt)) return; for (const q in H) { const i = SI['upperarm_' + q], [p, e, f] = H[q], [w, pole] = this.aim[q]; if (w < .02) continue; r.ik(i, r.P[i + 2].clone().lerp(p, w), 1, e.lerp(pole, .35)); r.W[i + 2].premultiply(r.W[i + 1].clone().multiply(f.invert())); } r.fk(); }

@@ -26,6 +26,10 @@ export class Ragdoll {
     this.jaw = 0;
   }
   i(n) { return this.b[BI[n]]; }
+  /** pés que estavam no chão ficam presos pelo atrito enquanto há peso em cima. at: calcanhar ou ponta; keep: pés que os músculos não conseguem tirar do chão */
+  pin(at, keep = '') { this.pins = []; this.pk = 1; for (const s of 'lr') { const b = this.i('foot_' + s), P = b.pts, m = P.reduce((a, v) => Math.min(a, v.y), 9), Z = P.filter(v => v.y < m + .02).map(v => v.z), z = at === 'heel' ? Math.min(...Z) + .03 : Math.max(...Z) - .07, r = V(0, m, z), x = r.clone().applyQuaternion(b.q).add(b.x); if (x.y < .09) { x.y = Math.min(x.y, .012); this.pins.push({ b, r, x, keep: keep.includes(s) }); } } }
+  /** o pé preso só escorrega quando o corpo puxa de verdade; solta quando sai do chão */
+  hold() { for (const p of this.pins) { const b = p.b, r = a1.copy(p.r).applyQuaternion(b.q), d = a2.copy(p.x).sub(b.x).sub(r), up = -d.y; if (!p.keep || d.y > 0) d.y = 0; const l = d.length(); if (l < 1e-5) continue; if (l > .05) p.x.addScaledVector(d, -(l - .05) / l); const n = a3.copy(d).divideScalar(l), k = Math.min(l, .05) * this.pk * .8 * (p.keep ? 1 : cl(1.4 - up / .07, 0, 1)) / this.iw(b, r, n); this.ap(b, r, n, k); } }
   /** impulso em m/s no corpo n, com giro opcional */
   hit(n, v, w) { const b = this.i(n); b.v.add(v); if (w) b.w.add(w); }
   all(v) { for (const b of this.b) b.v.add(v); }
@@ -59,6 +63,7 @@ export class Ragdoll {
       for (const b of B) { b.xp.copy(b.x); b.qp.copy(b.q); b.v.y -= 9.81 * h; b.x.addScaledVector(b.v, h); this.rot(b, a1.copy(b.w).multiplyScalar(h)); b.qa.copy(b.q).multiply(b.A); }
       for (let i = B.length - 1; i > 0; i--) { this.joint(B[i], h); B[i].qa.copy(B[i].q).multiply(B[i].A); }
       for (const [i, j, C, D] of this.pairs) { const A = B[i], E = B[j], hA = this.rig.b.rest[SEG[C.s]].h, hE = this.rig.b.rest[SEG[D.s]].h; const w = (b, c, v, o) => o.copy(v).add(c).sub(b.L).applyQuaternion(b.q).add(b.x); const p0 = w(A, hA, C.a, V()), p1 = w(A, hA, C.b, V()), q0 = w(E, hE, D.a, V()), q1 = w(E, hE, D.b, V()); if (p0.distanceToSquared(q0) > .8) continue; const l = closest(p0, p1, q0, q1), d = (C.r + D.r) * .92 - l; if (d > 0) { const nn = cp.n.clone(), rr = cp.p.clone().sub(A.x), rq = cp.q.clone().sub(E.x), k = Math.min(d, .004) / (this.iw(A, rr, nn) + this.iw(E, rq, nn)); this.ap(A, rr, nn, k); this.ap(E, rq, nn, -k); } }
+      if (this.pins && this.pk > 0) this.hold();
       if (this.ops) for (const b of B) { if (/foot|lower/.test(b.n)) continue; const c0 = this.px.caps.find(c => c.s === b.s); if (!c0) continue; const hA = this.rig.b.rest[b.n].h, p0 = V().copy(c0.a).add(hA).sub(b.L).applyQuaternion(b.q).add(b.x), p1 = V().copy(c0.b).add(hA).sub(b.L).applyQuaternion(b.q).add(b.x); for (const o of this.ops) { if (o.k === 'A' || o.k === 'F' || p0.distanceToSquared(o.A) > .6) continue; const l = closest(p0, p1, o.A, o.B), d = (c0.r + o.r) * .9 - l; if (d > 0) { const nn = cp.n.clone(); nn.y *= .3; nn.normalize(); const rr = cp.p.clone().sub(b.x); this.ap(b, rr, nn, Math.min(d, .003) / this.iw(b, rr, nn)); } } }
       n.set(0, 1, 0); for (const b of B) for (const v of b.pts) { r.copy(v).applyQuaternion(b.q); const y = r.y + b.x.y; if (y < 0) { const y0 = pp.copy(v).applyQuaternion(b.qp).y + b.xp.y; this.contact(b, r, n, -y, Math.max(0, -y0), this.mu ?? 1, h); } }
       for (const b of B) { if (b.x.x * b.x.x + b.x.z * b.x.z < 14) continue; for (const wn of WALL) { if (b.x.dot(wn) < this.lim - .6) continue; for (const v of b.pts) { r.copy(v).applyQuaternion(b.q); const e = r.dot(wn) + b.x.x * wn.x + b.x.z * wn.z - this.lim; if (e > 0) { const e0 = pp.copy(v).applyQuaternion(b.qp).add(b.xp).dot(wn) - this.lim; this.contact(b, r, a6.copy(wn).negate().clone(), e, Math.max(0, e0), .35, h); } } } }

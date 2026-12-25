@@ -1,6 +1,6 @@
 // Animador: transforma o estado do motor em corpo. Mocap + IK + contato com lona, grade e rival + física nas quedas.
 import * as THREE from 'three';
-import { Pose, Rig, sample, clipOf, mirror, SI, NS, PARENT } from './pose.js'; import { Ragdoll } from './ragdoll.js'; import { Proxy } from './proxy.js'; import { Show } from './show.js'; import { Stand } from './stand.js'; import { Solo } from './duo.js'; import { clamp, lerp } from '../core/rng.js';
+import { Pose, Rig, sample, clipOf, mirror, SI, NS, PARENT } from './pose.js'; import { Ragdoll } from './ragdoll.js'; import { begin, muscles, FALL } from './falls.js'; import { Proxy } from './proxy.js'; import { Show } from './show.js'; import { Stand } from './stand.js'; import { Solo, shoot } from './duo.js'; import { clamp, lerp } from '../core/rng.js';
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), rad = Math.PI / 180, yawQ = a => new THREE.Quaternion().setFromAxisAngle(Y, a), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const PTS = ['hl', 'hr', 'el', 'er', 'fl', 'fr', 'kl', 'kr'];
@@ -31,20 +31,16 @@ export class FighterView {
   }
   /** queda física. o: {s golpe, side, tgt, dm, out: apagou} ; dir: de quem bateu para quem caiu */
   fall(e, dir, op) {
-    const g = this.rag = new Ragdoll(this.rig, this.px, this.s.def?.kg || 77, this.pw), p = clamp((e.dm || 7) / 7.5, .7, 1.9), s = (e.side === 'L' ? 1 : -1) * (this.s.south ? -1 : 1), rt = V(dir.z, 0, -dir.x), up = V(0, 1, 0), D = k => dir.clone().multiplyScalar(k), R = k => rt.clone().multiplyScalar(k), id = e.s || '', T = e.tgt; this.up = null; this.S = null; this.snap = null; this.out = !!e.out; g.op = op; const conscious = !e.out; g.all(D(.35));
-    // eixo de queda: rt aponta para a direita de quem bate; s: lado do golpe
-    if (T === 'leg') { g.hit('calf_l', R(-2.4 * s)); g.hit('calf_r', R(-2.4 * s)); g.hit('spine_03', R(.9 * s)); g.tone = .3; }
-    else if (T === 'body') { g.hit('pelvis', D(1.1).add(V(0, -.4, 0))); g.hit('head', D(-1.2)); g.hit('spine_03', D(-.4)); g.tone = .34; }
-    else if (/^hk/.test(id)) { g.hit('head', R(-3.6 * p * s).add(D(.6)), up.clone().multiplyScalar(-9 * s)); g.hit('spine_03', R(-1.7 * p * s).add(D(.5))); g.hit('upperarm_l', R(-1.1 * p * s)); g.hit('upperarm_r', R(-1.1 * p * s)); g.hit('spine_02', R(-.6 * p * s)); }
-    else if (/hook|Hook|bow/.test(id)) { g.hit('head', R(-2.6 * p * s).add(D(1.1)), up.clone().multiplyScalar(-14 * s)); g.hit('spine_03', R(-.9 * p * s).add(D(.9 * p)), up.clone().multiplyScalar(-4.5 * s)); g.hit('pelvis', R(.5 * s)); }
-    else if (/^up/.test(id)) { g.hit('head', D(2.2 * p).add(V(0, 1.7, 0)), rt.clone().multiplyScalar(9)); g.hit('spine_03', D(1.4 * p).add(V(0, .7, 0)), rt.clone().multiplyScalar(3)); }
-    else { g.hit('head', D(2.9 * p).add(R(-.5 * s)), rt.clone().multiplyScalar(8)); g.hit('spine_03', D(1.5 * p), rt.clone().multiplyScalar(2.4)); g.hit('spine_02', D(.6)); }
-    g.tone = conscious ? .30 : .16; g.dec = conscious ? .55 : .035; g.con = conscious; g.T = T; this.kdT = 0; this.expr.pain = 1; this.expr.jaw = .6;
+    const g = this.rag = new Ragdoll(this.rig, this.px, this.s.def?.kg || 77, this.pw); this.up = null; this.S = null; this.snap = null; this.out = !!e.out; g.op = op; this.kdT = 0; begin(this, g, e, dir); this.expr.pain = 1; this.expr.jaw = .6;
   }
+  /** apagou já caído: os músculos soltam */
+  faint() { const g = this.rag; this.out = true; g.con = false; g.F = FALL.desaba; g.st = 'desaba'; g.G = null; g.goal = null; }
+  /** fica deitado como estava quando a luta acabou no chão */
+  rest(out) { this.fall({ st: out ? 'dorme' : 'chao', out, dm: .1, side: 'R', tgt: 'head' }, V(0, 0, 1), null); this.rag.all(V()); this.expr.pain = out ? 0 : 1; this.expr.jaw = .3; }
   /** levanta sozinho do chão, terminando em x,z,yaw (ou onde o motor o colocar) */
   rise(dur = 2, to = null) { const r = this.rig; if (!this.up) this.up = (this.solo ||= new Solo(this)).lay('head'); this.rag = null; this.out = false; this.up.get(dur, to); return { x: r.hip.x, z: r.hip.z }; }
   /** caiu mas está acordado: sai da física para um corpo que se senta, se apoia e olha para o rival */
-  settleDown() { const g = this.rag; if (!g.con || this.kdT < .55) return; const p = g.i('pelvis'), t = g.i('spine_03'); if ((p.x.y < .24 && t.x.y < .45 && p.v.length() < .9 && t.v.length() < 1.3) || this.kdT > 1.5) { this.up = (this.solo ||= new Solo(this)).lay(g.T); this.rag = null; } }
+  settleDown() { const g = this.rag; if (!g.con || g.st === 'chao' || this.kdT < (g.st === 'corpo' ? .24 : .55)) return; const p = g.i('pelvis'), t = g.i('spine_03'); if ((g.st === 'corpo' && (p.x.y < .46 * g.leg || (p.x.y < .62 * g.leg && p.v.y > -.5))) || (p.x.y < .24 && t.x.y < .45 && p.v.length() < .9 && t.v.length() < 1.3) || this.kdT > 1.5) { this.up = (this.solo ||= new Solo(this)).lay(g.T); this.rag = null; } }
   springs(dt) { const r = this.rs, k = 130, c = 15; for (const [p, v] of [[r.h, r.hv], [r.t, r.tv]]) { v.addScaledVector(p, -k * dt).multiplyScalar(Math.exp(-c * dt)); p.addScaledVector(v, dt); p.clampLength(0, 1.0); } r.dv += (-r.d * 90) * dt; r.dv *= Math.exp(-11 * dt); r.d = clamp(r.d + r.dv * dt, -.05, .26); }
   // ---------- quadro ----------
   /** F: luta, op: outro FighterView */
@@ -53,15 +49,14 @@ export class FighterView {
     if (!this.pw) this.pw = { W: r.W.map(q => q.clone()), P: r.P.map(p => p.clone()) }; else { const o = this.ask || r; /* se o juiz segura este corpo, a referência é a pose pedida, não a já encaixada */ o.W.forEach((q, i) => this.pw.W[i].copy(q)); o.P.forEach((p, i) => this.pw.P[i].copy(p)); this.ask = null; }
     const gr = op && ((F && F.mode === 'grap') || this.dz) && !this.show.on, m = this.show.on ? 'show' : this.rag && !gr ? 'rag' : this.up && !gr ? 'up' : ctx.stool ? 'stool' : 'stand'; if (gr && m === 'stand') return; /* agarrados: quem anima é a dupla (duo.js) */
     if (m !== this.mode) { const p = this.mode; if (p && m !== 'rag' && m !== 'up' && m !== 'show') this.blend(p === 'cl' || p === 'up' ? .34 : .3); this.mode = m; if (m === 'stand') { this.feet = null; this.sta.enter(); } }
-    if (m === 'rag') this.physics(dt, op); else if (m === 'up') { const g = this.up.go; if (g && op && F) s.yaw = Math.atan2(op.s.x - s.x, op.s.z - s.z); if (!this.up.tick(dt, op)) this.up = null; } else if (m === 'show') { this.inS = 1; this.show.step(dt, F, op); this.inS = 0; } else if (m === 'stool') this.sit(ctx); else if (!this.calm && op) this.sta.pose(F, op, dt, ctx); else this.stand(dt, ctx);
+    if (m === 'rag') this.physics(dt, op); else if (m === 'up') { const g = this.up.go; if (g && op && F) s.yaw = Math.atan2(op.s.x - s.x, op.s.z - s.z); if (!this.up.tick(dt, op)) this.up = null; } else if (m === 'show') { this.inS = 1; this.show.step(dt, F, op); this.inS = 0; } else if (m === 'stool') this.sit(ctx); else if (!this.calm && op) { this.sta.pose(F, op, dt, ctx); const A = s.act, on = A?.k === 'td' && !A.done && F, u = on ? A.t * A.sp / A.hit - 1 : 0, c = on ? (1 - sm(1.10, 1.62, F.dist())) * (1 - op.sta.spw) : 0, w = c * sm(-.80, -.22, u), z = c * sm(-.50, -.03, u), q = this.sh ||= { w: 0, z: 0 }; for (const [n, x] of [['w', w], ['z', z]]) q[n] = x > q[n] ? x : Math.max(x, q[n] - dt / .22); if (on) q.k = A.kind === 'single' ? 'single' : 'double'; if (q.w > .004) shoot(this, op, q.k, q.w, q.z); } else this.stand(dt, ctx);
     if (F && F.downI === s.i && (m === 'rag' || (m === 'up' && this.up && !this.up.go))) { s.x = r.hip.x; s.z = r.hip.z; } // caído: a posição do motor segue o quadril
     if (this.snap && m !== 'rag' && m !== 'up') { const n = this.snap; n.t += dt; const k = sm(0, 1, n.t / n.dur); if (k >= 1) this.snap = null; else { for (let i = 0; i < NS; i++) { const q = r.W[i], c = q.clone(); q.copy(n.q[i]).slerp(c, k); } const h = r.hip.clone(); r.hip.copy(n.hip).lerp(h, k); r.fk(); if (m === 'show') { if (r.hip.y - this.show.y < .75 * r.leg) this.show.ground(); } else if (r.hip.y < .75 * r.leg) this.px.floor(r); } }
     if (m === 'show') this.tame(dt); r.apply(); this.face(dt, F); this.swing(dt);
   }
   physics(dt, op) {
-    const g = this.rag; this.kdT += dt; g.tone = Math.max(g.con ? .05 : .012, g.tone * Math.exp(-dt / (g.con ? .5 : .10))); if (g.con) { // consciente: dobra as pernas, apoia as mãos e protege a cabeça
-      if (!g.goalSet) { const r2 = this.rig, W = r2.W.map(q => q.clone()), h = r2.hip.clone(), Q = yawQ(this.s.yaw); this.free(this.state(g.T === 'body' ? { hip: [0, .5, 0], pel: [38, 0, 0], sp: [55, 0, 0], nk: [35, 0, 0], hl: [.06, .52, .34], hr: [-.06, .5, .34], el: [.35, .5, .2], er: [-.35, .5, .2], fl: [.15, .1, -.2], fr: [-.15, .1, -.25], kl: [.22, .2, .5], kr: [-.22, .2, .45] } : { hip: [0, .3, 0], pel: [-30, 0, 0], sp: [35, 0, 0], nk: [30, 0, 0], hl: [.42, .05, -.25], hr: [-.42, .05, -.25], el: [.6, .3, -.4], er: [-.6, .3, -.4], fl: [.22, .08, .75], fr: [-.2, .08, .65], kl: [.25, .6, .45], kr: [-.25, .6, .4] }), Q, V()); g.setGoal(r2); r2.W.forEach((q, i) => q.copy(W[i])); r2.hip.copy(h); r2.fk(); g.goalSet = 1; } g.tones = { head: 1.5 }; }
-    g.ops = op && !op.rag ? op.px.up(op.rig) : null; g.step(dt); this.rig.curl.l = this.rig.curl.r = g.con ? .5 : .32; this.settleDown();
+    const g = this.rag; this.kdT += dt; muscles(this, g, dt);
+    g.ops = op && !op.rag ? op.px.up(op.rig) : null; g.step(dt); if (!g.fell && Math.min(g.i('pelvis').x.y, g.i('spine_03').x.y) < .21) { g.fell = this.kdT; this.onFall?.(g.i('spine_03').x.y < .4 ? 1 : .6); } this.rig.curl.l = this.rig.curl.r = g.con ? .5 : .32; this.settleDown();
   }
   face(dt, F) {
     const x = this.expr, s = this.s, o = this.mood || {}; this.blinkT -= dt; if (this.blinkT < 0) { x.blink = 1; this.blinkT = 1.5 + Math.random() * 4; } x.blink = Math.max(0, x.blink - dt * 7); x.pain = Math.max(0, x.pain - dt * 1.3); x.jaw = Math.max(0, x.jaw - dt * 1.2); const out = this.out;

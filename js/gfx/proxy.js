@@ -27,7 +27,7 @@ export class Proxy {
   /** ponto do pé depois de dobrar os dedos */
   flex(rig, s, v, o) { const f = this.tip[s], a = f && rig.toe[f.s]; o.copy(v); if (a && v.z > f.z) { o.sub(f.c); const c = Math.cos(a), k = Math.sin(a), y = o.y * c + o.z * k; o.z = -o.y * k + o.z * c; o.y = y; o.add(f.c); } return o; }
   low(rig, s) { let m = 9; const W = rig.W[s], P = rig.P[s]; for (const v of this.pts[s]) { const y = this.flex(rig, s, v, t1).applyQuaternion(W).y + P.y; if (y < m) m = y; } return m; }
-  lowL(rig, L) { let m = 9; for (const [s, v] of L) { const y = t1.copy(v).applyQuaternion(rig.W[s]).y + rig.P[s].y; if (y < m) m = y; } return m; }
+  lowL(rig, L) { let m = 9; for (const [s, v] of L) { const y = this.flex(rig, s, v, t1).applyQuaternion(rig.W[s]).y + rig.P[s].y; if (y < m) m = y; } return m; }
   /** nada atravessa a lona. lie: encosta o tronco no chão; skip: membros que não mexem */
   floor(rig, { lie = 0, head = 1, skip = '' } = {}) {
     let lo = 9; for (const s of [0, 1, 2, 3]) lo = Math.min(lo, this.low(rig, s)); if (lo < 0) rig.hip.y -= lo; else if (lie) rig.hip.y -= Math.min(lo, .25) * lie; if (lo < 0 || lie) rig.fk();
