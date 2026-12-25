@@ -82,7 +82,7 @@ export class FighterView {
     for (const q of 'lr') { const f = this.feet[q], h = this.home[q], tg = w2(h.x * k, h.z * k).addScaledVector(v, .2), ty = s.yaw + h.yaw, e = f.p.distanceTo(tg); if (e > 1.2) { f.p.copy(tg); f.yaw = ty; f.st = 0; } f.e = e + Math.abs(wrap(ty - f.yaw)) * .25; if (f.st > 0) { f.st += dt / clamp(.24 - this.spd * .035, .11, .24); f.b.lerp(tg, .5); f.yb = ty; if (f.st >= 1) { f.st = 0; f.p.copy(f.b); f.yaw = f.yb; f.y = 0; } else { const u = sm(0, 1, f.st); f.p.lerpVectors(f.a, f.b, u); f.yaw = f.ya + wrap(f.yb - f.ya) * u; f.y = Math.sin(Math.PI * f.st) * (.035 + this.spd * .02); } } }
     { const q = this.feet.l.e > this.feet.r.e ? 'l' : 'r', f = this.feet[q]; if (!f.st && !this.feet[other[q]].st && f.e > .09) { f.st = .001; f.a.copy(f.p); f.b.copy(f.p); f.ya = f.yaw; f.yb = f.yaw; } }
     for (const q of 'lr') { const i = SI['thigh_' + q], f = this.feet[q], pole = r.P[i + 1].clone().add(V(Math.sin(f.yaw), 0, Math.cos(f.yaw)).multiplyScalar(.35)); r.ik(i, V(f.p.x, r.ankle + (f.y || 0), f.p.z), 1, pole); const fi = i + 2; r.W[fi].slerp(yawQ(f.yaw).multiply(r.fix[fi]), .85); }
-    r.fk(); if (ctx.relax) this.show.loose(yq, ctx.relax); r.fk(); r.curl.l = r.curl.r = ctx.relax ? .3 : 1;
+    r.fk(); if (ctx.relax) this.show.loose(yq, ctx.relax); r.fk(); if (this.calm) this.lower(dt); r.curl.l = r.curl.r = ctx.relax ? .3 : 1;
   }
   // ---------- poses livres: pélvis, coluna e membros por alvos (entradas, comemorações, banco do córner) ----------
   /** converte uma pose escrita em estado numérico */
@@ -95,6 +95,13 @@ export class FighterView {
     const r = this.rig, k = this.k, W = r.W, g = a => a.clone().multiplyScalar(k).applyQuaternion(Q).add(O); r.hip.copy(g(S.hip)); W[0].copy(Q).multiply(S.pel); const st = E(S.sp.x * rad / 3, S.sp.y * rad / 3, S.sp.z * rad / 3); W[1].copy(W[0]).multiply(st); W[2].copy(W[1]).multiply(st); W[3].copy(W[2]).multiply(st); const nq = E(S.nk.x * rad / 2, S.nk.y * rad / 2, S.nk.z * rad / 2); W[4].copy(W[3]).multiply(nq); W[5].copy(W[4]).multiply(nq);
     for (const s of 'lr') { const i = SI['clavicle_' + s]; W[i].copy(W[3]).multiply(r.fix[i]); for (const a of ['upperarm_', 'lowerarm_', 'hand_', 'thigh_', 'calf_', 'foot_']) W[SI[a + s]].copy(/thigh|calf|foot/.test(a) ? W[0] : W[3]).multiply(r.fix[SI[a + s]]); } r.fk();
     for (const s of 'lr') { const h = S['h' + s], f = S['f' + s]; if (h) r.limb(SI['upperarm_' + s], g(h), S['e' + s] ? g(S['e' + s]) : r.P[SI['upperarm_' + s]].clone().add(V(s === 'l' ? .3 : -.3, -.3, -.1).applyQuaternion(W[3]))); if (f) r.limb(SI['thigh_' + s], g(f), g(S['k' + s] || V())); }
+  }
+  /** o ombro acompanha o braço: solto ele cai, erguido ele sobe. Muito clipe vem com o ombro encolhido; tira só o excesso e deixa o balanço */
+  lower(dt) {
+    const r = this.rig, F = V(0, 0, 1).applyQuaternion(r.W[3]), U = V(0, 1, 0).applyQuaternion(r.W[3]), S = this.sho ||= {}; let n = 0; for (const q of 'lr') {
+      const i = SI['clavicle_' + q], a = r.P[i + 2].clone().sub(r.P[i + 1]).normalize(), c = r.P[i + 1].clone().sub(r.P[i]).normalize(), th = Math.acos(clamp(-a.dot(U), -1, 1)) / rad, is = Math.asin(clamp(c.dot(U), -1, 1)) / rad, d = Math.max(0, is - (th < 90 ? lerp(-11, 8, sm(25, 90, th)) : lerp(8, 32, sm(90, 160, th))));
+      S[q] = S[q] == null ? d : lerp(S[q], d, 1 - Math.exp(-dt * 4)); if (S[q] > .3) { r.W[i].premultiply(new THREE.Quaternion().setFromAxisAngle(F, (q === 'l' ? -1 : 1) * S[q] * rad)); n = 1; }
+    } if (n) r.fk(); return n;
   }
   sit(ctx) { const y = ctx.stool.yaw, Q = yawQ(y), O = V(ctx.stool.x, 0, ctx.stool.z), b = Math.sin(this.t * 5) * 2.5; this.free(this.state({ hip: [0, .56, 0], pel: [6, 0, 0], sp: [14 + b, 0, 0], nk: [4, Math.sin(this.t * .7) * 8, 0], hl: [.24, .56, .38], hr: [-.24, .56, .38], el: [.5, .8, .05], er: [-.5, .8, .05], fl: [.24, .08, .5], fr: [-.24, .08, .5], kl: [.3, .6, .9], kr: [-.3, .6, .9] }), Q, O); for (const q of 'lr') { const i = SI['foot_' + q]; this.rig.W[i].copy(yawQ(y + (q === 'l' ? .25 : -.25))).multiply(this.rig.fix[i]); } this.px.floor(this.rig); this.rig.curl.l = this.rig.curl.r = .5; this.feet = null; }
 }
