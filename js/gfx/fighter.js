@@ -1,6 +1,6 @@
 // Animador: transforma o estado do motor em corpo. Mocap + IK + contato com lona, grade e rival + física nas quedas.
 import * as THREE from 'three';
-import { Pose, Rig, sample, clipOf, mirror, SI, NS, SEG } from './pose.js'; import { Ragdoll } from './ragdoll.js'; import { Proxy, part } from './proxy.js'; import { Show } from './show.js'; import { clamp, lerp } from '../core/rng.js'; import { STANDP } from '../sim/data.js'; import { GP, SP, TD, UPS } from './grapple.js';
+import { Pose, Rig, sample, clipOf, mirror, SI, NS, SEG } from './pose.js'; import { Ragdoll } from './ragdoll.js'; import { Proxy, part } from './proxy.js'; import { Show } from './show.js'; import { Stand } from './stand.js'; import { clamp, lerp } from '../core/rng.js'; import { STANDP } from '../sim/data.js'; import { GP, SP, TD, UPS } from './grapple.js';
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), rad = Math.PI / 180, yawQ = a => new THREE.Quaternion().setFromAxisAngle(Y, a), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const LIMB = { hand: 'upperarm_', elbow: 'upperarm_', foot: 'thigh_', knee: 'thigh_' }, PTS = ['hl', 'hr', 'el', 'er', 'fl', 'fr', 'kl', 'kr'];
@@ -9,14 +9,16 @@ const H0 = c => c.find(x => x.k === 'H').A;
 export class FighterView {
   constructor(body, sim) {
     this.b = body; this.s = sim || { ...STUB }; this.rig = new Rig(body); this.px = new Proxy(body); this.p = new Pose(); this.p2 = new Pose(); this.t = Math.random() * 9; this.feet = null; this.k = this.rig.leg / .86; this.bl = 0; this.bh = 0; this.rs = { h: V(), hv: V(), t: V(), tv: V(), d: 0, dv: 0 }; this.expr = { pain: 0, jaw: 0, blink: 0 }; this.blinkT = 2; this.snap = null; this.mode = ''; this.rag = null; this.up = null; this.lead = this.s.south ? 'r' : 'l'; this.rear = this.s.south ? 'l' : 'r'; this.sway = 0; this.tired = 0; this.spd = 0; this.pw = null; this.S = null; this.pt = V(); this.tails = null; this.mood = null; this.gy = 0;
-    this.home = this.stanceFeet(); this.hist = { x: this.s.x, z: this.s.z }; this.show = new Show(this); this.setTails();
+    this.home = this.stanceFeet(); this.hist = { x: this.s.x, z: this.s.z }; this.show = new Show(this); this.sta = new Stand(this); this.setTails();
   }
   side(s) { return s === 'L' ? this.lead : this.rear; }
   stanceFeet() { sample(this.calm ? 'em_pe' : 'idle', this.calm ? 0 : 12, this.p); if (this.s.south) mirror(this.p); this.p.hip.x = this.p.hip.z = 0; this.rig.set(this.p); const o = {}; for (const s of 'lr') { const f = this.rig.P[SI['foot_' + s]]; o[s] = { x: f.x * .92, z: f.z * .86, yaw: this.footYaw(s) }; } return o; }
   footYaw(s) { const d = V(0, 0, 1).applyQuaternion(this.rig.W[SI['foot_' + s]]); return Math.atan2(d.x, d.z); }
   blend(dur = .3) { this.snap = { q: this.rig.W.map(q => q.clone()), hip: this.rig.hip.clone(), t: 0, dur }; }
   // ---------- impacto e queda ----------
-  hitReact(e) {
+  /** south: quem bateu é canhoto (diz de que lado do corpo o golpe chegou) */
+  hitReact(e, south) {
+    if (this.mode === 'stand') this.sta.hit(e, (e.side === 'L' ? -1 : 1) * (south ? -1 : 1));
     const m = clamp(e.dm / 7, .15, 1.7) * (e.why === 'hit' ? 1 : .3), s = (e.side === 'L' ? 1 : -1) * (this.s.south ? -1 : 1), r = this.rs; if (e.tgt === 'head') { const up = /^up/.test(e.s), hk = /hook|hk|Hook|elbow|Elbow/.test(e.s); r.hv.x -= (up ? 17 : hk ? 4 : 11) * m; r.hv.y += (hk ? -19 : -5) * m * s; r.hv.z += (hk ? 9 : 2) * m * s; r.tv.x -= 4 * m; r.tv.y += -5 * m * s; } else if (e.tgt === 'body') { r.tv.x += 11 * m; r.hv.x += 5 * m; r.dv += .8 * m; } else { r.dv += 1.5 * m; r.tv.z += 5 * m * s; }
     if (e.why === 'hit') { this.expr.pain = Math.min(1, this.expr.pain + .35 + m * .5); this.expr.jaw = Math.min(.7, this.expr.jaw + m * .3); this.expr.blink = 1; }
   }
@@ -46,10 +48,9 @@ export class FighterView {
     const s = this.s, r = this.rig; this.t += dt; dt = Math.min(dt, .05); this.springs(dt); this.tired = lerp(this.tired, s.fat, .05);
     if (!this.pw) this.pw = { W: r.W.map(q => q.clone()), P: r.P.map(p => p.clone()) }; else { r.W.forEach((q, i) => this.pw.W[i].copy(q)); r.P.forEach((p, i) => this.pw.P[i].copy(p)); }
     const gr = F && F.mode === 'grap' && !this.show.on; let m = this.show.on ? 'show' : this.rag && !gr ? 'rag' : this.up ? 'up' : ctx.stool ? 'stool' : gr ? (STANDP.includes(F.pos) && !F.drop ? 'cl' : 'gr') : 'stand';
-    if (m !== this.mode) { const p = this.mode; if (m === 'gr') { this.enterGround(F, op); this.snap = null; } else if (p && m !== 'rag' && m !== 'up' && m !== 'show') this.blend(p === 'gr' ? .8 : p === 'cl' || m === 'cl' ? .34 : .3); this.wasG = p === 'gr' && m === 'stand' ? (F && F.lastTop === s.i ? 1 : 2) : 0; this.mode = m; if (m === 'stand' || m === 'cl') this.feet = null; }
-    if (m === 'rag') this.physics(dt, op); else if (m === 'up') this.rising(dt); else if (m === 'show') this.show.step(dt, F, op); else if (m === 'stool') this.sit(ctx); else if (m === 'gr') this.ground(F, op, dt); else this.stand(F, op, dt, ctx);
+    if (m !== this.mode) { const p = this.mode; if (m === 'gr') { this.enterGround(F, op); this.snap = null; } else if (p && m !== 'rag' && m !== 'up' && m !== 'show') this.blend(p === 'gr' ? .8 : p === 'cl' || m === 'cl' ? .34 : .3); this.wasG = p === 'gr' && m === 'stand' ? (F && F.lastTop === s.i ? 1 : 2) : 0; this.mode = m; if (m === 'stand' || m === 'cl') this.feet = null; if (m === 'stand') this.sta.enter(); }
+    if (m === 'rag') this.physics(dt, op); else if (m === 'up') this.rising(dt); else if (m === 'show') this.show.step(dt, F, op); else if (m === 'stool') this.sit(ctx); else if (m === 'gr') this.ground(F, op, dt); else if (m === 'stand' && !this.calm && op) this.sta.pose(F, op, dt, ctx); else this.stand(F, op, dt, ctx);
     if (this.snap && m !== 'rag') { const n = this.snap; n.t += dt; const k = sm(0, 1, n.t / n.dur); if (k >= 1) { this.snap = null; this.wasG = 0; } else { for (let i = 0; i < NS; i++) { const q = r.W[i], c = q.clone(); q.copy(n.q[i]).slerp(c, k); } const h = r.hip.clone(); r.hip.copy(n.hip).lerp(h, k); r.fk(); if (this.wasG) { const b = Math.sin(Math.PI * k); r.spin(1, new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0).applyQuaternion(yawQ(s.yaw)), b * .45)); if (this.wasG === 2 && k < .7) { const q = this.rear, a = SI['upperarm_' + q]; r.ik(a, V(r.P[a].x, .06, r.P[a].z).add(V(0, 0, -.1).applyQuaternion(yawQ(s.yaw))), sm(0, .12, k) * (1 - sm(.4, .7, k))); r.fk(); } } if (m === 'show') { if (r.hip.y - this.show.y < .75 * r.leg) this.show.ground(); } else if (r.hip.y < .75 * r.leg || this.wasG) this.px.floor(r); } }
-    this.fpk = lerp(this.fpk || 0, ctx.fp && m === 'stand' ? 1 : 0, 1 - Math.exp(-dt * 12)); if (this.fpk > .02) this.fpHands(this.fpk);
     r.apply(); this.face(dt, F); this.swing(dt);
   }
   physics(dt, op) {
@@ -93,12 +94,6 @@ export class FighterView {
     if (ctx.relax) this.show.loose(yq, ctx.relax); else if (!cl) this.look(op, .75);
     r.spin(SI.head, E(this.rs.h.x * .75, this.rs.h.y * .85, this.rs.h.z * .7).premultiply(yq).multiply(yq.clone().invert())); r.fk(); r.curl.l = r.curl.r = cl || ctx.relax ? .3 : 1;
     if (cl && this.s.i === F.top) part(r, this.px, op.rig, op.px, { move: 1, legs: false, limbs: 0, max: .12, tol: .03 });
-  }
-  /** primeira pessoa: gira o antebraço para a câmera ver as costas da luva, e não a palma */
-  fpHands(w) {
-    const r = this.rig, H = SI.head, eye = V(0, .13, -.05).multiplyScalar(this.px.headR / .11).applyQuaternion(r.W[H]).add(r.P[H]);
-    for (const q of 'lr') { const i = SI['lowerarm_' + q], ax = r.P[i + 1].clone().sub(r.P[i]).normalize(), flat = v => v.addScaledVector(ax, -v.dot(ax)).normalize(), n = flat(r.back(q).applyQuaternion(r.W[i + 1])), t = flat(eye.clone().sub(r.P[i + 1])), a = Math.atan2(n.clone().cross(t).dot(ax), n.dot(t)); r.W[i + 1].premultiply(new THREE.Quaternion().setFromAxisAngle(ax, clamp(a * .78, -1.7, 1.7) * w)); }
-    r.fk();
   }
   look(op, w) { if (!op) return; const r = this.rig, h = SI.head, t = op.rig.P[h].clone().add(V(0, .06, 0)).sub(r.P[h].clone().add(V(0, .06, 0))).normalize(), c = V(0, -.04, 1).normalize().applyQuaternion(r.W[h]); const q = new THREE.Quaternion().setFromUnitVectors(c, t); const a = 2 * Math.acos(Math.min(1, Math.abs(q.w))); if (a > 1.4) return; r.spin(h, new THREE.Quaternion().slerp(q, w)); }
   /** ponto da superfície do rival onde o golpe encosta, com a normal que aponta para dentro dele */

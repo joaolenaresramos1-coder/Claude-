@@ -31,7 +31,7 @@ export class Rig {
     this.restDir = SEG.map(s => r[s].t.clone().sub(r[s].h).normalize());
     this.W = Array.from({ length: NS }, Qn); this.P = Array.from({ length: NS }, () => V()); this.hip = V(); this.ankle = r.foot_l.h.y;
     this.bone = SEG.map(s => body.bones[s]); this.fing = {}; for (const s of 'lr') this.fing[s] = ['index', 'middle', 'ring', 'pinky', 'thumb'].map(f => [1, 2, 3].map(i => body.bones[`${f}_0${i}_${s}`]));
-    this.curl = { l: 1, r: 1 }; this._cur = { l: -1, r: -1 };
+    this.curl = { l: 1, r: 1 }; this.toe = { l: 0, r: 0 }; this._cur = { l: -1, r: -1 };
     this.fAxis = {}; for (const s of 'lr') { // eixo de fechamento dos dedos, no repouso
       const i1 = r['index_01_' + s].h, p1 = r['pinky_01_' + s].h; this.fAxis[s] = p1.clone().sub(i1).normalize(); this.fN = this.fN || {}; }
   }
@@ -67,7 +67,11 @@ export class Rig {
       if (q3.lengthSq() > 1e-6) { q3.normalize(); q2.identity().slerp(q3, .6); ut.quaternion.copy(q2); /* base do braço torce menos */ const inv = q2.clone().invert(); e.multiply(inv); const la = b['lowerarm_' + s]; la.quaternion.premultiply(q2); this.fixElbow(la, s, q2); }
       if (this._cur[s] !== this.curl[s]) { this._cur[s] = this.curl[s]; this.fingers(s, this.curl[s]); }
     }
-    this.b.helpers();
+    this.toes(); this.b.helpers();
+  }
+  /** ponta do pé: dobra para ficar deitada na lona quando o calcanhar sobe */
+  toes(y0 = this.ground || 0) {
+    const r = this.b.rest, B = this.b.bones; for (const s of 'lr') { const i = SI['foot_' + s], b = B['ball_' + s]; if (!b) continue; const f = r['foot_' + s], t = r['ball_' + s], o = v1.copy(t.h).sub(f.h).applyQuaternion(this.W[i]).add(this.P[i]), d = v2.copy(t.t).sub(t.h), L = d.length(); d.applyQuaternion(this.W[i]).divideScalar(L); const h = o.y - y0, want = Math.max(-1, Math.min(1, (t.t.y - h) / L)); let a = 0; if (h < .10 && d.y < want) a = Math.min(1.05, Math.asin(want) - Math.asin(Math.max(-1, Math.min(1, d.y)))); this.toe[s] = a; b.quaternion.setFromAxisAngle(v3.set(1, 0, 0), -a); }
   }
   fixElbow() {}
   /** direção das costas da mão, no repouso */

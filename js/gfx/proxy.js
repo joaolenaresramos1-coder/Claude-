@@ -20,11 +20,13 @@ export class Proxy {
     for (const c of C) { c.A = V(); c.B = V(); }
     // membros: pontos perto da junta do meio e da ponta
     this.limb = {}; for (const [k, a] of [['al', 'upperarm_l'], ['ar', 'upperarm_r'], ['ll', 'thigh_l'], ['lr', 'thigh_r']]) { const i = SI[a], mid = [], end = []; const put = (s, f) => { const A = ax[s]; for (const v of this.pts[s]) { const u = v.dot(A.d) / A.L; f(s, v, u); } }; put(i, (s, v, u) => { if (u > .55) mid.push([s, v]); }); put(i + 1, (s, v, u) => { (u < .5 ? mid : end).push([s, v]); }); put(i + 2, (s, v) => end.push([s, v])); this.limb[k] = { i, mid, end }; }
-    this.box = box;
+    this.box = box; this.tip = {}; for (const s of 'lr') { const f = r['foot_' + s], b = r['ball_' + s]; this.tip[SI['foot_' + s]] = { s, c: b.h.clone().sub(f.h), z: b.h.z - f.h.z }; }
   }
   /** atualiza as cápsulas para a pose atual */
   up(rig) { for (const c of this.caps) { const P = rig.P[c.s], W = rig.W[c.s]; c.A.copy(c.a).applyQuaternion(W).add(P); c.B.copy(c.b).applyQuaternion(W).add(P); } return this.caps; }
-  low(rig, s) { let m = 9; const W = rig.W[s], P = rig.P[s]; for (const v of this.pts[s]) { const y = t1.copy(v).applyQuaternion(W).y + P.y; if (y < m) m = y; } return m; }
+  /** ponto do pé depois de dobrar os dedos */
+  flex(rig, s, v, o) { const f = this.tip[s], a = f && rig.toe[f.s]; o.copy(v); if (a && v.z > f.z) { o.sub(f.c); const c = Math.cos(a), k = Math.sin(a), y = o.y * c + o.z * k; o.z = -o.y * k + o.z * c; o.y = y; o.add(f.c); } return o; }
+  low(rig, s) { let m = 9; const W = rig.W[s], P = rig.P[s]; for (const v of this.pts[s]) { const y = this.flex(rig, s, v, t1).applyQuaternion(W).y + P.y; if (y < m) m = y; } return m; }
   lowL(rig, L) { let m = 9; for (const [s, v] of L) { const y = t1.copy(v).applyQuaternion(rig.W[s]).y + rig.P[s].y; if (y < m) m = y; } return m; }
   /** nada atravessa a lona. lie: encosta o tronco no chão; skip: membros que não mexem */
   floor(rig, { lie = 0, head = 1, skip = '' } = {}) {
