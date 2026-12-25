@@ -31,6 +31,8 @@ export const STR = {
   gUp: s('Soco de baixo', 'R', 'hand', 'head', 'gr', .26, .58, 9, 1.8, 2.0, 'gup'),
 };
 for (const k in STR) STR[k].id = k;
+/** golpes de quem está agarrado em pé, na ordem dos quatro botões de golpe: [quem manda, o outro]. Joelho na cabeça só com a nuca dele puxada */
+export const CLST = { clinch: [['cPunch', 'cElbow', 'cKnee', 'cKnee']], thai: [['cPunch', 'cElbow', 'cKnee', 'cKneeH'], ['cPunch', 'cPunch', 'cPunch', 'cPunch']], cback: [['cPunch', 'cPunch', 'cKnee', 'cKnee'], ['cElbow', 'cElbow', 'cElbow', 'cElbow']] };
 export const PUNCH = ['jab', 'cross', 'hookL', 'hookR', 'upL', 'upR', 'bJab', 'bCross', 'bHookL', 'bHookR'];
 // posições: multiplicador de dano de quem está por cima / por baixo, e transições [direção, destino, troca?, nome, dificuldade]
 export const POS = {

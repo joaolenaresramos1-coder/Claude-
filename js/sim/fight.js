@@ -1,6 +1,6 @@
 // Motor da luta: determinístico, sem gráfico. O placar nasce do que acontece no octógono, nada é sorteado no fim.
 import { RNG, clamp, lerp } from '../core/rng.js';
-import { STR, POS, STANDP, SUBS, PLAN0 } from './data.js';
+import { CLST, STR, POS, STANDP, SUBS, PLAN0 } from './data.js';
 export const CAGE = 4.35;
 /** queda: duração e em que ponto dela o corpo bate na lona */
 const DROPS = { double: [1.15, .66], single: [1.2, .66], trip: [1.05, .64], suplex: [1.3, .66], mat: [1.05, .60] };
@@ -37,10 +37,13 @@ export class Fight {
   canAct(f) { return !this.res && !this.brk && !f.act && f.stun <= 0 && !this.tr && !this.sub && !this.drop && this.downI < 0 && f.dashT < .06 && !this.moving(); }
   /** acabou de trocar de posição: os corpos ainda estão se ajeitando */
   moving() { return this.mode === 'grap' && this.posT < .5; }
+  /** golpes que dá para dar agarrado em pé, na posição de agora */
+  clst(f) { const L = CLST[this.pos] || []; return (this.isTop(f) ? L[0] : L[1] || L[0]) || []; }
   strike(f, id, o = {}) {
     const s = STR[id]; if (!s || this.res) return false; const gr = this.mode === 'grap';
     if (gr !== (s.type === 'cl' || s.type === 'gr')) return false; if (gr && STANDP.includes(this.pos) !== (s.type === 'cl')) return false;
     if (gr && s.type === 'gr' && (id === 'gUp') === this.isTop(f)) return false;
+    if (gr && s.type === 'cl') { if (!this.clst(f).includes(id)) return false; const x = this.opp(f).act; if (x?.k === 'str' && !x.done && !x.feint && !f.act) { f.q = { id, o, t: .6 }; return false; } } /* agarrados, um bate de cada vez: a resposta sai logo depois */
     if (!this.canAct(f)) { if (f.act && f.act.k === 'str' && f.act.t > f.act.s.hit * .7 / f.act.sp && !f.q) f.q = { id, o, t: .55 }; return false; }
     const kick = s.limb === 'foot', sk = f.A(kick ? 'kick' : 'box'), chain = f.lastStr < .3 ? 1.12 : 1;
     const sp = lerp(.76, 1.10, (f.A('spd') * .6 + sk * .4) / 100) * lerp(1, .74, f.fat) * chain * (f.rock > 0 ? .85 : 1) * (kick ? 1 - f.legHurt() * .25 : 1);

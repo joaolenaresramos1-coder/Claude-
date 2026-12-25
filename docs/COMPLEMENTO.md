@@ -1,0 +1,118 @@
+# Complemento: em que pé está, erros conhecidos e o que melhorar
+
+O `CLAUDE.md` é o resumo. Aqui está o que não dá para descobrir só lendo o código.
+
+## 1. O que eu estava fazendo quando parei
+
+A última reclamação foi: "os personagens ainda têm movimentos estranhos". A solução que funcionou foi trocar golpe improvisado por **pose e caminho calculados**, em que o computador acha antes um movimento sem um corpo atravessar o outro.
+
+| Golpe agarrado em pé | Situação |
+| --- | --- |
+| Clinch: cotovelada e soco curto (os dois lutadores) | pronto |
+| Muay thai: joelhada no rosto e cotovelada de quem domina | pronto |
+| Muay thai: soco curto de quem domina | ainda improvisado |
+| Pelas costas: soco na costela | pronto |
+| Joelhada no corpo (clinch, muay thai e costas) | **falta**, ainda improvisada |
+| Soco de quem está com a nuca puxada | **falta**, ainda improvisado |
+| Cotovelada para trás de quem foi pego pelas costas | **falta**; o cotovelo para a uns 17 cm da cabeça |
+
+Como fazer os que faltam:
+
+- `pound()` em `js/gfx/duo.js` toca o golpe calculado, mas só de quem domina (papel A). Para o soco de quem está com a nuca puxada e a cotovelada para trás, precisa aceitar também o papel B.
+- `ON` em `js/gfx/grips.js` diz o que nunca solta durante o golpe. Na joelhada o pé direito tem de ficar livre, então ela precisa de uma lista própria, sem esse pé. `grips()` escolhe a lista pelo nome da posição: dá para criar uma exceção por golpe.
+- Alvos que eu ia usar: joelho direito na barriga (`B.bel`, frente) no clinch e no muay thai; joelho direito atrás da coxa (`B.thr`, lado de trás) pelas costas; punho esquerdo na barriga (`A.bel`) para quem está com a nuca puxada. Na cotovelada para trás, use o cotovelo do lado em que está a cabeça de quem agarra.
+- Joelhada na cabeça saindo do clinch comum foi retirada: dava um tranco enorme. Agora ela só sai com a nuca puxada, como na luta de verdade. A lista de golpes por posição é `CLST` em `js/sim/data.js`.
+
+## 2. Receita de uma pose nova
+
+```bash
+H="--import ./tools/pose/hook.mjs"; M=tools/pose/dados/medidas.json; G=tools/pose/guides.json
+# 1. descreva a pose e os encaixes em js/gfx/grips.js e teste (custo até 0,15 é bom; mostra o que atravessa)
+node $H tools/lab/rep.mjs nome 40
+# 2. calcule com mais sorteios e grave em js/gfx/poses.js
+node $H tools/pose/bake.mjs $M nome 60 > /tmp/p.json && node tools/pose/add.mjs /tmp/p.json
+# 3. caminho até ela (o meio do golpe vem de armed() em tools/pose/ways.mjs). Bom: nota até 1,5 e "entra" até 3 cm
+NN=10 PIOR=1 node $H tools/pose/band.mjs $M $G /tmp/c.json "clinch>clinch_kb" 20 3
+# 4. veja a tira
+node tools/pose/strip.mjs /tmp/c.json /tmp/c.jpg lado,quina 11 168 150 2.8 0.95
+# 5. guarde com os outros e empacote (o pacote lê a pasta inteira, nunca apague os que já estão lá)
+cp /tmp/c.json tools/pose/dados/caminhos/clinch_kb.json && node tools/pose/pack.mjs tools/pose/dados/caminhos $G
+# 6. ligue em HIT (js/gfx/duo.js) e filme dentro do jogo
+bash tools/lab/gc.sh teste "clinch|cKnee|0"
+```
+
+## 3. Erros conhecidos, do pior para o menor
+
+Medidos com as ferramentas de `tools/lab`. Custo é o quanto o encaixe da dupla está forçado: até 3 passa despercebido.
+
+1. **Volta da cotovelada e do soco no clinch.** Na ida a mão só encosta, mas na volta entra de 8 a 10 cm na cabeça ou no peito, porque o corpo volta direto para a pose parada. Tocar o caminho ao contrário deve resolver.
+2. **Joelhada no corpo no clinch:** custo 5 a 8, os corpos dão um pulinho.
+3. **Pesos-pesados** têm mais trocas forçadas que os outros. Piores: da lateral e da montada para o katagatame ou triângulo de mão (custo perto de 10), costas para montada (8,6), guarda para lateral (7,9).
+4. **Tamanhos muito diferentes:** a joelhada no rosto entre pesados e a cotovelada do baixinho no alto param a uns 22 cm do alvo.
+5. **Costas para em pé** tem um pico de custo 43 no meio. No filme parece liso, por isso deixei.
+6. **Pé patinando** aparece em 26% a 45% do tempo no medidor, com pior caso de 8 cm, quase sempre em quedas e trocas. Não investiguei a fundo.
+7. **Braço encostando demais no rival** em 8% a 23% do tempo, conforme a luta; pior caso perto de 15 cm.
+8. **Soco de quem está por baixo no chão** (`gUp`) ainda é improvisado, e é o único golpe que ele tem.
+9. **Lista de ordens do treinador** em janela baixa corta as últimas ordens. Rola com o dedo, mas nada avisa.
+10. **Fotos do elenco** aparecem como quadrado vermelho por um instante até carregar.
+
+Desempenho em computador com o freio de 4 vezes: cerca de 12 ms por quadro no chão e 2 ms em pé (só a conta do processador).
+
+## 4. O que dá para melhorar
+
+Ideias minhas, nada disso foi começado.
+
+**Luta**
+- Encostar o rival na grade: hoje a grade só segura o corpo, sem pose própria. Falta clinch na grade e levantar apoiado nela.
+- Golpes especiais: cotovelada e chute giratórios, soco voador, joelhada voadora.
+- Por baixo: cotovelada da guarda, chute para cima e mais raspagens.
+- Mais finalizações: omoplata, chave de perna, estrangulamentos de frente.
+- Cansaço visível: respiração, guarda caindo, passo pesado, perna mancando depois de muitos chutes baixos.
+- Reações de golpe mais variadas para o mesmo soco não parecer repetido.
+
+**Visual**
+- Peito, costas e barriga com planos maiores e mais limpos: hoje há triângulos pequenos demais.
+- Mãos e pés mais bem formados, principalmente os dedos na luva aberta e a mão em primeira pessoa.
+- Público com silhuetas e gestos diferentes, celulares acesos, bandeiras. Equipe do córner e cinegrafista junto da grade.
+- Mais diferença entre as arenas e luz de entrada com cara de cada lutador.
+
+**Conteúdo**
+- Encarada na pesagem, rivalidade que cresce, lesão que muda a preparação.
+- Torneio, e duas pessoas na mesma tela com dois controles.
+
+## 5. Como a luta desenhada funciona
+
+- `js/sim` decide tudo sem gráfico e sempre igual para a mesma semente. `js/gfx` só mostra.
+- Em pé, cada lutador se anima sozinho (`stand.js`) e `contact.js` impede de atravessar.
+- Agarrados, `duo.js` manda nos dois. Papel A é quem domina. `ride.js` toca o caminho calculado e `bind.js` corrige na hora para o tamanho real dos dois corpos.
+- No clinch de frente os dois são iguais: quem bate ou tenta algo vira o papel A (`etop()`). Trocar de papel não pode mexer o corpo.
+- Agarrados em pé, um bate de cada vez: a resposta fica na fila e sai logo depois (`strike()` em `fight.js`).
+
+Armadilhas que custaram tempo:
+
+- Braço totalmente esticado gira ao contrário: deixe pelo menos 20 a 30 graus de dobra.
+- Caminho bonito na tira pode ficar ruim no jogo: filme sempre dentro do jogo e com outros corpos (`tools/lab/pares.sh` tem pesado, mulher e alto contra baixo).
+- Nas ferramentas escreva `0.4`, nunca `.4`.
+- No máximo 3 navegadores de teste ao mesmo tempo, senão os tempos estouram.
+- Nas fotos de teste os avisos ficam parados na tela porque o tempo é simulado. Não é defeito.
+
+## 6. Ferramentas de `tools/lab`
+
+Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `rm.jpg`.
+
+| Ferramenta | Para quê |
+| --- | --- |
+| `cz.sh nome "semente\|segundo"` | filme de um momento de uma luta de verdade |
+| `gc.sh nome "clinch\|cElbow\|0"` | golpe agarrado em pé (0 = quem domina, 1 = o outro) |
+| `gs.sh nome "mount\|gPunch\|0"` | golpe no chão |
+| `tr.sh nome "guard\|0\|half\|1.2"` | troca de posição; `half*` é feita por quem está embaixo |
+| `tds.sh nome "double\|3\|s"` | tentativa de queda defendida |
+| `end.sh nome "mount\|KO\|3"`, `kd.sh`, `kb.sh` | fim de luta, golpe que derruba, golpe no corpo ou na perna |
+| `mt.sh`, `costs.sh` | medidor da luta inteira; custo de todas as trocas |
+| `cels.mjs`, `cel.mjs` | mede os golpes agarrados em pé, resumo ou quadro a quadro |
+| `dbg.mjs semente de até` | o que a dupla está fazendo a cada quadro |
+| `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
+
+## 7. Sobras para limpar
+
+`key()` e `closest`/`cp` em `duo.js`; em `holds.js`, `HUG`, parte de `WAY`, `DROP.k`, `SUB.k`, `LIMP` e os golpes de `BLOW` que já têm caminho calculado; `tools/pose/guides.mjs`. Confira o uso antes de apagar: `Solo` ainda usa `KNEELUP`, `GETUP`, `STANCE` e `DOWN`, e `gUp` ainda usa `BLOW`.

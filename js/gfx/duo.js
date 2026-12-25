@@ -58,7 +58,7 @@ export class Duo {
   /** no clinch de frente ninguém manda: quem tenta algo ou bate assume o papel A */
   etop(F) {
     if (F.pos !== 'clinch') return F.top; if (F.tr) return F.tr.by; if (F.sub) return F.sub.by; if (this.cur?.pos !== 'clinch') return F.top;
-    const h = this.hs, on = f => f.act?.k === 'str' && !f.act.feint && !!path(`clinch>clinch_${HIT[f.act.id]}`), k = h && F.f[h.i].act === h.A ? h.i : this.sq || F.mode !== 'grap' || F.res ? -1 : F.f.findIndex(f => on(f) && f.act.t * f.act.sp < f.act.s.hit * .5); return k >= 0 ? k : this.cur.top;
+    const h = this.hs, on = f => f.act?.k === 'str' && !f.act.feint && !!path(`clinch>clinch_${HIT[f.act.id]}`), g = this.sq || F.mode !== 'grap' || F.res ? -1 : F.f.findIndex(f => on(f) && !f.act.done && (h?.A === f.act || f.act.t * f.act.sp < f.act.s.hit * .5)), k = g >= 0 ? g : h && F.f[h.i].act === h.A ? h.i : -1; return k >= 0 ? k : this.cur.top;
   }
   frame(F, tp) { const A = F.f[tp], B = F.f[1 - tp]; return { x: (A.x + B.x) / 2, z: (A.z + B.z) / 2, yaw: Math.atan2(B.x - A.x, B.z - A.z) }; }
   /** caminho entre duas posições: calculado antes, ou o inverso de outro. Devolve {X: caminho, d: segundos, M: para onde a dupla muda no fim} */

@@ -29,6 +29,7 @@ Depois abra `http://localhost:8080`. Não precisa instalar nem compilar nada.
 | `js/core` | Som, música, salvamento e sorteio |
 | `assets` | Malha do corpo e movimentos já prontos |
 | `tools` | Scripts que esculpem o corpo e preparam os movimentos |
+| `docs` | Situação do projeto, erros conhecidos e ideias (comece pelo `CLAUDE.md`) |
 
 ## Testes
 

@@ -1,0 +1,5 @@
+# kb.sh saida golpe semente corpo|perna [fim 1=TKO 0=queda] : golpe no corpo ou na perna que derruba
+. "$(dirname "$0")/base.sh"; o=$1; id=$2; sd=$3; w=$4; fim=${5:-1}; B=true; L=false; T='golpe no corpo'; TG=body; [ $w = perna ] && { B=false; L=true; T='chutes na perna'; TG=legs; }
+X=""; [ $fim = 1 ] && X="F.knock=(f,o,s)=>{F.finish(f,o,'TKO',s,'$T');return true;};"
+PRE="F.ctl=[null,null]; const f0=F.f[0], f1=F.f[1]; f0.z=-${D:-.5}; f1.z=${D:-.5}; f0.x=f1.x=0; $X const O=F.on||null; F.strike(f0,'$id',{bd:$B?1:0,hd:0}); f1.block=f1.wantBlock=0; F.__k=0; const ST=F.step.bind(F); F.step=h=>{ST(h); if(!F.__k&&F.ev.some(e=>e.type==='hit')){F.__k=1; const e=F.ev.find(e=>e.type==='hit'); F.knock(f0,f1,e.s||{id:'$id',n:'$id'},$B,$L);}}; "
+timeout 58 node tests/film.mjs $S/$o "{\"seed\":$sd,\"t0\":0,\"until\":\"${UNTIL:-F.t>.2}\",\"n\":${N:-24},\"step\":${STEP:-6},\"view\":\"${VIEW:-lado}\",\"cols\":${COLS:-12},\"w\":${W:-156},\"h\":${H:-170},\"R\":${R:-2.9},\"pre\":\"$PRE\"}" 2>&1 | head -c 700
