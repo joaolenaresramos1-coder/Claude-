@@ -20,7 +20,7 @@ export class Brush {
   at(ch, u, v) { const r = R[ch]; return [r[0] + u * r[2], r[1] + v * r[3]]; }
 }
 export function paintSkin(c, sz, { base: B, sp, fem }, G) {
-  c.setTransform(sz / SIZE, 0, 0, sz / SIZE, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, SIZE, SIZE); const b = new Brush(c, B), skin = typeof sp.skin === 'number' ? SKINS[clamp(sp.skin, 0, SKINS.length - 1)] : sp.skin || SKINS[2]; const n = parseInt(skin.slice(1), 16), lum = ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255, red = lum > .55 ? '#c4402c' : lum > .35 ? '#9c3a24' : '#5a1c14', dark = mixc(skin, '#1c0a06', .55), lite = mixc(skin, '#ffe9cf', .5), rk = lum > .55 ? 1 : .8;
+  c.setTransform(sz / SIZE, 0, 0, sz / SIZE, 0, 0); c.fillStyle = '#fff'; c.fillRect(0, 0, SIZE, SIZE); const b = new Brush(c, B), skin = typeof sp.skin === 'number' ? SKINS[clamp(sp.skin, 0, SKINS.length - 1)] : sp.skin || SKINS[2]; b.skin = skin; const n = parseInt(skin.slice(1), 16), lum = ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255, red = lum > .55 ? '#c4402c' : lum > .35 ? '#9c3a24' : '#5a1c14', dark = mixc(skin, '#1c0a06', .55), lite = mixc(skin, '#ffe9cf', .5), rk = lum > .55 ? 1 : .8;
   for (const ch of ['head', 'torso', 'arml', 'armr', 'legl', 'legr']) b.fill(ch, skin);
   const inC = (ch, f) => { c.save(); b.clip(ch); f(); c.restore(); };
   // tronco

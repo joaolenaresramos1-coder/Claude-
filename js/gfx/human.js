@@ -1,10 +1,11 @@
 // Monta um lutador low poly: corpo esculpido + formas (músculo, gordura, medidas) + rosto + proporção + roupa, tudo numa malha só.
 import * as THREE from 'three'; import { bonesOf } from './skeleton.js'; import { SIZE, R as CH, chartOf, uvIn, WRAP } from './charts.js'; import { paintSkin } from './paint.js'; import { gear } from './gear.js';
-export * from './looks.js'; import { SKINS } from './looks.js';
+export * from './looks.js'; import { setIcons } from './tattoo.js';
 export const EXPR = ['blink', 'jaw', 'brow', 'pain', 'smile', 'up', 'swellL', 'swellR'];
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, H = Math.hypot;
 let D = null, BUF = null, LD = null; const AC = {}, BC = {};
-export function loadHuman(url = 'assets/') { return LD || (LD = Promise.all([fetch(url + 'human.json').then(r => r.json()), fetch(url + 'human.bin').then(r => r.arrayBuffer())]).then(([j, b]) => { D = j; BUF = b; })); }
+export function loadHuman(url = 'assets/') { return LD || (LD = Promise.all([fetch(url + 'human.json').then(r => r.json()), fetch(url + 'human.bin').then(r => r.arrayBuffer()), fetch(url + 'icons.json').then(r => r.json()).catch(() => null), fonts(url)]).then(([j, b, i]) => { D = j; BUF = b; if (i) setIcons(i); })); }
+const fonts = url => Promise.all([['Anton', 'anton', 400], ['Barlow', 'barlow500', 500], ['Barlow', 'barlow600', 600], ['Barlow', 'barlow700', 700], ['Pirata One', 'pirata', 400], ['Permanent Marker', 'marker', 400], ['Rye', 'rye', 400]].map(([n, f, w]) => { try { const F = new FontFace(n, `url(${new URL(url + 'fonts/' + f + '.woff2', document.baseURI)})`, { weight: String(w), display: 'swap' }); document.fonts.add(F); return F.load().catch(() => 0); } catch (e) { return 0; } }));
 export const data = () => D;
 /** lista numérica do arquivo (já em metros quando tem escala) */
 export function arr(k) { if (AC[k]) return AC[k]; const e = D.ix[k]; if (!e) return null; const C = { i2: Int16Array, u2: Uint16Array, u1: Uint8Array, i1: Int8Array, f4: Float32Array }[e[0]], a = new C(BUF, e[1], e[2]); return AC[k] = e[3] === 1 ? a : Float32Array.from(a, v => v / e[3]); }
