@@ -11,7 +11,7 @@ export class FighterView {
     this.home = this.stanceFeet(); this.hist = { x: this.s.x, z: this.s.z }; this.show = new Show(this); this.setTails();
   }
   side(s) { return s === 'L' ? this.lead : this.rear; }
-  stanceFeet() { sample('idle', 12, this.p); if (this.s.south) mirror(this.p); this.p.hip.x = this.p.hip.z = 0; this.rig.set(this.p); const o = {}; for (const s of 'lr') { const f = this.rig.P[SI['foot_' + s]]; o[s] = { x: f.x * .92, z: f.z * .86, yaw: this.footYaw(s) }; } return o; }
+  stanceFeet() { sample(this.calm ? 'em_pe' : 'idle', this.calm ? 0 : 12, this.p); if (this.s.south) mirror(this.p); this.p.hip.x = this.p.hip.z = 0; this.rig.set(this.p); const o = {}; for (const s of 'lr') { const f = this.rig.P[SI['foot_' + s]]; o[s] = { x: f.x * .92, z: f.z * .86, yaw: this.footYaw(s) }; } return o; }
   footYaw(s) { const d = V(0, 0, 1).applyQuaternion(this.rig.W[SI['foot_' + s]]); return Math.atan2(d.x, d.z); }
   blend(dur = .3) { this.snap = { q: this.rig.W.map(q => q.clone()), hip: this.rig.hip.clone(), t: 0, dur }; }
   // ---------- impacto e queda ----------
@@ -47,7 +47,7 @@ export class FighterView {
     const gr = F && F.mode === 'grap' && !this.show.on; let m = this.show.on ? 'show' : this.rag && !gr ? 'rag' : this.up ? 'up' : ctx.stool ? 'stool' : gr ? (STANDP.includes(F.pos) && !F.drop ? 'cl' : 'gr') : 'stand';
     if (m !== this.mode) { const p = this.mode; if (m === 'gr') { this.enterGround(F, op); this.snap = null; } else if (p && m !== 'rag' && m !== 'up' && m !== 'show') this.blend(p === 'gr' ? .8 : p === 'cl' || m === 'cl' ? .34 : .3); this.wasG = p === 'gr' && m === 'stand' ? (F && F.lastTop === s.i ? 1 : 2) : 0; this.mode = m; if (m === 'stand' || m === 'cl') this.feet = null; }
     if (m === 'rag') this.physics(dt, op); else if (m === 'up') this.rising(dt); else if (m === 'show') this.show.step(dt, F, op); else if (m === 'stool') this.sit(ctx); else if (m === 'gr') this.ground(F, op, dt); else this.stand(F, op, dt, ctx);
-    if (this.snap && m !== 'rag') { const n = this.snap; n.t += dt; const k = sm(0, 1, n.t / n.dur); if (k >= 1) { this.snap = null; this.wasG = 0; } else { for (let i = 0; i < NS; i++) { const q = r.W[i], c = q.clone(); q.copy(n.q[i]).slerp(c, k); } const h = r.hip.clone(); r.hip.copy(n.hip).lerp(h, k); r.fk(); if (this.wasG) { const b = Math.sin(Math.PI * k); r.spin(1, new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0).applyQuaternion(yawQ(s.yaw)), b * .45)); if (this.wasG === 2 && k < .7) { const q = this.rear, a = SI['upperarm_' + q]; r.ik(a, V(r.P[a].x, .06, r.P[a].z).add(V(0, 0, -.1).applyQuaternion(yawQ(s.yaw))), sm(0, .12, k) * (1 - sm(.4, .7, k))); r.fk(); } } if (r.hip.y < .75 * r.leg || this.wasG) this.px.floor(r); } }
+    if (this.snap && m !== 'rag') { const n = this.snap; n.t += dt; const k = sm(0, 1, n.t / n.dur); if (k >= 1) { this.snap = null; this.wasG = 0; } else { for (let i = 0; i < NS; i++) { const q = r.W[i], c = q.clone(); q.copy(n.q[i]).slerp(c, k); } const h = r.hip.clone(); r.hip.copy(n.hip).lerp(h, k); r.fk(); if (this.wasG) { const b = Math.sin(Math.PI * k); r.spin(1, new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0).applyQuaternion(yawQ(s.yaw)), b * .45)); if (this.wasG === 2 && k < .7) { const q = this.rear, a = SI['upperarm_' + q]; r.ik(a, V(r.P[a].x, .06, r.P[a].z).add(V(0, 0, -.1).applyQuaternion(yawQ(s.yaw))), sm(0, .12, k) * (1 - sm(.4, .7, k))); r.fk(); } } if (m === 'show') { if (r.hip.y - this.show.y < .75 * r.leg) this.show.ground(); } else if (r.hip.y < .75 * r.leg || this.wasG) this.px.floor(r); } }
     r.apply(); this.face(dt, F); this.swing(dt);
   }
   physics(dt, op) {
@@ -68,7 +68,7 @@ export class FighterView {
   // ---------- em pé ----------
   strikeClip(A) { const c = clipOf(A.s.clip); if (!c || c.hit === undefined) return null; const T = A.t * A.sp, h = A.s.hit, e = A.s.end; return { T, f: T < h ? lerp(0, c.hit, Math.pow(T / h, .92)) : lerp(c.hit, c.n - 1, (T - h) / (e - h)) }; }
   stand(F, op, dt, ctx) {
-    const s = this.s, r = this.rig, p = this.p, k = this.k, A = s.act; const span = 34, u = (this.t * (9 + this.spd * 4)) % (span * 2), fr = 6 + (u > span ? span * 2 - u : u); sample('idle', fr, p); if (s.south) mirror(p); p.hip.x *= .25; p.hip.z *= .25;
+    const s = this.s, r = this.rig, p = this.p, k = this.k, A = s.act; const span = 34, u = (this.t * (9 + this.spd * 4)) % (span * 2), fr = 6 + (u > span ? span * 2 - u : u); if (this.calm) { const c = clipOf('em_pe'); sample('em_pe', (this.t * c.fps * .8) % (c.n - 1), p); } else sample('idle', fr, p); if (s.south) mirror(p); p.hip.x *= .25; p.hip.z *= .25;
     let wt = 0, sc = null; if (A && A.k === 'str') { sc = this.strikeClip(A); if (sc) { wt = sm(0, .09, sc.T) * (1 - sm(A.s.end - .2, A.s.end, sc.T)); if (A.feint) wt *= 1 - sm(A.s.hit * .6, A.s.hit, sc.T); sample(A.s.clip, sc.f, this.p2); if (s.south) mirror(this.p2); this.p2.hip.x *= .3; this.p2.hip.z = clamp(this.p2.hip.z * .45, -.1, .22); p.lerp(this.p2, wt); } }
     r.set(p); const rock = s.rock > 0 ? 1 : 0; this.sway = lerp(this.sway, rock, .06);
     // esquivas, agachamento e reação aos golpes
@@ -134,7 +134,7 @@ export class FighterView {
     this.S = null; this.Vv = null; this.rag = null; this.up = null; this.out = false;
   }
   ground(F, op, dt) {
-    const s = this.s, r = this.rig, top = F.isTop(s), A = s.act, P = STANDP.includes(F.pos) ? 'guard' : F.pos, G = F.G, t = this.t; if (!G) return; if (top) { const q = 1 - Math.exp(-dt * 5); G.x += (G.tx - G.x) * q; G.z += (G.tz - G.z) * q; const c = V(0, 0, .25).applyQuaternion(yawQ(G.yaw)); s.x = G.x - c.x; s.z = G.z - c.z; op.s.x = G.x + c.x; op.s.z = G.z + c.z; s.yaw = G.yaw; op.s.yaw = wrap(G.yaw + Math.PI); F.lastTop = s.i; }
+    const s = this.s, r = this.rig, top = F.isTop(s), A = s.act, P = STANDP.includes(F.pos) ? 'guard' : F.pos, t = this.t; if (!F.G) { this.enterGround(F, op); op.S = null; } const G = F.G; if (top) { const q = 1 - Math.exp(-dt * 5); G.x += (G.tx - G.x) * q; G.z += (G.tz - G.z) * q; const c = V(0, 0, .25).applyQuaternion(yawQ(G.yaw)); s.x = G.x - c.x; s.z = G.z - c.z; op.s.x = G.x + c.x; op.s.z = G.z + c.z; s.yaw = G.yaw; op.s.yaw = wrap(G.yaw + Math.PI); F.lastTop = s.i; }
     const { Q, O } = this.frame(F), L = (x, y, z) => V(x, y, z).applyQuaternion(Q), w1 = Math.sin(t * 1.7), w2 = Math.sin(t * 1.1 + 1), tr = F.tr ? Math.sin(clamp(F.tr.t / F.tr.dur) * Math.PI) * (F.tr.by === s.i ? 1 : .6) : 0; if (!this.S) this.S = this.grab(Q, O);
     let g = GP[P][top ? 0 : 1](w1, w2, tr), w = 9, D = F.drop; if (F.sub) { const u = F.sub, sp = SP[u.id]?.[u.by === s.i ? 0 : 1]; if (sp) g = { ...g, ...sp(w1, w2, u.p / 100) }; w = 7; } if (D && TD[D.kind]) { const u = D.t / D.dur, K = TD[D.kind][top ? 0 : 1]; let j = 0; while (j < K.length && u > K[j][0]) j++; if (j < K.length) g = { ...g, ...K[j][1] }; w = 15; }
     this.chase(this.S, this.state(g), w, dt); this.free(this.S, Q, O); const o = op.rig, lie = !top || P === 'back' || (F.sub && /arm|rnc/.test(F.sub.id)) ? clamp(1 - sm(.18, .34, this.S.hip.y)) : 0;

@@ -25,6 +25,8 @@ export class Show {
   at(x, y, z, seg = 'spine_03') { return V(x, y, z).multiplyScalar(this.v.k).applyQuaternion(yawQ(this.yaw)).add(this.v.rig.P[SI[seg]]); }
   arm(q, p, w = 1, pole) { const sg = q === 'l' ? 1 : -1, r = this.v.rig, i = SI['upperarm_' + q]; r.ik(i, p, w, pole || this.at(sg * .55, -.25, -.15)); r.W[i + 2].slerp(r.W[i + 1].clone(), w * .8); r.fk(); }
   head(x, y, z = 0, w = 1) { const q = yawQ(this.yaw); this.v.rig.spin(SI.neck_01, E(x * w * .5, y * w * .5, z * w * .5).premultiply(q).multiply(q.clone().invert())); this.v.rig.spin(SI.head, E(x * w * .5, y * w * .5, z * w * .5).premultiply(q).multiply(q.clone().invert())); }
+  /** olhar: cabeça no rumo do corpo + (inclinação, giro, tombo), sem herdar o queixo caído do clipe */
+  gaze(p, y = 0, z = 0, w = 1) { const r = this.v.rig, h = SI.head, D = yawQ(this.yaw).multiply(E(p, y, z)), I = new THREE.Quaternion(); for (const [n, k] of [['neck_01', .45], ['head', 1]]) { const d = D.clone().multiply(r.W[h].clone().invert()); r.spin(SI[n], I.clone().slerp(d, k * w)); } }
   bend(x, y = 0, z = 0) { const q = yawQ(this.yaw); for (const n of ['spine_01', 'spine_02', 'spine_03']) this.v.rig.spin(SI[n], E(x / 3, y / 3, z / 3).premultiply(q).multiply(q.clone().invert())); }
   turn(to, dt, k = 6) { this.yaw += wrap(to - this.yaw) * (1 - Math.exp(-dt * k)); }
   free(p, w = 10) { const v = this.v, Q = yawQ(this.yaw), O = V(this.x, this.y, this.z), T = v.state(p); if (!v.S) { v.S = v.grab(Q, O); v.snap = null; } v.chase(v.S, T, w, this.dt); v.free(v.S, Q, O); this.ground(); }
@@ -33,7 +35,7 @@ export class Show {
   walk(dt) {
     const v = this.v, r = v.rig, w = WALK[this.id] || WALK.calmo, c = clipOf(w[0]), T = (c.n - 1) / c.fps; let sp = this.speed; const P = this.path, tg = P && P[this.i];
     if (tg) { const dx = tg.x - this.x, dz = tg.z - this.z, d = Math.hypot(dx, dz), last = this.i === P.length - 1; if (d < (last ? .06 : .25)) { this.i++; if (this.i >= P.length) { this.path = null; const f = this.done; this.done = null; if (f) f(); if (!this.on || this.kind !== 'walk') return this.step(0); } } else { this.turn(Math.atan2(dx, dz), dt, 5); if (last && d < .5) sp *= lerp(.45, 1, d / .5); const m = Math.min(d, sp * dt); this.x += dx / d * m; this.z += dz / d * m; const dy = tg.y - this.y; this.y += Math.sign(dy) * Math.min(Math.abs(dy), Math.abs(dy) / d * m); } }
-    this.ph += dt * w[1] * this.mul * (sp / this.speed); sample(w[0], (this.ph % T) * c.fps, v.p); r.set(v.p); r.xform(yawQ(this.yaw), V(this.x, this.y, this.z)); const h = this.over || w[2]; if (h && OVER[h]) OVER[h](this, this.t);
+    this.ph += dt * w[1] * this.mul * (sp / this.speed); sample(w[0], (this.ph % T) * c.fps, v.p); r.set(v.p); r.xform(yawQ(this.yaw), V(this.x, this.y, this.z)); this.gaze(.04, Math.sin(this.t * .55) * .16, 0, .62); const h = this.over || w[2]; if (h && OVER[h]) OVER[h](this, this.t);
   }
 }
 /** gestos por cima da caminhada */
@@ -42,7 +44,7 @@ const OVER = {
   sombra(s, t) { const T = t % 3.2, g = q => s.at(q === 'l' ? .15 : -.13, .10, .24), hit = (a, d) => sm(a, a + .09, T) * (1 - sm(a + .13, a + d, T)); const j = hit(.3, .32) + hit(1.5, .3), c = hit(.55, .38) + hit(1.74, .36), u = hit(2.1, .4); s.bend(.08, (c - j) * .35, 0); s.arm('l', g('l').lerp(s.at(.03, .10, .72), j).lerp(s.at(-.02, .16, .5), u), 1); s.arm('r', g('r').lerp(s.at(-.03, .10, .74), c), 1); s.v.rig.curl.l = s.v.rig.curl.r = 1; },
   oracao(s, t) { s.head(.34 + Math.sin(t * .8) * .04, 0); s.arm('l', s.at(.035, .02, .24), 1, s.at(.5, -.3, .1)); s.arm('r', s.at(-.035, .02, .24), 1, s.at(-.5, -.3, .1)); s.v.rig.curl.l = s.v.rig.curl.r = .05; s.v.mood = { blink: .55, brow: 0 }; },
   bracos(s, t) { const k = sm(0, 1.2, t), b = Math.sin(t * 2.2) * .04; s.head(-.12 * k, Math.sin(t * .7) * .4); s.arm('l', s.at(.62, .10 + b, .08), k, s.at(.4, -.2, -.3)); s.arm('r', s.at(-.62, .10 - b, .08), k, s.at(-.4, -.2, -.3)); s.v.mood = { smile: .35, brow: .2 }; },
-  encarada(s, t) { s.head(.10, Math.sin(t * .5) * .1); s.bend(.04); s.v.rig.curl.l = s.v.rig.curl.r = 1; s.v.mood = { brow: 1 }; },
+  encarada(s, t) { s.gaze(.10, Math.sin(t * .5) * .1); s.bend(.04); s.v.rig.curl.l = s.v.rig.curl.r = 1; s.v.mood = { brow: 1 }; },
   cabeca(s, t) { s.head(.42, Math.sin(t * .6) * .12); s.v.mood = { brow: .7 }; },
   soqueira(s, t) { const k = .5 + .5 * Math.sin(t * 5); s.arm('l', s.at(.06 + .10 * k, -.02, .26)); s.arm('r', s.at(-.06 - .10 * k, -.02, .26)); s.v.rig.curl.l = s.v.rig.curl.r = 1; },
   acena(s, t) { const b = Math.sin(t * 8) * .10; s.arm('r', s.at(-.32 + b, .48, .12), 1, s.at(-.6, .1, 0)); s.head(-.05, -.3); s.v.mood = { smile: .7, brow: 0, jaw: .1 }; },
@@ -50,19 +52,22 @@ const OVER = {
 const up = (s, w, b = 0) => { for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * (.36 + b * .03), .56 + b * .05 * g, .02), w, s.at(g * .7, .12, -.05)); } };
 /** poses paradas: apresentação, encarada, menu */
 export const POSE = {
-  parado(s, t) { s.clip('em_pe', t, { still: 0 }); s.put(); },
+  parado(s, t) { s.clip('em_pe', t, { still: 0 }); s.put(); s.gaze(.02, Math.sin(t * .4) * .06, 0, .85); },
   luta(s, t) { const v = s.v; const sp = 34, u = (t * 9) % (sp * 2); sample('idle', 6 + (u > sp ? sp * 2 - u : u), v.p); v.p.hip.x *= .25; v.p.hip.z *= .25; v.rig.set(v.p); v.rig.curl.l = v.rig.curl.r = 1; s.put(); },
-  marra(s, t) { s.clip('em_pe', t); s.put(); s.arm('l', s.at(-.13, -.12, .22 * 1), sm(0, .5, t), s.at(.5, -.32, .12)); s.arm('r', s.at(.13, -.07, .27), sm(0, .5, t), s.at(-.5, -.3, .12)); s.head(-.10, Math.sin(t * .5) * .12); s.v.rig.curl.l = s.v.rig.curl.r = .8; s.v.mood = { brow: .9 }; },
+  marra(s, t) { s.clip('em_pe', t); s.put(); s.arm('l', s.at(-.13, -.12, .22 * 1), sm(0, .5, t), s.at(.5, -.32, .12)); s.arm('r', s.at(.13, -.07, .27), sm(0, .5, t), s.at(-.5, -.3, .12)); s.gaze(-.06, Math.sin(t * .5) * .12); s.v.rig.curl.l = s.v.rig.curl.r = .8; s.v.mood = { brow: .9 }; },
   cintura(s, t) { s.clip('em_pe', t); s.put(); for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .23, .04, .06, 'pelvis'), 1, s.at(g * .7, .1, -.2, 'spine_01')); } s.v.rig.curl.l = s.v.rig.curl.r = .8; },
-  aquece(s, t) { s.clip('em_pe', t, { still: 1 }); const h = Math.max(0, Math.sin(t * 8.5)), r = s.v.rig; r.xform(yawQ(s.yaw), V(s.x, s.y + h * .075, s.z)); s.bend(.06 - h * .05); if (h < .15) { r.hip.y -= .03; r.fk(); s.ground(); } s.v.rig.curl.l = s.v.rig.curl.r = 1; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .26, -.42 + Math.sin(t * 9 + g) * .05, .16)); } },
-  acena(s, t) { s.clip('em_pe', t); s.put(); OVER.acena(s, t); },
-  aponta(s, t) { s.clip('em_pe', t); s.put(); s.arm('r', s.at(-.02, .16, .8), sm(0, .3, t), s.at(-.6, -.2, .1)); s.v.mood = { brow: 1, jaw: .12 }; },
+  aquece(s, t) { s.clip('em_pe', t, { still: 1 }); const h = Math.max(0, Math.sin(t * 8.5)), r = s.v.rig; r.xform(yawQ(s.yaw), V(s.x, s.y + h * .075, s.z)); s.bend(.06 - h * .05); if (h < .15) { r.hip.y -= .03; r.fk(); s.ground(); } s.gaze(.07, Math.sin(t * .8) * .12); s.v.rig.curl.l = s.v.rig.curl.r = 1; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .26, -.42 + Math.sin(t * 9 + g) * .05, .16)); } },
+  acena(s, t) { s.clip('em_pe', t); s.put(); s.gaze(0); OVER.acena(s, t); },
+  aponta(s, t) { s.clip('em_pe', t); s.put(); s.gaze(.05, .04); s.arm('r', s.at(-.02, .16, .8), sm(0, .3, t), s.at(-.6, -.2, .1)); s.v.mood = { brow: 1, jaw: .12 }; },
   musculo(s, t) { WIN.musculos(s, t); },
-  bate(s, t) { s.clip('em_pe2', t); s.put(); OVER.soqueira(s, t); s.v.mood = { brow: 1 }; },
-  ergue(s, t) { s.clip('em_pe', t); s.put(); const q = s.seed ? 'l' : 'r'; s.arm(q, s.at(q === 'l' ? .34 : -.34, .62, .0), sm(.1, .6, t), s.at(q === 'l' ? .7 : -.7, .2, 0)); s.v.mood = { smile: .7, brow: 0, jaw: .15 }; },
+  bate(s, t) { s.clip('em_pe2', t); s.put(); s.gaze(.06); OVER.soqueira(s, t); s.v.mood = { brow: 1 }; },
+  ergue(s, t) { s.clip('em_pe', t); s.put(); s.gaze(-.05, Math.sin(t * .7) * .2); const q = s.seed ? 'l' : 'r'; s.arm(q, s.at(q === 'l' ? .34 : -.34, .62, .0), sm(.1, .6, t), s.at(q === 'l' ? .7 : -.7, .2, 0)); s.v.mood = { smile: .7, brow: 0, jaw: .15 }; },
   triste(s, t) { s.clip('em_pe', t); s.put(); s.head(.36, 0); s.v.mood = { brow: .2, pain: .2 }; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .22, .06, .10, 'pelvis'), 1, s.at(g * .7, .1, -.2, 'spine_01')); } },
   aplaude(s, t) { s.clip('em_pe', t); s.put(); const k = Math.abs(Math.sin(t * 7)); s.arm('l', s.at(.03 + .12 * k, .0, .32)); s.arm('r', s.at(-.03 - .12 * k, .02, .32)); s.v.rig.curl.l = s.v.rig.curl.r = .05; s.v.mood = { smile: .5, brow: 0 }; },
-  grita(s, t) { s.clip('em_pe2', t); s.put(); const p = t % 3, k = sm(0, .25, p) * (1 - sm(1.6, 2.1, p)); s.arm('r', s.at(-.10, .24, .30), k, s.at(-.6, .1, .2)); s.arm('l', s.at(.10, .24, .30), k, s.at(.6, .1, .2)); s.bend(.10 * k); s.v.mood = { jaw: .5 * k * (.6 + .4 * Math.sin(t * 13)), brow: .7 }; },
+  encara(s, t) { s.clip('em_pe', t); s.put(); s.bend(.04); const o = s.tall || 0; s.gaze(.05 + o, Math.sin(t * .6) * .05, Math.sin(t * .45) * .06); s.v.rig.curl.l = s.v.rig.curl.r = .9; s.v.mood = { brow: 1 }; },
+  fala(s, t) { s.clip('em_pe2', t, { still: 1 }); const r = s.v.rig; r.hip.y -= .10 * s.v.k; r.hip.z -= .06; r.fk(); s.put(); s.bend(.26); s.gaze(.12, Math.sin(t * .9) * .25); const a = Math.sin(t * 5.1) * Math.sin(t * .9), b = Math.sin(t * 4.3 + 1) * Math.cos(t * .7); s.arm('r', s.at(-.12, -.10 + a * .10, .34 + b * .05), 1, s.at(-.6, -.35, 0)); s.arm('l', s.at(.18, -.20 + b * .08, .28), 1, s.at(.6, -.4, 0)); r.curl.l = r.curl.r = .25; s.v.mood = { brow: .6, jaw: .12 + .2 * Math.abs(Math.sin(t * 9)) * (Math.sin(t * 1.3) > -.4 ? 1 : 0) }; },
+  para(s, t) { s.clip('em_pe2', t, { still: 1 }); s.put(); const k = sm(0, .25, t), c = Math.sin(t * 7.5) * .22; s.arm('l', s.at(.10 + c, .58, .16), k, s.at(.7, .15, 0)); s.arm('r', s.at(-.10 - c, .60, .20), k, s.at(-.7, .15, 0)); s.v.rig.curl.l = s.v.rig.curl.r = .1; s.v.mood = { brow: .6, jaw: .3 }; },
+  grita(s, t) { s.clip('em_pe2', t); s.put(); s.gaze(-.04); const p = t % 3, k = sm(0, .25, p) * (1 - sm(1.6, 2.1, p)); s.arm('r', s.at(-.10, .24, .30), k, s.at(-.6, .1, .2)); s.arm('l', s.at(.10, .24, .30), k, s.at(.6, .1, .2)); s.bend(.10 * k); s.v.mood = { jaw: .5 * k * (.6 + .4 * Math.sin(t * 13)), brow: .7 }; },
 };
 /** comemorações */
 export const WIN = {
