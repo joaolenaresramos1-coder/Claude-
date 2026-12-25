@@ -67,6 +67,7 @@ export class Rig {
       if (q3.lengthSq() > 1e-6) { q3.normalize(); q2.identity().slerp(q3, .6); ut.quaternion.copy(q2); /* base do braço torce menos */ const inv = q2.clone().invert(); e.multiply(inv); const la = b['lowerarm_' + s]; la.quaternion.premultiply(q2); this.fixElbow(la, s, q2); }
       if (this._cur[s] !== this.curl[s]) { this._cur[s] = this.curl[s]; this.fingers(s, this.curl[s]); }
     }
+    this.b.helpers();
   }
   fixElbow() {}
   fingers(s, c) {

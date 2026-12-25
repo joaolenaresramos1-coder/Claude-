@@ -1,6 +1,6 @@
 # acha golpes no mocap: picos de velocidade de mao/pe relativos ao quadril
 import sys,numpy as np
-sys.path.insert(0,sys.argv[1]); 
+if __name__=="__main__": sys.path.insert(0,sys.argv[1])
 def load(p):
     L=open(p,errors='ignore').read().split('\n');J=[];st=[];i=0
     while not L[i].startswith('MOTION'):

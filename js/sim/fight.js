@@ -27,12 +27,12 @@ export class Fight {
     const real = this.o.roundSec / this.o.clock; this.ds = this.o.dmg * Math.pow(120 / real, .45); this.reset();
   }
   emit(type, d = {}) { this.ev.push({ type, t: this.t, ...d }); }
-  reset() { const [a, b] = this.f; a.x = 0; a.z = -1.6; b.x = 0; b.z = 1.6; for (const f of this.f) { f.vx = f.vz = 0; f.act = f.q = null; f.stun = 0; f.lean = { x: 0, y: 0, b: 0 }; f.wl = { x: 0, y: 0, b: 0 }; f.wantBlock = f.block = 0; f.mv = { f: 0, s: 0 }; f.push = null; f.yaw = f.i ? Math.PI : 0; } this.mode = 'stand'; this.pos = null; this.tr = this.sub = null; this.downI = -1; }
+  reset() { const [a, b] = this.f; a.x = 0; a.z = -1.6; b.x = 0; b.z = 1.6; for (const f of this.f) { f.vx = f.vz = 0; f.act = f.q = null; f.stun = 0; f.lean = { x: 0, y: 0, b: 0 }; f.wl = { x: 0, y: 0, b: 0 }; f.wantBlock = f.block = 0; f.mv = { f: 0, s: 0 }; f.push = null; f.yaw = f.i ? Math.PI : 0; } this.mode = 'stand'; this.pos = null; this.tr = this.sub = this.drop = this.G = null; this.downI = -1; this.rising = false; }
   dist() { const [a, b] = this.f; return Math.hypot(a.x - b.x, a.z - b.z); }
   opp(f) { return this.f[1 - f.i]; }
   isTop(f) { return this.top === f.i; }
   // ---------- comandos ----------
-  canAct(f) { return !this.res && !f.act && f.stun <= 0 && !this.tr && !this.sub && this.downI < 0 && f.dashT < .06; }
+  canAct(f) { return !this.res && !this.brk && !f.act && f.stun <= 0 && !this.tr && !this.sub && !this.drop && this.downI < 0 && f.dashT < .06; }
   strike(f, id, o = {}) {
     const s = STR[id]; if (!s || this.res) return false; const gr = this.mode === 'grap';
     if (gr !== (s.type === 'cl' || s.type === 'gr')) return false; if (gr && STANDP.includes(this.pos) !== (s.type === 'cl')) return false;
@@ -55,7 +55,7 @@ export class Fight {
   subOpts(f) { if (this.mode !== 'grap') return []; const P = POS[this.pos]; return (this.pos === 'clinch' || this.isTop(f) ? P.subs : P.bsubs) || []; }
   /** tenta transição na direção dir */
   move(f, dir) {
-    if (this.mode !== 'grap' || this.tr || this.sub || f.act || f.stun > 0 || this.res) return false; const o = this.opts(f).find(x => x[0] === dir); if (!o) return false;
+    if (this.mode !== 'grap' || this.drop || this.tr || this.sub || f.act || f.stun > 0 || this.res) return false; const o = this.opts(f).find(x => x[0] === dir); if (!o) return false;
     const op = this.opp(f), [atk, def] = this.gsk(f, op, o), edge = atk - def - o[4] + (f.st - op.st) * .25 + (op.rock > 0 ? 18 : 0) - (f.rock > 0 ? 18 : 0);
     this.tr = { by: f.i, dir, o, t: 0, dur: clamp(1.15 - edge * .006, .75, 1.6), edge, den: 0, seen: clamp(.16 + edge * .004, .08, .42), bad: 0 }; this.drain(f, 3.2 * this.o.stam); this.emit('try', { f: f.i, n: o[3] }); this.idle = 0; return true;
   }
@@ -65,26 +65,26 @@ export class Fight {
   deny(f, dir) { const t = this.tr; if (!t || t.by === f.i || t.den || t.bad > 0) return; if (t.t < t.seen) return; if (dir !== t.dir) { t.bad = .45; this.emit('badDeny', { f: f.i }); return; }
     const p = clamp(.8 - t.edge * .008 - (t.t / t.dur - .4) * .35 - f.fat * .25, .22, .95); if (this.R.p(p)) { t.den = 1; this.drain(f, 1.5); } else { t.den = -1; } }
   submit(f, id) {
-    if (this.mode !== 'grap' || this.tr || this.sub || f.act || f.stun > 0) return false; const L = this.subOpts(f); id = id || L[0]; if (!L.includes(id)) return false; const op = this.opp(f);
+    if (this.mode !== 'grap' || this.drop || this.tr || this.sub || f.act || f.stun > 0) return false; const L = this.subOpts(f); id = id || L[0]; if (!L.includes(id)) return false; const op = this.opp(f);
     const e = f.A('sub') - op.A('subd') + (f.st - op.st) * .3 + (op.rock > 0 ? 22 : 0); this.sub = { by: f.i, id, p: clamp(46 + e * .25 + (SUBS[id].p - 1) * 26, 24, 72), t: 0, e, ph: [this.R.r(0, 6), this.R.r(0, 6)], cd: [0, 0] }; f.add('subA'); this.drain(f, 5); this.emit('sub', { f: f.i, id }); this.idle = 0; return true;
   }
   /** marcador do minijogo: -1..1, zona boa perto de 0 */
   subMark(i) { const s = this.sub; return s ? Math.sin(s.ph[i]) : 0; }
   subZone(f) { const o = this.opp(f), at = this.sub?.by === f.i; return clamp(.26 + (at ? f.A('sub') - o.A('subd') : f.A('subd') - o.A('sub')) * .0022 - f.fat * .08, .12, .5); }
   subPress(f) { const s = this.sub; if (!s || s.cd[f.i] > 0) return; const m = Math.abs(this.subMark(f.i)), z = this.subZone(f), g = m < z ? lerp(9, 5.5, m / z) : -3.5; s.p += (s.by === f.i ? 1 : -1) * g * lerp(1, .7, f.fat); s.cd[f.i] = .32; this.drain(f, 1.4); this.emit('subPress', { f: f.i, ok: m < z }); }
-  standUp(f) { const d = this.downI; if (d >= 0 && f.i !== d && !this.res) { this.emit('refStand'); this.riseDown(); } }
-  follow(f) { if (this.downI < 0 || f.i === this.downI || this.res || this.dist() > 2.3) return; const d = this.f[this.downI]; this.downI = -1; this.toGround(f, this.R.w({ guard: 3, half: 4, side: 3, mount: 1 })); d.unans = 0; this.emit('follow', { f: f.i }); }
-  riseDown() { const d = this.f[this.downI]; this.downI = -1; d.stun = .5; this.mode = 'stand'; this.sep(1.7); }
+  standUp(f) { const d = this.downI; if (d >= 0 && !this.rising && f.i !== d && !this.res) this.downT = Math.min(this.downT, 2.1); }
+  follow(f) { if (this.downI < 0 || this.rising || f.i === this.downI || this.res || this.dist() > 2.6) return; const d = this.f[this.downI]; this.downI = -1; this.toGround(f, this.R.w({ guard: 3, half: 4, side: 3, mount: 1 }), 'follow'); d.unans = 0; this.emit('follow', { f: f.i }); }
+  riseDown() { const d = this.f[this.downI]; this.downI = -1; this.rising = false; d.stun = .5; this.mode = 'stand'; this.sep(1.7); }
   sep(dd) { const [a, b] = this.f; let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1; if (d < .01) { dx = 0; dz = 1; d = 1; } const cx = (a.x + b.x) / 2, cz = (a.z + b.z) / 2; a.x = cx - dx / d * dd / 2; a.z = cz - dz / d * dd / 2; b.x = cx + dx / d * dd / 2; b.z = cz + dz / d * dd / 2; }
-  toGround(f, pos) { this.mode = 'grap'; this.pos = pos; this.top = f.i; this.tr = this.sub = null; this.posT = 0; this.idle = 0; for (const g of this.f) { g.act = g.q = null; g.mv = { f: 0, s: 0 }; } this.sep(.5); this.emit('pos', { pos, top: f.i }); }
-  toStand() { this.mode = 'stand'; this.pos = null; this.tr = this.sub = null; for (const g of this.f) { g.act = g.q = null; g.stun = Math.max(g.stun, .35); } this.sep(1.55); this.emit('stand'); }
+  toGround(f, pos, kind) { this.mode = 'grap'; this.pos = pos; this.top = f.i; this.G = null; this.drop = kind ? { kind, by: f.i, t: 0, dur: kind === 'follow' ? .62 : kind === 'suplex' ? 1.15 : 1.0 } : null; this.tr = this.sub = null; this.posT = 0; this.idle = 0; for (const g of this.f) { g.act = g.q = null; g.mv = { f: 0, s: 0 }; } this.sep(.5); { const [a, b] = this.f, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, l = Math.hypot(x, z); if (l > 3.3) { const k = 3.3 / l - 1; for (const g of this.f) { g.x += x * k; g.z += z * k; } } } this.emit('pos', { pos, top: f.i }); }
+  toStand() { this.mode = 'stand'; this.pos = null; this.tr = this.sub = this.drop = null; for (const g of this.f) { g.act = g.q = null; g.stun = Math.max(g.stun, .35); } this.sep(1.55); this.emit('stand'); }
   // ---------- simulação ----------
   step(dt) {
     if (this.res) return; this.t += dt; const [a, b] = this.f;
     this.time += dt * this.o.clock; const c0 = this.R.p(.5) ? 1 : 0; this.ctl[c0]?.tick(dt); this.ctl[1 - c0]?.tick(dt);
     const fl = this.R.p(.5) ? 1 : 0; this.upd(this.f[fl], dt); this.upd(this.f[1 - fl], dt);
     if (this.mode === 'stand') this.space(dt); else this.grapple(dt);
-    if (this.downI >= 0) { this.downT -= dt; if (this.downT <= 0) { this.emit('refStand'); this.riseDown(); } }
+    if (this.downI >= 0) { this.downT -= dt; if (!this.rising && this.downT <= 2.1) { this.rising = true; this.emit('refStand'); this.emit('rise', { o: this.downI, dur: this.downT }); } if (this.downT <= 0) this.riseDown(); }
     if (!this.res && this.time >= this.o.roundSec) this.endRound();
   }
   upd(f, dt) {
@@ -161,21 +161,22 @@ export class Fight {
   knock(f, o, s, body, leg) {
     if (this.res) return false; o.kdN++; f.add('kd'); f.rnd.dmg += 12; if (this.mode === 'grap') { if (body) { o.hp.body = 14; o.unans += 8; } return false; }
     if (o.kdN >= 4 || (body && this.R.p(.55 - o.A('hrt') * .003)) || (leg && this.R.p(.45))) { this.finish(f, o, 'TKO', s, body ? 'golpe no corpo' : leg ? 'chutes na perna' : 'nocautes sucessivos'); return true; }
-    this.downI = o.i; this.downT = 3.2; o.act = o.q = null; if (!body && !leg) { o.rock = lerp(7, 4, o.A('rec') / 100); o.hp.head = Math.max(o.hp.head, 16); } o.hp.body = Math.max(o.hp.body, 14); o.unans = 0; o.block = o.wantBlock = 0; this.emit('kd', { f: f.i, o: o.i, s: s.id, body: !!body, leg: !!leg }); return true;
+    this.downI = o.i; this.downT = 3.9; this.rising = false; o.act = o.q = null; if (!body && !leg) { o.rock = lerp(7, 4, o.A('rec') / 100); o.hp.head = Math.max(o.hp.head, 16); } o.hp.body = Math.max(o.hp.body, 14); o.unans = 0; o.block = o.wantBlock = 0; this.emit('kd', { f: f.i, o: o.i, s: s.id, body: !!body, leg: !!leg }); return true;
   }
   resolveTD(f, o, A) {
     const d = this.dist(); if (d > 1.05) { this.emit('tdMiss', { f: f.i }); f.stun = .3; return; } let e = f.A('wre') * .8 + f.A('str') * .2 - o.A('tdd') * .8 - o.A('str') * .2 + (f.st - o.st) * .22 + (o.act?.k === 'str' ? 16 : 0) + (o.act?.s?.limb === 'foot' ? 14 : 0) + (o.rock > 0 ? 22 : 0) + (o.block === 1 ? 6 : 0) + (o.wall ? 4 : 0) - (A.kind === 'single' ? 3 : 0);
     if (o.spr) e -= 34; o.spr = false; o.sprT = 0; const p = clamp(.42 + e * .0125, .05, .94);
-    if (this.R.p(p)) { f.add('td'); f.rnd.dmg += 3; this.emit('td', { f: f.i }); this.toGround(f, this.R.w({ guard: 4, half: 3, side: e > 12 ? 3 : 1 })); } else { this.emit('stuff', { f: f.i, o: o.i }); if (this.R.p(.4)) { this.mode = 'grap'; this.pos = 'clinch'; this.top = o.i; this.posT = 0; for (const g of this.f) g.act = g.q = null; this.sep(.62); this.emit('pos', { pos: 'clinch', top: o.i }); } else { f.stun = .5; f.act = null; f.push = { v: 1.6, t: .4 }; } }
+    if (this.R.p(p)) { f.add('td'); f.rnd.dmg += 3; this.emit('td', { f: f.i }); this.toGround(f, this.R.w({ guard: 4, half: 3, side: e > 12 ? 3 : 1 }), A.kind === 'single' ? 'single' : 'double'); } else { this.emit('stuff', { f: f.i, o: o.i }); if (this.R.p(.4)) { this.mode = 'grap'; this.pos = 'clinch'; this.top = o.i; this.posT = 0; for (const g of this.f) g.act = g.q = null; this.sep(.62); this.emit('pos', { pos: 'clinch', top: o.i }); } else { f.stun = .5; f.act = null; f.push = { v: 1.6, t: .4 }; } }
   }
   grapple(dt) {
     const T = this.f[this.top], B = this.f[1 - this.top], stp = STANDP.includes(this.pos); this.posT += dt; if (this.pos !== 'clinch') T.add('ctrl', dt * this.o.clock); this.idle += dt; if (!stp) T.rnd.dmg += dt * .12;
+    if (this.drop) { const D = this.drop, u0 = D.t / D.dur; D.t += dt; if (u0 < .78 && D.t / D.dur >= .78 && D.kind !== 'follow') { this.emit('slam', { f: D.by, kind: D.kind }); const o = this.f[1 - D.by]; if (D.kind === 'suplex') { o.hp.body -= 4; o.st = Math.max(4, o.st - 5); } } if (D.t >= D.dur) this.drop = null; this.idle = 0; return; }
     const s = this.sub; if (s) { s.t += dt; const a = this.f[s.by], d = this.opp(a); for (const i of [0, 1]) { s.ph[i] += dt * lerp(3.2, 5.2, clamp(s.t / 8)); s.cd[i] = Math.max(0, s.cd[i] - dt); } s.p += dt * clamp(s.e * .06 + (SUBS[s.id].p - 1) * 6 + .9 - s.t * .1, -4, 5); this.drain(a, dt * 1.5); this.drain(d, dt * 1.8); d.rnd.dmg -= 0; a.rnd.dmg += dt * .5;
       if (s.p >= 100) return this.finish(a, d, 'SUB', null, SUBS[s.id].n); if (s.p <= 0) { this.emit('subEsc', { f: d.i }); this.sub = null; a.stun = .5; const tp = this.top === a.i; if (tp && this.R.p(.35) && !stp) { this.pos = 'guard'; this.top = d.i; this.emit('pos', { pos: 'guard', top: d.i }); } } return; }
     const t = this.tr; if (t) { t.t += dt; t.bad = Math.max(0, t.bad - dt); if (t.t >= t.dur || t.den === 1) { const f = this.f[t.by], o = this.opp(f); this.tr = null; const base = clamp(.72 + t.edge * .011, .12, .97), ok = t.den === 1 ? false : t.den === -1 ? this.R.p(clamp(base, .3, .9)) : this.R.p(t.auto ?? clamp(base + .15, .3, .99)); if (ok) this.trDone(f, o, t.o); else { this.emit('deny', { f: o.i, n: t.o[3] }); f.stun = .35; } } return; }
     if (!stp && this.idle > 11 / Math.sqrt(this.o.clock / 2.5)) { this.emit('refStand'); this.toStand(); } if (stp && this.idle > 9) { this.emit('refBreak'); this.toStand(); }
   }
-  trDone(f, o, T) { const to = T[1]; this.emit('trans', { f: f.i, n: T[3], to }); if (to === 'stand') { this.toStand(); return; } if (to === 'trip') { f.add('td'); f.rnd.dmg += 3; this.emit('td', { f: f.i }); this.toGround(f, this.R.w({ guard: 2, half: 3, side: 3 })); return; }
+  trDone(f, o, T) { const to = T[1]; this.emit('trans', { f: f.i, n: T[3], to }); if (to === 'stand') { this.toStand(); return; } if (to === 'trip') { const bk = this.pos === 'cback'; f.add('td'); f.rnd.dmg += bk ? 4 : 3; this.emit('td', { f: f.i }); this.toGround(f, this.R.w({ guard: 2, half: 3, side: 3 }), bk ? 'suplex' : 'trip'); return; }
     if (this.isTop(f) && !STANDP.includes(to)) { f.add('pass'); f.rnd.dmg += 1.2; } if (T[2]) this.top = f.i; if (to === 'thai' || to === 'cback') this.top = f.i; this.pos = to; this.posT = 0; if (STANDP.includes(to)) this.sep(.62); this.emit('pos', { pos: to, top: this.top }); }
   finish(f, o, m, s, detail) { if (this.res) return; this.res = { w: f.i, method: m, detail: detail || (s && s.n) || '', round: this.round, time: Math.min(this.time, this.o.roundSec), last: s && s.id }; this.closeRound(false); this.emit('end', { ...this.res }); }
   closeRound(judge = true) {
