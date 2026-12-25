@@ -1,7 +1,7 @@
 // Entrada: baixa os arquivos com progresso, liga o palco e abre o menu.
 const $ = s => document.querySelector(s), bar = v => { $('#bootbar').style.width = Math.min(100, v * 100) + '%'; }, msg = t => { $('#bootmsg').textContent = t; };
 const TOTAL = 1.47e6; let got = 0; const raw = window.fetch.bind(window); window.fetch = async (u, o) => { const r = await raw(u, o); if (!/^assets\//.test(String(u)) || !r.body) return r; const rd = r.body.getReader(), ch = []; for (;;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); got += value.length; bar(.35 + .6 * got / TOTAL); } return new Response(new Blob(ch), { headers: r.headers }); };
-async function start() {
+async function start() { document.documentElement.classList.toggle('tc', matchMedia('(pointer:coarse)').matches);
   bar(.06); const [{ Stage }, { App }, { Save }, { Voice }, { Input }, { World }, M, { menus }, { maker }, { learn }, { career }, { gym }] = await Promise.all([import('./gfx/stage.js'), import('./ui/app.js'), import('./core/save.js'), import('./core/voice.js'), import('./ui/input.js'), import('./world/world.js'), import('./core/music.js'), import('./ui/menus.js'), import('./ui/maker.js'), import('./ui/learn.js'), import('./ui/career.js'), import('./ui/gym.js')]); bar(.35); msg('Buscando os lutadores'); Save.load();
   let st; try { st = new Stage($('#c')); } catch (e) { console.error(e); msg('Este navegador não conseguiu abrir o 3D (WebGL). Ative a aceleração gráfica ou tente outro navegador.'); return; } await st.load(); msg('Abrindo a grade'); bar(.97);
   const app = window.app = new App(st, Save); app.voice = Voice; app.input = new Input(); Voice.set(Save.d.opt.voice);
