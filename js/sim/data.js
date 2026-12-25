@@ -24,7 +24,7 @@ export const STR = {
   elbow: s('Cotovelada', 'R', 'elbow', 'head', 'hook', .24, .62, .88, 6.2, 3.0, 'cross', { cut: 3 }),
   // clinch
   cKnee: s('Joelhada no corpo', 'R', 'knee', 'body', 'cl', .30, .72, 9, 5.6, 3.4, 'knee'), cKneeH: s('Joelhada na cabeça', 'R', 'knee', 'head', 'cl', .36, .86, 9, 9.0, 4.4, 'knee'),
-  cElbow: s('Cotovelada no clinch', 'L', 'elbow', 'head', 'cl', .24, .62, 9, 4.6, 2.6, 'celbow', { cut: 3 }), cPunch: s('Soco curto', 'R', 'hand', 'body', 'cl', .22, .5, 9, 2.6, 1.7, 'cpunch'),
+  cElbow: s('Cotovelada no clinch', 'R', 'elbow', 'head', 'cl', .30, .70, 9, 4.6, 2.6, 'celbow', { cut: 3 }), cPunch: s('Soco curto', 'L', 'hand', 'body', 'cl', .28, .60, 9, 2.6, 1.7, 'cpunch'),
   // solo
   gPunch: s('Soco no solo', 'R', 'hand', 'head', 'gr', .24, .52, 9, 4.0, 2.4, 'gpunch'), gHook: s('Martelada', 'L', 'hand', 'head', 'gr', .30, .62, 9, 4.6, 2.8, 'gpunch'),
   gElbow: s('Cotovelada no solo', 'R', 'elbow', 'head', 'gr', .30, .70, 9, 5.6, 3.2, 'gelbow', { cut: 4 }), gBody: s('Soco no corpo (solo)', 'L', 'hand', 'body', 'gr', .24, .52, 9, 3.2, 2.1, 'gpunch'),
