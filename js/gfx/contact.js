@@ -1,6 +1,6 @@
 // Contato: nenhum braço ou perna atravessa corpo. Roda depois que os dois têm pose e empurra cada membro para fora de troncos, cabeças,
 // outros membros, lona e grade. Guarda o desvio de um quadro para o outro: sai na hora, volta devagar, nunca treme.
-import * as THREE from 'three'; import { closest, cp } from './proxy.js'; import { SI } from './pose.js'; import { clamp } from '../core/rng.js';
+import * as THREE from 'three'; import { closest, cp } from './proxy.js'; import { SI, PARENT } from './pose.js'; import { clamp } from '../core/rng.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), KEY = ['al', 'ar', 'll', 'lr'], Y = V(0, 1, 0), WALL = Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4 + Math.PI / 8; return V(Math.cos(a), 0, Math.sin(a)); }), AP = 4.70;
 const n1 = V(), n2 = V(), d1 = V(), qk = new THREE.Quaternion();
 /** membros de um lutador, com suas cápsulas e o desvio guardado */
@@ -47,4 +47,19 @@ export function settle(a, b, F, dt, o = {}) {
 function apart(a, b, F, dt) {
   const st = v => (v.mode === 'stand' || v.mode === 'cl') && !v.dz; for (const v of [a, b]) { v.bk ||= V(); v.bk.multiplyScalar(Math.exp(-dt * 9)); } if (!st(a) && !st(b)) return; const go = (v, d) => { if (d.lengthSq() < 1e-8) return; const r = v.rig, h = .42 * v.k, ax = n1.set(d.z, 0, -d.x), l = ax.length(); if (l < 1e-5) return; r.spin(SI.spine_01, qk.setFromAxisAngle(ax.divideScalar(l), clamp(l / h, 0, .5))); v.px.up(r); for (const q of v.ctl) cap(r, q.en); }; if (st(a)) go(a, a.bk); if (st(b)) go(b, b.bk);
   for (let it = 0; it < 3; it++) { let dm = .008, n = null; for (const c of a.trunk) for (const d of b.trunk) { const l = closest(c.A, c.B, d.A, d.B), p = c.r + d.r - l; if (p > dm) { dm = p; n = n2.copy(cp.n); } } if (!n) break; n.y = 0; if (n.lengthSq() < 1e-4) n.set(a.s.x - b.s.x, 0, a.s.z - b.s.z); n.normalize(); const wa = st(a) ? st(b) ? .5 : 1 : 0; d1.copy(n).multiplyScalar(dm * 1.1 * wa); if (wa) { a.bk.add(d1); go(a, d1.clone()); } d1.copy(n).multiplyScalar(-dm * 1.1 * (1 - wa)); if (wa < 1) { b.bk.add(d1); go(b, d1.clone()); } a.bk.clampLength(0, .2); b.bk.clampLength(0, .2); }
+}
+const u0 = V(), n0 = V(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+/** última passada: cotovelo, joelho, mão, pé e cabeça nunca trocam de lado de um quadro para o outro; o que mudou demais chega em alguns quadros */
+export function steady(v, dt) {
+  const r = v.rig, W = r.W, P = r.P, on = v.mode === 'stand' || v.mode === 'cl' || v.mode === 'gr' || v.mode === 'up'; limbs(v); let M = v.mem; const fresh = !M; if (fresh) M = v.mem = { l: v.ctl.map(() => ({ n: V(), u: V(), q: new THREE.Quaternion(), w: new THREE.Quaternion() })), h: new THREE.Quaternion(), hy: V(0, 0, 1) }; const lim = on && !fresh && !M.cut; M.cut = 0; let ch = 0;
+  // cabeça em relação ao peito
+  { const q = qa.copy(W[3]).invert().multiply(W[5]), a = M.h.angleTo(q), m = 21 * dt; if (lim && a > m) { M.h.rotateTowards(q, m); W[5].copy(W[3]).multiply(M.h); W[4].copy(W[3]).slerp(W[5], .5); r.fk(4); ch = 1; } else M.h.copy(q); }
+  v.ctl.forEach((l, k) => {
+    const c = M.l[k], i = l.i, S = P[i], T = P[i + 2], u = u0.subVectors(T, S); if (u.lengthSq() < 1e-6) return; u.normalize(); const n = n0.set(l.arm ? 0 : 1, l.arm ? (l.q === 'l' ? -1 : 1) : 0, 0).applyQuaternion(qa.copy(r.fix[i]).invert()).applyQuaternion(W[i]); n.addScaledVector(u, -n.dot(u)); if (n.lengthSq() < 1e-5) return; n.normalize(); /* normal do plano em que o membro dobra */
+    if (lim) { const p = c.n.applyQuaternion(qa.setFromUnitVectors(c.u, u)); p.addScaledVector(u, -p.dot(u)).normalize(); const a = Math.atan2(d1.crossVectors(p, n).dot(u), p.dot(n)), m = (l.arm ? 17 : 14) * dt; if (Math.abs(a) > m) { const q = qa.setFromAxisAngle(u, Math.sign(a) * m - a); W[i].premultiply(q); W[i + 1].premultiply(q); if (l.arm) W[i + 2].premultiply(q); n.applyQuaternion(q); r.fk(i); ch = 1; } }
+    c.n.copy(n); c.u.copy(u); const e = W[i + 2], rel = qb.copy(W[i + 1]).invert().multiply(e); if (lim) { const m = 19 * dt, a = c.q.angleTo(rel), b = c.w.angleTo(e); if (a > m && b > m) { if (l.arm || a < b) { e.copy(W[i + 1]).multiply(c.q.clone().rotateTowards(rel, m)); } else e.copy(c.w.clone().rotateTowards(e, m)); ch = 1; } } c.w.copy(e); c.q.copy(qb.copy(W[i + 1]).invert().multiply(e));
+  });
+  // trava final: nenhuma junta gira mais rápido do que um corpo consegue
+  if (!M.j) M.j = W.map(() => new THREE.Quaternion()); for (const l of v.ctl) for (const q of [0, 1]) { const i = l.i + q, p = PARENT[i], rel = qb.copy(W[p]).invert().multiply(W[i]), m = (l.arm ? q ? 34 : 25 : q ? 32 : 21) * dt; if (lim && M.jo && M.j[i].angleTo(rel) > m) { const d = qa.copy(W[i]).invert(); M.j[i].rotateTowards(rel, m); W[i].copy(W[p]).multiply(M.j[i]); d.premultiply(W[i]); /* o resto do membro acompanha */ for (let k = i + 1; k <= l.i + 2; k++) W[k].premultiply(d); ch = 1; } else M.j[i].copy(rel); } M.jo = 1;
+  if (ch) { r.fk(); r.apply(); }
 }
