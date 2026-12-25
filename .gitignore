@@ -1,0 +1,3 @@
+node_modules/
+tests/_*.bin
+tests/__pycache__/
