@@ -1,0 +1,54 @@
+// Última palavra sobre a dupla agarrada. O roteiro (duo.js) pede uma pose; aqui sai a mais próxima dela que um corpo consegue fazer:
+// nenhuma junta passa do limite, nada se atravessa, e as pegadas (grips.js) continuam agarradas. Uma volta de conta por quadro, partindo do quadro anterior.
+import * as THREE from 'three'; import { SI, NS } from './pose.js'; import { Fit, Man, bodyOf, mq, qm, pose, split, role, PI, VA, VL } from './fit.js'; import { GRIPS } from './grips.js'; import { POSES } from './poses.js';
+const Qn = () => new THREE.Quaternion(), q1 = Qn(), q2 = Qn(), D = Math.PI / 180, N1 = 42, sm = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), sl = (a, b, t) => { q1.fromArray(a); return q1.slerp(q2.fromArray(b), t).toArray(); };
+/** mistura de duas poses gravadas (frouxa e apertada) */
+export function blend(a, b, t) {
+  if (!b || t <= 0) return a; const o = { hip: mix(a.hip, b.hip, t), q: sl(a.q, b.q, t), sp: mix(a.sp, b.sp, t), nk: mix(a.nk, b.nk, t) }; for (const n of ['al', 'ar', 'll', 'lr']) { const p = a[n], q = b[n], r = o[n] = { q: sl(p.q, q.q, t) }; for (const k in p) if (k !== 'q') r[k] = Array.isArray(p[k]) ? mix(p[k], q[k], t) : p[k] + (q[k] - p[k]) * t; } return o;
+}
+/** pose gravada -> onde fica cada junta deste corpo, no referencial da dupla */
+export class Doll {
+  constructor(v) { this.v = v; this.B = v.bod ||= bodyOf(v); this.m = null; this.c = {}; }
+  get(name, R, p = 0) {
+    const P = POSES[name], id = name + R; if (!P[R + 2] || p <= 0) { if (this.c[id]) return this.c[id]; } const s = pose(this.B, blend(P[R], P[R + 2], p)); if (!this.m) this.m = new Man(this.B, s, 0); else this.m.b = s; this.m.put(s.x0, 0); const m = this.m, r = this.v.rig, V = i => new THREE.Vector3(m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]), q = i => Qn().fromArray(mq(m.C, i * 9)), o = { hip: V(0), qp: q(0), sp: [6, 7, 8].map(i => s.x0[i] / D), nk: [9, 10, 11].map(i => s.x0[i] / D) };
+    for (const g of 'lr') { const a = SI['upperarm_' + g], t = SI['thigh_' + g], c = g === 'l' ? 12 : 14; o['h' + g] = { t: 'x', w: V(a + 2), e: V(a + 1), hq: q(a + 2).multiply(r.fix[a + 2]), cl: [s.x0[c] / D, s.x0[c + 1] / D] }; o['f' + g] = { t: 'x', a: V(t + 2), kn: V(t + 1), fq: q(t + 2) }; } if (!P[R + 2] || p <= 0) this.c[id] = o; return o;
+  }
+}
+const TOUCH = { al: 'foot_l', ar: 'foot_r', kl: 'calf_l', kr: 'calf_r' };
+export class Bind {
+  constructor(a, b) {
+    this.v = [a, b]; const B = this.v.map(v => v.bod ||= bodyOf(v)), F = this.f = new Fit(B[0], B[1], pose(B[0], POSES.guard[0]), pose(B[1], POSES.guard[1]), [], { comfort: .2 }); this.B = B; this.C = [new Float64Array(NS * 9), new Float64Array(NS * 9)]; this.d = new Float64Array(N1 * 2); this.o = new Float64Array(N1 * 2); this.oe = 0; this.n = 0; this.sh = null; this.yw = [{}, {}]; this.iF = this.v.map(v => v.rig.fix.map(q => q.clone().invert())); this.sets = []; this.cw0 = F.cw.slice(); F.dp = new Float64Array(N1 * 2); this.dp0 = Float64Array.from({ length: N1 * 2 }, (_, j) => { const i = j % N1; return i < 3 ? 2.2 : i < 6 ? .05 : i < 16 ? .05 : .022; }); this.last = null; this.pin = []; for (const m of [0, 1]) for (const j of ['al', 'ar', 'kl', 'kr', 'wl', 'wr']) this.pin.push({ t: 'pin', m, j, at: [0, 0, 0], w: 1, on: 0 }); this.make();
+  }
+  reset() { this.d.fill(0); this.o.fill(0); this.oe = 0; this.sh = null; this.sets = []; this.last = null; this.make(); }
+  /** metas de uma pegada: quem é A, quanto aperta, e a mudança de lugar da dupla */
+  goals(s) {
+    role(s.tp); const g = GRIPS[s.name](s.pq); s.ign = g.o?.ignore || null; const K = (this.B[0].k + this.B[1].k) / 2; if (!s.M) return g.G; const v = new THREE.Vector3(); return g.G.map(x => x.t === 'pos' ? { ...x, at: v.fromArray(x.at).multiplyScalar(K).applyQuaternion(s.M.q).add(s.M.t).divideScalar(K).toArray() } : x.t === 'dir' && typeof x.b[0] === 'number' ? { ...x, b: v.fromArray(x.b).applyQuaternion(s.M.q).toArray() } : x);
+  }
+  make() {
+    const F = this.f; F.B.length = F.ns; const all = [], own = []; role(0); for (const p of this.pin) { all.push([p, null, 0]); } for (const s of this.sets) for (const g of this.goals(s)) all.push([g, s, s.tp]); /* cada meta nasce com o papel certo */ const L = F.setG(all.map(([g, , tp]) => ({ ...g, _r: tp, _g: g }))); L.forEach((b, i) => { const [g, s] = all[i]; b.tag = g; if (s) { b.s = s; b.o = 0; b.r0 = null; own.push(b); } else g.blk = b; }); this.own = own; for (const s of this.sets) s.bl = own.filter(b => b.s === s);
+    for (const b of F.B) if (b.pq) b.xt = null; const mp = {}; for (const s of this.sets) if (s.ign) for (const k in s.ign) { const [x, y] = k.split('|'), f = t => { const [w, n] = t.split('.'); return ((w === 'A') === !s.tp ? 'A.' : 'B.') + n; }, a = f(x), c = f(y); mp[a + '|' + c] = mp[c + '|' + a] = [s, s.ign[k]]; } this.tolb = []; for (let i = 0; i < F.ns; i++) { const b = F.B[i], e = b.pq && mp[b.tag]; if (b.pq) b.pq[5] = 0; if (e) this.tolb.push([b, e[0], e[1] - .012]); }
+  }
+  /** want: [{name, tp, p, M, w}] pegadas pedidas agora. o: {Q, iQ, O} referencial; hit: [{i, s, k}] braço que está batendo; still: 0..1 parado na posição */
+  step(o, want, dt, hit = null, still = 0) {
+    const F = this.f, x = F.x, x0 = F.x0, vs = this.v; let mk = 0; for (const w of want) { const id = w.name + w.tp + (w.M ? `${w.M.ry}|${w.M.t.x.toFixed(2)}` : ''); let s = this.sets.find(q => q.id === id); if (!s) { s = { id, name: w.name, tp: w.tp, M: w.M && (w.M.ry || w.M.t.lengthSq() > 1e-6) ? w.M : null, s: 0, pq: Math.round((w.p || 0) * 20) / 20 }; this.sets.push(s); mk = 1; } s.to = w.w; s.live = 1; if (s.s > .98 && Math.abs((w.p || 0) - s.pq) > .035) { s.pq = Math.round((w.p || 0) * 20) / 20; mk = 1; } }
+    for (const s of this.sets) if (!s.live) s.to = 0; else s.live = 0; const n0 = this.sets.length; this.sets = this.sets.filter(s => s.to > 0 || s.s > .02); if (this.sets.length !== n0) mk = 1; if (mk) this.make();
+    // pose pedida, em matrizes no referencial da dupla
+    vs.forEach((v, i) => { const r = v.rig, C = this.C[i]; for (let s = 0; s < NS; s++) { q1.copy(o.iQ).multiply(r.W[s]).multiply(this.iF[i][s]); qm(C, s * 9, [q1.x, q1.y, q1.z, q1.w]); } const h = r.hip.clone().sub(o.O).applyQuaternion(o.iQ); split(C, [h.x, h.y, h.z], F.M[i].b, x0, i * N1, this.yw[i]); });
+    for (let j = 0; j < x.length; j++) x[j] = x0[j] + this.d[j]; F.cw.set(this.cw0); F.dp.set(this.dp0); F.M[0].put(x, 0); F.M[1].put(x, 0);
+    // pesos: a pegada entra partindo de onde a mão está e fecha aos poucos
+    let mask = 0, hk = 0; if (hit) for (const h of hit) { mask |= 1 << ((h.s === 'l' ? 1 : 2) + h.i * 5); hk = Math.max(hk, h.k); const a = h.i * N1 + VA[h.s]; for (let j = a; j < a + 7; j++) F.cw[j] *= 1 + 5 * h.k; }
+    for (const s of this.sets) { const v = dt / .38; s.s += Math.max(-v * 1.6, Math.min(v, s.to - s.s)); const w = sm(0, 1, s.s); for (const b of s.bl) { if (!b.r0) { b.r0 = new Float64Array(b.n); if (s.s < .9) { b.o = 0; b.w = 1; const R = new Float64Array(F.R.length); b.f(R, b.k, x); for (let e = 0; e < b.n; e++) b.r0[e] = R[b.k + e]; } } b.o = 1 - w; b.w = w * (mask & b.g ? 1 - hk : 1); if (b.w < .02) b.w = 0; } }
+    for (const [b, s, t] of this.tolb) b.pq[5] = t * sm(0, 1, s.s);
+    // apoios: pé e joelho plantados não escorregam
+    for (const p of this.pin) { const b = p.blk, S = o.pins?.[p.m]?.[p.j]; b.w = 0; if (S) { p.at[0] = S.p.x; p.at[1] = S.p.y; p.at[2] = S.p.z; b.w = S.w; } else if (still > 0 && this.last && TOUCH[p.j]) { const m = F.M[p.m], i = SI[TOUCH[p.j]] * 3, h = this.last[p.m][p.j]; if (h && m.P[i + 1] < (p.j[0] === 'a' ? .115 : .105) * this.B[p.m].k) { const q = h.clone().sub(o.O).applyQuaternion(o.iQ); p.at[0] = q.x; p.at[1] = m.P[i + 1]; p.at[2] = q.z; b.w = .5 * still; } } }
+    F.near(); F.lam = 1e-3; F.run(1); this.free(dt); if (this.oe > 0) { this.oe = Math.max(0, this.oe - dt / .3); const e = sm(0, 1, this.oe); for (let j = 0; j < x.length; j++) x[j] = x0[j] + this.d[j] + this.o[j] * e; F.M[0].put(x, 0); F.M[1].put(x, 0); }
+    const L = this.last ||= [{}, {}]; /* devolve ao corpo */ vs.forEach((v, i) => { const m = F.M[i], r = v.rig; r.hip.set(m.P[0], m.P[1], m.P[2]).applyQuaternion(o.Q).add(o.O); for (let s = 0; s < NS; s++) { const a = mq(m.C, s * 9); q1.set(a[0], a[1], a[2], a[3]); if (s === SI.foot_l || s === SI.foot_r) { const y = this.yw[i][s === SI.foot_l ? 'l' : 'r']; q1.multiply(q2.set(0, Math.sin(y / 2), 0, Math.cos(y / 2))); } r.W[s].copy(o.Q).multiply(q1).multiply(r.fix[s]); } r.fk(); for (const j in TOUCH) (L[i][j] ||= new THREE.Vector3()).copy(r.P[SI[TOUCH[j]]]); });
+  }
+  /** presos do lado errado um do outro: de tempos em tempos refaz a conta partindo da pose pedida; se dá bem menos trabalho, troca de solução e o corpo chega nela em poucos quadros */
+  free(dt) {
+    const F = this.f, x = F.x, x0 = F.x0, n = x.length, c = F.c; for (let j = 0; j < n; j++) this.d[j] = x[j] - x0[j]; this.n++; if (this.oe > .4) return; if (!this.sh) { if (this.n % 20 || c < .12) return; this.sh = { d: new Float64Array(n), k: 0 }; }
+    const S = this.sh, dp = F.dp; for (let j = 0; j < n; j++) x[j] = x0[j] + S.d[j]; F.M[0].put(x, 0); F.M[1].put(x, 0); F.near(); F.dp = null; F.lam = 1e-2; F.run(1); F.dp = dp; for (let j = 0; j < n; j++) S.d[j] = x[j] - x0[j]; S.k++; this.cs = [c, F.c]; if (S.k >= 8) { if (F.c < c * .7 - .03) { for (let j = 0; j < n; j++) { this.o[j] = this.d[j] - S.d[j]; this.d[j] = S.d[j]; } this.oe = 1; this.sw = (this.sw || 0) + 1; } this.sh = null; }
+    for (let j = 0; j < n; j++) x[j] = x0[j] + this.d[j]; F.M[0].put(x, 0); F.M[1].put(x, 0);
+  }
+}
+void PI; void VL;
