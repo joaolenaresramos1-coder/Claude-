@@ -8,7 +8,7 @@ const PAR = { spine_01: 'pelvis', spine_02: 'spine_01', spine_03: 'spine_02', ne
 for (const s of 'lr') Object.assign(PAR, { ['clavicle_' + s]: 'spine_03', ['upperarm_' + s]: 'clavicle_' + s, ['lowerarm_' + s]: 'upperarm_' + s, ['hand_' + s]: 'lowerarm_' + s, ['thigh_' + s]: 'pelvis', ['calf_' + s]: 'thigh_' + s, ['foot_' + s]: 'calf_' + s });
 export const PARENT = SEG.map(s => PAR[s] ? SI[PAR[s]] : -1);
 let C = null, B = null;
-export async function loadClips() { if (C) return C; C = await (await fetch('assets/clips.json')).json(); B = await bytes('assets/clips.b64.json'); for (const k in C.clips) { const c = C.clips[k]; c.q = new Int16Array(B, c.o, c.n * NS * 4); c.h = new Int16Array(B, c.o + c.n * NS * 8, c.n * 3); c.dur = (c.n - 1) / c.fps; } return C; }
+export async function loadClips() { if (C) return C; C = await (await fetch('assets/clips.json')).json(); B = await bytes('assets/clips.b64.json'); for (const k in C.clips) { const c = C.clips[k]; c.q = new Int16Array(B, c.o, c.n * NS * 4); c.h = Float32Array.from(new Int16Array(B, c.o + c.n * NS * 8, c.n * 3)); for (let i = 3; i < c.h.length; i++) c.h[i] -= 65536 * Math.round((c.h[i] - c.h[i - 3]) / 65536); /* quem anda mais de 4 pernas dá a volta no número: desfaz */ c.dur = (c.n - 1) / c.fps; } return C; }
 export const clipOf = n => C.clips[n];
 export class Pose { constructor() { this.q = Array.from({ length: NS }, Qn); this.hip = V(0, 1, 0); }
   copy(p) { for (let i = 0; i < NS; i++) this.q[i].copy(p.q[i]); this.hip.copy(p.hip); return this; }
