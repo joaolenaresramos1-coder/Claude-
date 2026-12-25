@@ -16,6 +16,8 @@ export class Doll {
     for (const g of 'lr') { const a = SI['upperarm_' + g], t = SI['thigh_' + g], c = g === 'l' ? 12 : 14; o['h' + g] = { t: 'x', w: V(a + 2), e: V(a + 1), hq: q(a + 2).multiply(r.fix[a + 2]), cl: [s.x0[c] / D, s.x0[c + 1] / D] }; o['f' + g] = { t: 'x', a: V(t + 2), kn: V(t + 1), fq: q(t + 2) }; } return o;
   }
 }
+/** num caminho já calculado a pose pedida é boa: o tronco quase não sai dela, braços e pernas saem pouco */
+const RIDE = Float64Array.from({ length: N1 }, (_, i) => i < 3 ? 5 : i < 6 ? 6 : i < 12 ? 4 : i < 16 ? 1.5 : 2);
 const TOUCH = { al: 'foot_l', ar: 'foot_r', kl: 'calf_l', kr: 'calf_r' };
 export class Bind {
   constructor(a, b) {
@@ -36,7 +38,7 @@ export class Bind {
     for (const s of this.sets) if (!s.live) s.to = 0; else s.live = 0; const n0 = this.sets.length; this.sets = this.sets.filter(s => s.to > 0 || s.s > .02); if (this.sets.length !== n0) mk = 1; if (mk) this.make();
     // pose pedida, em matrizes no referencial da dupla
     vs.forEach((v, i) => { const r = v.rig, C = this.C[i]; for (let s = 0; s < NS; s++) { q1.copy(o.iQ).multiply(r.W[s]).multiply(this.iF[i][s]); qm(C, s * 9, [q1.x, q1.y, q1.z, q1.w]); } const h = r.hip.clone().sub(o.O).applyQuaternion(o.iQ); split(C, [h.x, h.y, h.z], F.M[i].b, x0, i * N1, this.yw[i]); });
-    for (let j = 0; j < x.length; j++) x[j] = x0[j] + this.d[j]; F.cw.set(this.cw0); if (o.cw) for (let j = 0; j < o.cw.length; j++) F.cw[j] *= o.cw[j]; F.dp.set(this.dp0); F.M[0].put(x, 0); F.M[1].put(x, 0);
+    for (let j = 0; j < x.length; j++) x[j] = x0[j] + this.d[j]; F.cw.set(this.cw0); if (o.cw) for (let j = 0; j < o.cw.length; j++) F.cw[j] *= o.cw[j]; this.rk = (this.rk || 0) + ((o.ride || 0) - (this.rk || 0)) * (1 - Math.exp(-dt * 9)); if (this.rk > .01) for (let j = 0; j < x.length; j++) F.cw[j] *= 1 + this.rk * RIDE[j % N1]; F.dp.set(this.dp0); F.M[0].put(x, 0); F.M[1].put(x, 0);
     // pesos: a pegada entra partindo de onde a mão está e fecha aos poucos
     let mask = 0, hk = 0; if (hit) for (const h of hit) { mask |= 1 << ((h.s === 'l' ? 1 : 2) + h.i * 5); hk = Math.max(hk, h.k); const a = h.i * N1 + VA[h.s]; for (let j = a; j < a + 7; j++) F.cw[j] *= 1 + 5 * h.k; }
     for (const s of this.sets) { const v = dt / .38, up = s.to >= s.s - 1e-6; if (up && !s.up) s.s0 = -1; s.up = up; if (!(s.s0 >= 0)) { /* começa a segurar (ou a lista de pegadas mudou): parte da distância de agora */ s.s0 = s.s; const R = this.tR = this.tR?.length >= F.R.length ? this.tR : new Float64Array(F.R.length + 64); for (const b of s.bl) { b.f(R, b.k, x); b.r0 = R.slice(b.k, b.k + b.n); b.o = s.s > .97 ? 0 : 1; } } s.s += Math.max(-v * 1.6, Math.min(v, s.to - s.s)); const w = sm(0, 1, s.s), q = 1 - sm(0, 1, s.s0); for (const b of s.bl) { if (up) b.o = q > .003 ? (1 - w) / q : 0; /* soltando: só perde força */ b.w = w * (mask & b.g ? 1 - hk : 1); if (b.w < .02) b.w = 0; } }
@@ -48,7 +50,7 @@ export class Bind {
   }
   /** presos do lado errado um do outro: de tempos em tempos refaz a conta partindo da pose pedida; se dá bem menos trabalho, troca de solução e o corpo chega nela em poucos quadros */
   free() {
-    const F = this.f, x = F.x, x0 = F.x0, n = x.length; let c = F.c; const pn = this.pin.filter(p => p.soft && p.blk.w); for (const p of pn) for (let e = p.blk.k; e < p.blk.k + 3; e++) c -= F.R[e] * F.R[e]; /* apoio que só segura o lugar atual não entra na comparação */ this.c = c; for (let j = 0; j < n; j++) this.d[j] = x[j] - x0[j]; this.n++; if (this.oe > .4) return; if (!this.sh) { if (this.n % 20 || c < .12) return; this.sh = { d: new Float64Array(n), k: 0 }; }
+    const F = this.f, x = F.x, x0 = F.x0, n = x.length; let c = F.c; const pn = this.pin.filter(p => p.soft && p.blk.w); for (const p of pn) for (let e = p.blk.k; e < p.blk.k + 3; e++) c -= F.R[e] * F.R[e]; /* apoio que só segura o lugar atual não entra na comparação */ this.c = c; for (let j = 0; j < n; j++) this.d[j] = x[j] - x0[j]; this.n++; if (this.oe > .4) return; if (!this.sh) { if (this.n % (this.rk > .5 ? 8 : 20) || c < .12) return; this.sh = { d: new Float64Array(n), k: 0 }; }
     const S = this.sh, dp = F.dp; for (let j = 0; j < n; j++) x[j] = x0[j] + S.d[j]; F.M[0].put(x, 0); F.M[1].put(x, 0); F.near(); for (const p of pn) p.blk.w = 0; F.dp = null; F.lam = 1e-2; F.run(1); F.dp = dp; for (let j = 0; j < n; j++) S.d[j] = x[j] - x0[j]; S.k++; if (S.k >= 8) { this.cs = [c, F.c]; if (F.c < c * .7 - .03) { for (let j = 0; j < n; j++) { this.o[j] = this.d[j] - S.d[j]; this.d[j] = S.d[j]; } this.oe = 1; this.sw = (this.sw || 0) + 1; } this.sh = null; }
     F.c = c; for (let j = 0; j < n; j++) x[j] = x0[j] + this.d[j]; F.M[0].put(x, 0); F.M[1].put(x, 0);
   }

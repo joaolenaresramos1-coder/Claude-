@@ -110,7 +110,7 @@ export class Duo {
   /** passa a pose pedida pela conta que respeita juntas, corpos e pegadas */
   tie(R, ph, dt, F) {
     const K = ph.K, n = K.length, u = ph.u, L = []; K.forEach((k, j) => { if (k.sets) { for (const x of k.sets) L.push(x); return; } if (!k.set) return; const w = n === 1 ? 1 : j ? sm(.45, 1, u) : 1 - sm(0, .35, u); if (w > 0) L.push({ ...k.set, p: ph.p, w }); }); const hit = []; for (const q of R) { const X = q.X; if (X?.hand) hit.push({ i: q.i, s: X.hand, k: clamp(q.S.ek || 0) }); }
-    const pins = R.map(({ S }) => S.pin || {}); this.bind.step({ Q: this.Q, iQ: this.iQ, O: this.O, pins }, L, dt, hit.length ? hit : null, ph.ride ? 1 : n === 1 && !ph.st ? sm(.2, .6, this.age) : 0); void F;
+    const pins = R.map(({ S }) => S.pin || {}); this.bind.step({ Q: this.Q, iQ: this.iQ, O: this.O, pins, ride: ph.ride ? 1 : 0 }, L, dt, hit.length ? hit : null, ph.ride ? 1 : n === 1 && !ph.st ? sm(.2, .6, this.age) : 0); void F;
   }
   /** no chão, as posições do motor seguem os quadris */
   place(F) { for (const S of this.s) { const s = S.v.s; s.x = S.r.hip.x; s.z = S.r.hip.z; } const [a, b] = F.f; if (Math.hypot(b.x - a.x, b.z - a.z) > .05) { a.yaw = Math.atan2(b.x - a.x, b.z - a.z); b.yaw = a.yaw + Math.PI; } }
