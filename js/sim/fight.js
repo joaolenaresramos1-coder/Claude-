@@ -22,9 +22,9 @@ export class Fighter {
   add(k, v = 1) { this.stat[k] += v; this.rnd[k] += v; }
 }
 export class Fight {
-  /** opts: rounds, roundSec (cronômetro), clock (segundos de cronômetro por segundo real), seed, dmg, stam */
+  /** opts: rounds, roundSec (cronômetro), clock (segundos de cronômetro por segundo real), seed, dmg, stam, tell (de cada um: 1 = armação do golpe no tempo real; menos que 1 = mais lenta, dá para ver chegando) */
   constructor(da, db, o = {}) {
-    this.o = { rounds: 3, roundSec: 300, clock: 2.5, dmg: 1, stam: 1, doctor: true, ...o }; this.R = new RNG(o.seed); this.f = [new Fighter(da, 0), new Fighter(db, 1)];
+    this.o = { rounds: 3, roundSec: 300, clock: 2.5, dmg: 1, stam: 1, doctor: true, tell: [1, 1], ...o }; this.R = new RNG(o.seed); this.f = [new Fighter(da, 0), new Fighter(db, 1)];
     this.round = 1; this.t = 0; this.time = 0; this.mode = 'stand'; this.pos = null; this.top = 0; this.tr = null; this.sub = null; this.ev = []; this.score = [[0, 0], [0, 0], [0, 0]]; this.cards = []; this.res = null; this.ctl = [null, null]; this.idle = 0; this.cage = 0; this.posT = 0; this.downI = -1; this.downT = 0;
     const real = this.o.roundSec / this.o.clock; this.ds = this.o.dmg * 1.17 * Math.pow(120 / real, .45); this.reset();
   }
@@ -103,7 +103,7 @@ export class Fight {
     const k = 1 - Math.exp(-dt * lerp(13, 21, f.A('def') / 100) * lerp(1, .7, f.fat)); for (const c of ['x', 'y', 'b']) f.lean[c] += ((this.mode === 'stand' && f.stun <= 0 ? f.wl[c] : 0) - f.lean[c]) * k; if (Math.abs(f.wl.x) + f.wl.y + f.wl.b > .4) f.st = Math.max(4, f.st - dt * 1.6);
     if (f.q && !f.act) { const q = f.q; f.q = null; this.strike(f, q.id, q.o); } else if (f.q && (f.q.t -= dt) < 0) f.q = null;
     const A = f.act; if (A) {
-      A.t += dt; const T = A.t * A.sp;
+      A.t += dt * (A.done || A.k === 'cl' ? 1 : this.o.tell[f.i]); const T = A.t * A.sp;
       if (A.k === 'str') {
         if (A.off === undefined && !A.feint && this.mode === 'stand' && T >= A.s.hit * .35) A.off = this.R.p(this.acc(f, o, A.s)) ? 0 : 1; /* já sai torto ou certo: o corpo mostra */
         if (!A.done && T >= A.s.hit) { A.done = true; if (A.feint) f.act = null; else this.resolve(f, o, A); }
@@ -120,7 +120,7 @@ export class Fight {
       let sp = lerp(1.05, 1.65, f.A('mov') / 100) * lerp(1, .72, f.fat) * (1 - f.legHurt() * .5) * (f.rock > 0 ? .5 : 1) * (f.block ? .7 : 1), mf = f.mv.f, ms = f.mv.s; if (this.rising && f.i !== this.downI) { mf = d < 1.75 ? -1 : 0; ms = 0; } /* o juiz mandou levantar: abre espaço */ const ml = Math.hypot(mf, ms); if (ml > 1) { mf /= ml; ms /= ml; }
       if (f.act) { sp *= .3; } if (f.stun > 0 || this.downI === f.i) sp = 0; if (mf < 0) sp *= .82;
       let vf = mf * sp, vs = ms * sp * .85; if (f.dashT > 0) { f.dashT -= dt; vf = f.dv.f * 3.3; vs = f.dv.s * 3; }
-      const A = f.act; if (A && !A.done) { const T = A.t * A.sp; if (A.k === 'str' && !A.feint) { const want = A.s.range * (A.s.limb === 'foot' ? f.kr : f.pr) * .86, lack = d - want; if (lack > 0) vf = Math.min(1.75, lack / Math.max(.05, (A.s.hit - T) / A.sp)); else if (A.s.limb === 'foot' && lack < -.35) vf = -.5; } else if (A.k === 'td' && d > .7) vf = 3.6; else if (A.k === 'cl' && d > .7) vf = 2.7; }
+      const A = f.act; if (A && !A.done) { const T = A.t * A.sp; if (A.k === 'str' && !A.feint) { const want = A.s.range * (A.s.limb === 'foot' ? f.kr : f.pr) * .86, lack = d - want; if (lack > 0) vf = Math.min(1.75, lack / Math.max(.05, (A.s.hit - T) / A.sp / this.o.tell[f.i])); else if (A.s.limb === 'foot' && lack < -.35) vf = -.5; } else if (A.k === 'td' && d > .7) vf = 3.6; else if (A.k === 'cl' && d > .7) vf = 2.7; }
       f.add('fwd', vf * dt); if (f.push) { f.push.t -= dt; vf -= f.push.v; f.push.v *= Math.exp(-dt * 7); if (f.push.t <= 0) f.push = null; }
       const sx = dz, sz = -dx, r = 1 - Math.exp(-dt * 12); f.vx += (dx * vf + sx * vs - f.vx) * r; f.vz += (dz * vf + sz * vs - f.vz) * r; f.x += f.vx * dt; f.z += f.vz * dt; f.st = Math.max(4, f.st - Math.hypot(f.vx, f.vz) * dt * .5);
       f.wall = 0; for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4 + Math.PI / 8, nx = Math.cos(an), nz = Math.sin(an), q = f.x * nx + f.z * nz - CAGE; if (q > -.25) f.wall = 1; if (q > 0) { f.x -= nx * q; f.z -= nz * q; } }
