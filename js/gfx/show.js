@@ -24,6 +24,8 @@ export class Show {
   /** ponto em volta do peito, no rumo do corpo */
   at(x, y, z, seg = 'spine_03') { return V(x, y, z).multiplyScalar(this.v.k).applyQuaternion(yawQ(this.yaw)).add(this.v.rig.P[SI[seg]]); }
   arm(q, p, w = 1, pole) { const sg = q === 'l' ? 1 : -1, r = this.v.rig, i = SI['upperarm_' + q]; r.ik(i, p, w, pole || this.at(sg * .55, -.25, -.15)); r.W[i + 2].slerp(r.W[i + 1].clone(), w * .8); r.fk(); }
+  /** dobra o punho no rumo do corpo */
+  wrist(q, x, y, z) { const r = this.v.rig, D = yawQ(this.yaw); r.spin(SI['hand_' + q], E(x, y, z).premultiply(D).multiply(D.clone().invert())); }
   head(x, y, z = 0, w = 1) { const q = yawQ(this.yaw); this.v.rig.spin(SI.neck_01, E(x * w * .5, y * w * .5, z * w * .5).premultiply(q).multiply(q.clone().invert())); this.v.rig.spin(SI.head, E(x * w * .5, y * w * .5, z * w * .5).premultiply(q).multiply(q.clone().invert())); }
   /** olhar: cabeça no rumo do corpo + (inclinação, giro, tombo), sem herdar o queixo caído do clipe */
   gaze(p, y = 0, z = 0, w = 1) { const r = this.v.rig, h = SI.head, D = yawQ(this.yaw).multiply(E(p, y, z)), I = new THREE.Quaternion(); for (const [n, k] of [['neck_01', .45], ['head', 1]]) { const d = D.clone().multiply(r.W[h].clone().invert()); r.spin(SI[n], I.clone().slerp(d, k * w)); } }
@@ -54,15 +56,15 @@ const up = (s, w, b = 0) => { for (const q of 'lr') { const g = q === 'l' ? 1 : 
 export const POSE = {
   parado(s, t) { s.clip('em_pe', t, { still: 0 }); s.put(); s.gaze(.02, Math.sin(t * .4) * .06, 0, .85); },
   luta(s, t) { const v = s.v; const sp = 34, u = (t * 9) % (sp * 2); sample('idle', 6 + (u > sp ? sp * 2 - u : u), v.p); v.p.hip.x *= .25; v.p.hip.z *= .25; v.rig.set(v.p); v.rig.curl.l = v.rig.curl.r = 1; s.put(); },
-  marra(s, t) { s.clip('em_pe', t); s.put(); s.arm('l', s.at(-.13, -.12, .22 * 1), sm(0, .5, t), s.at(.5, -.32, .12)); s.arm('r', s.at(.13, -.07, .27), sm(0, .5, t), s.at(-.5, -.3, .12)); s.gaze(-.06, Math.sin(t * .5) * .12); s.v.rig.curl.l = s.v.rig.curl.r = .8; s.v.mood = { brow: .9 }; },
-  cintura(s, t) { s.clip('em_pe', t); s.put(); for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .23, .04, .06, 'pelvis'), 1, s.at(g * .7, .1, -.2, 'spine_01')); } s.v.rig.curl.l = s.v.rig.curl.r = .8; },
+  marra(s, t) { s.clip('em_pe', t); s.put(); const w = sm(0, .5, t); s.arm('l', s.at(-.035, -.095, .235), w, s.at(.5, -.42, .06)); s.arm('r', s.at(.045, -.035, .285), w, s.at(-.5, -.36, .10)); s.wrist('l', 0, .75 * w, .15 * w); s.wrist('r', 0, -.75 * w, -.15 * w); s.gaze(-.06, Math.sin(t * .5) * .12); s.v.rig.curl.l = s.v.rig.curl.r = .8; s.v.mood = { brow: .9 }; },
+  cintura(s, t) { s.clip('em_pe', t); s.put(); s.gaze(-.02, Math.sin(t * .45) * .12); for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .23, .04, .06, 'pelvis'), 1, s.at(g * .7, .1, -.2, 'spine_01')); } s.v.rig.curl.l = s.v.rig.curl.r = .8; },
   aquece(s, t) { s.clip('em_pe', t, { still: 1 }); const h = Math.max(0, Math.sin(t * 8.5)), r = s.v.rig; r.xform(yawQ(s.yaw), V(s.x, s.y + h * .075, s.z)); s.bend(.06 - h * .05); if (h < .15) { r.hip.y -= .03; r.fk(); s.ground(); } s.gaze(.07, Math.sin(t * .8) * .12); s.v.rig.curl.l = s.v.rig.curl.r = 1; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .26, -.42 + Math.sin(t * 9 + g) * .05, .16)); } },
   acena(s, t) { s.clip('em_pe', t); s.put(); s.gaze(0); OVER.acena(s, t); },
   aponta(s, t) { s.clip('em_pe', t); s.put(); s.gaze(.05, .04); s.arm('r', s.at(-.02, .16, .8), sm(0, .3, t), s.at(-.6, -.2, .1)); s.v.mood = { brow: 1, jaw: .12 }; },
   musculo(s, t) { WIN.musculos(s, t); },
   bate(s, t) { s.clip('em_pe2', t); s.put(); s.gaze(.06); OVER.soqueira(s, t); s.v.mood = { brow: 1 }; },
   ergue(s, t) { s.clip('em_pe', t); s.put(); s.gaze(-.05, Math.sin(t * .7) * .2); const q = s.seed ? 'l' : 'r'; s.arm(q, s.at(q === 'l' ? .34 : -.34, .62, .0), sm(.1, .6, t), s.at(q === 'l' ? .7 : -.7, .2, 0)); s.v.mood = { smile: .7, brow: 0, jaw: .15 }; },
-  triste(s, t) { s.clip('em_pe', t); s.put(); s.head(.36, 0); s.v.mood = { brow: .2, pain: .2 }; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .22, .06, .10, 'pelvis'), 1, s.at(g * .7, .1, -.2, 'spine_01')); } },
+  triste(s, t) { s.clip('em_pe', t); s.put(); s.gaze(.42 + Math.sin(t * .7) * .04, Math.sin(t * .4) * .10); s.v.mood = { brow: .2, pain: .2 }; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .22, .06, .10, 'pelvis'), 1, s.at(g * .7, .1, -.2, 'spine_01')); } },
   aplaude(s, t) { s.clip('em_pe', t); s.put(); const k = Math.abs(Math.sin(t * 7)); s.arm('l', s.at(.03 + .12 * k, .0, .32)); s.arm('r', s.at(-.03 - .12 * k, .02, .32)); s.v.rig.curl.l = s.v.rig.curl.r = .05; s.v.mood = { smile: .5, brow: 0 }; },
   encara(s, t) { s.clip('em_pe', t); s.put(); s.bend(.04); const o = s.tall || 0; s.gaze(.05 + o, Math.sin(t * .6) * .05, Math.sin(t * .45) * .06); s.v.rig.curl.l = s.v.rig.curl.r = .9; s.v.mood = { brow: 1 }; },
   fala(s, t) { s.clip('em_pe2', t, { still: 1 }); const r = s.v.rig; r.hip.y -= .10 * s.v.k; r.hip.z -= .06; r.fk(); s.put(); s.bend(.26); s.gaze(.12, Math.sin(t * .9) * .25); const a = Math.sin(t * 5.1) * Math.sin(t * .9), b = Math.sin(t * 4.3 + 1) * Math.cos(t * .7); s.arm('r', s.at(-.12, -.10 + a * .10, .34 + b * .05), 1, s.at(-.6, -.35, 0)); s.arm('l', s.at(.18, -.20 + b * .08, .28), 1, s.at(.6, -.4, 0)); r.curl.l = r.curl.r = .25; s.v.mood = { brow: .6, jaw: .12 + .2 * Math.abs(Math.sin(t * 9)) * (Math.sin(t * 1.3) > -.4 ? 1 : 0) }; },

@@ -180,7 +180,7 @@ export class Fight {
     if (this.isTop(f) && !STANDP.includes(to)) { f.add('pass'); f.rnd.dmg += 1.2; } if (T[2]) this.top = f.i; if (to === 'thai' || to === 'cback') this.top = f.i; this.pos = to; this.posT = 0; if (STANDP.includes(to)) this.sep(.62); this.emit('pos', { pos: to, top: this.top }); }
   finish(f, o, m, s, detail) { if (this.res) return; this.res = { w: f.i, method: m, detail: detail || (s && s.n) || '', round: this.round, time: Math.min(this.time, this.o.roundSec), last: s && s.id }; this.closeRound(false); this.emit('end', { ...this.res }); }
   closeRound(judge = true) {
-    const [a, b] = this.f; if (judge) { const v = f => f.rnd.dmg + f.rnd.sig * .55 + f.rnd.ctrl * .045 + f.rnd.td * 2.2 + f.rnd.subA * 1.4 + f.rnd.kd * 6 + f.rnd.fwd * .1, A = v(a), B = v(b), tot = A + B + 8; const c = []; for (let j = 0; j < 3; j++) { const df = (A - B) / tot + this.R.n() * .055, w = df > 0 ? 0 : 1, l = Math.abs(df) > .5 ? 8 : 9; const r = [l, l]; r[w] = 10; c.push(r); this.score[j][0] += r[0]; this.score[j][1] += r[1]; } this.cards.push(c); }
+    const [a, b] = this.f; if (judge) { const v = f => f.rnd.dmg + f.rnd.sig * .55 + f.rnd.ctrl * .045 + f.rnd.td * 2.2 + f.rnd.subA * 1.4 + f.rnd.kd * 6 + f.rnd.fwd * .1, A = v(a), B = v(b), tot = A + B + 8; const c = []; for (let j = 0; j < 3; j++) { const df = (A - B) / tot + this.R.n() * .055, w = df > 0 ? 0 : 1, l = Math.abs(df) > .5 && Math.max(A, B) > 22 ? 8 : 9; const r = [l, l]; r[w] = 10; c.push(r); this.score[j][0] += r[0]; this.score[j][1] += r[1]; } this.cards.push(c); }
     for (const f of this.f) { f.rstat.push(f.rnd); f.rnd = newStats(); }
   }
   endRound() {
