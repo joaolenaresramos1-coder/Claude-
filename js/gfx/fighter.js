@@ -50,7 +50,7 @@ export class FighterView {
   /** F: luta, op: outro FighterView */
   update(dt, F, op, ctx = {}) {
     const s = this.s, r = this.rig; this.t += dt; dt = Math.min(dt, .05); this.springs(dt); this.tired = lerp(this.tired, s.fat, .05);
-    if (!this.pw) this.pw = { W: r.W.map(q => q.clone()), P: r.P.map(p => p.clone()) }; else { r.W.forEach((q, i) => this.pw.W[i].copy(q)); r.P.forEach((p, i) => this.pw.P[i].copy(p)); }
+    if (!this.pw) this.pw = { W: r.W.map(q => q.clone()), P: r.P.map(p => p.clone()) }; else { const o = this.ask || r; /* se o juiz segura este corpo, a referência é a pose pedida, não a já encaixada */ o.W.forEach((q, i) => this.pw.W[i].copy(q)); o.P.forEach((p, i) => this.pw.P[i].copy(p)); this.ask = null; }
     const gr = op && ((F && F.mode === 'grap') || this.dz) && !this.show.on, m = this.show.on ? 'show' : this.rag && !gr ? 'rag' : this.up && !gr ? 'up' : ctx.stool ? 'stool' : 'stand'; if (gr && m === 'stand') return; /* agarrados: quem anima é a dupla (duo.js) */
     if (m !== this.mode) { const p = this.mode; if (p && m !== 'rag' && m !== 'up' && m !== 'show') this.blend(p === 'cl' || p === 'up' ? .34 : .3); this.mode = m; if (m === 'stand') { this.feet = null; this.sta.enter(); } }
     if (m === 'rag') this.physics(dt, op); else if (m === 'up') { const g = this.up.go; if (g && op && F) s.yaw = Math.atan2(op.s.x - s.x, op.s.z - s.z); if (!this.up.tick(dt, op)) this.up = null; } else if (m === 'show') { this.inS = 1; this.show.step(dt, F, op); this.inS = 0; } else if (m === 'stool') this.sit(ctx); else if (!this.calm && op) this.sta.pose(F, op, dt, ctx); else this.stand(dt, ctx);

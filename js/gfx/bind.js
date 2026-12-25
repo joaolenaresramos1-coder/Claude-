@@ -36,7 +36,7 @@ export class Bind {
     for (const s of this.sets) if (!s.live) s.to = 0; else s.live = 0; const n0 = this.sets.length; this.sets = this.sets.filter(s => s.to > 0 || s.s > .02); if (this.sets.length !== n0) mk = 1; if (mk) this.make();
     // pose pedida, em matrizes no referencial da dupla
     vs.forEach((v, i) => { const r = v.rig, C = this.C[i]; for (let s = 0; s < NS; s++) { q1.copy(o.iQ).multiply(r.W[s]).multiply(this.iF[i][s]); qm(C, s * 9, [q1.x, q1.y, q1.z, q1.w]); } const h = r.hip.clone().sub(o.O).applyQuaternion(o.iQ); split(C, [h.x, h.y, h.z], F.M[i].b, x0, i * N1, this.yw[i]); });
-    for (let j = 0; j < x.length; j++) x[j] = x0[j] + this.d[j]; F.cw.set(this.cw0); F.dp.set(this.dp0); F.M[0].put(x, 0); F.M[1].put(x, 0);
+    for (let j = 0; j < x.length; j++) x[j] = x0[j] + this.d[j]; F.cw.set(this.cw0); if (o.cw) for (let j = 0; j < o.cw.length; j++) F.cw[j] *= o.cw[j]; F.dp.set(this.dp0); F.M[0].put(x, 0); F.M[1].put(x, 0);
     // pesos: a pegada entra partindo de onde a mão está e fecha aos poucos
     let mask = 0, hk = 0; if (hit) for (const h of hit) { mask |= 1 << ((h.s === 'l' ? 1 : 2) + h.i * 5); hk = Math.max(hk, h.k); const a = h.i * N1 + VA[h.s]; for (let j = a; j < a + 7; j++) F.cw[j] *= 1 + 5 * h.k; }
     for (const s of this.sets) { const v = dt / .38, up = s.to >= s.s - 1e-6; if (up && !s.up) s.s0 = -1; s.up = up; if (!(s.s0 >= 0)) { /* começa a segurar (ou a lista de pegadas mudou): parte da distância de agora */ s.s0 = s.s; const R = this.tR = this.tR?.length >= F.R.length ? this.tR : new Float64Array(F.R.length + 64); for (const b of s.bl) { b.f(R, b.k, x); b.r0 = R.slice(b.k, b.k + b.n); b.o = s.s > .97 ? 0 : 1; } } s.s += Math.max(-v * 1.6, Math.min(v, s.to - s.s)); const w = sm(0, 1, s.s), q = 1 - sm(0, 1, s.s0); for (const b of s.bl) { if (up) b.o = q > .003 ? (1 - w) / q : 0; /* soltando: só perde força */ b.w = w * (mask & b.g ? 1 - hk : 1); if (b.w < .02) b.w = 0; } }
@@ -51,6 +51,16 @@ export class Bind {
     const F = this.f, x = F.x, x0 = F.x0, n = x.length; let c = F.c; const pn = this.pin.filter(p => p.soft && p.blk.w); for (const p of pn) for (let e = p.blk.k; e < p.blk.k + 3; e++) c -= F.R[e] * F.R[e]; /* apoio que só segura o lugar atual não entra na comparação */ this.c = c; for (let j = 0; j < n; j++) this.d[j] = x[j] - x0[j]; this.n++; if (this.oe > .4) return; if (!this.sh) { if (this.n % 20 || c < .12) return; this.sh = { d: new Float64Array(n), k: 0 }; }
     const S = this.sh, dp = F.dp; for (let j = 0; j < n; j++) x[j] = x0[j] + S.d[j]; F.M[0].put(x, 0); F.M[1].put(x, 0); F.near(); for (const p of pn) p.blk.w = 0; F.dp = null; F.lam = 1e-2; F.run(1); F.dp = dp; for (let j = 0; j < n; j++) S.d[j] = x[j] - x0[j]; S.k++; if (S.k >= 8) { this.cs = [c, F.c]; if (F.c < c * .7 - .03) { for (let j = 0; j < n; j++) { this.o[j] = this.d[j] - S.d[j]; this.d[j] = S.d[j]; } this.oe = 1; this.sw = (this.sw || 0) + 1; } this.sh = null; }
     F.c = c; for (let j = 0; j < n; j++) x[j] = x0[j] + this.d[j]; F.M[0].put(x, 0); F.M[1].put(x, 0);
+  }
+}
+/** o juiz segura o pulso de um lutador, com o braço abaixado ou erguido: os dois corpos passam pela mesma conta, então a mão fecha em volta do pulso em vez de entrar nele. s: lado do juiz */
+export class Grab {
+  constructor(ref, v, s) { this.v = [ref, v]; this.s = s; this.w = 1; this.b = new Bind(ref, v); this.n = 0; const own = VA[s], his = N1 + VA[s === 'l' ? 'r' : 'l']; this.cw = Float64Array.from({ length: N1 * 2 }, (_, j) => { const i = j % N1; return (j >= own && j < own + 7) || (j >= his && j < his + 7) ? 2 : i < 6 || i >= VL.l ? 400 : i < 12 ? 25 : 6; }); /* só os dois braços trabalham: tronco e pernas ficam onde estão */ }
+  step(dt) {
+    for (const v of this.v) v.ask ||= { W: v.rig.W.map(q => q.clone()), P: v.rig.P.map(p => p.clone()) };
+    const R = this.v.map(v => v.rig), a = R[0].hip, b = R[1].hip, O = new THREE.Vector3((a.x + b.x) / 2, 0, (a.z + b.z) / 2), Q = Qn().setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.v[0].show.yaw), iQ = Q.clone().invert();
+    const go = d => this.b.step({ Q, iQ, O, cw: this.cw }, this.w > 0 ? [{ name: 'juiz_' + this.s, tp: 0, p: 0, M: null, w: this.w }] : [], d, null, 1); if (!this.n++) { const m = R.map(r => [r.hip.clone(), r.W.map(q => q.clone())]); for (let k = 0; k < 20; k++) { go(.05); R.forEach((r, i) => { r.hip.copy(m[i][0]); r.W.forEach((q, j) => q.copy(m[i][1][j])); r.fk(); }); } } /* a cena já começa com a mão fechada no pulso */ go(dt);
+    const k = this.b.sets[0]?.s || 0, c = R[0].curl; c[this.s] += (.82 * k + .3 * (1 - k) - c[this.s]) * (1 - Math.exp(-dt * 12)); for (const r of R) r.apply(); return this.w > 0 || this.b.sets.length > 0 || this.b.d.some(v => Math.abs(v) > .01);
   }
 }
 void PI; void VL;

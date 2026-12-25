@@ -35,6 +35,8 @@ export class Show {
   /** ponto em volta do peito, no rumo do corpo */
   at(x, y, z, seg = 'spine_03') { return V(x, y, z).multiplyScalar(this.v.k).applyQuaternion(yawQ(this.yaw)).add(this.v.rig.P[SI[seg]]); }
   arm(q, p, w = 1, pole) { const sg = q === 'l' ? 1 : -1, r = this.v.rig, i = SI['upperarm_' + q]; pole ||= this.at(sg * .55, -.25, -.15); if (w < 1) pole = r.P[i + 1].clone().lerp(pole, sm(0, .7, w)); /* o cotovelo sai de onde está, junto com a mão */ r.ik(i, p, w, pole); (this.aim ||= {})[q] = [w, pole]; r.W[i + 2].slerp(r.W[i + 1].clone(), w * .8); r.fk(); }
+  /** braço inteiro com a dobra no eixo certo do cotovelo: é o que o encaixe com outro corpo (Grab) consegue seguir */
+  limb(q, p, w, pole) { const r = this.v.rig, i = SI['upperarm_' + q]; if (w < 1) pole = r.P[i + 1].clone().lerp(pole, sm(0, .7, w)), p = r.P[i + 2].clone().lerp(p, w); r.limb(i, p, pole, 1); (this.aim ||= {})[q] = [1, pole]; }
   /** dobra o punho no rumo do corpo */
   wrist(q, x, y, z) { const r = this.v.rig, D = yawQ(this.yaw); r.spin(SI['hand_' + q], E(x, y, z).premultiply(D).multiply(D.clone().invert())); }
   head(x, y, z = 0, w = 1) { const q = yawQ(this.yaw); this.v.rig.spin(SI.neck_01, E(x * w * .5, y * w * .5, z * w * .5).premultiply(q).multiply(q.clone().invert())); this.v.rig.spin(SI.head, E(x * w * .5, y * w * .5, z * w * .5).premultiply(q).multiply(q.clone().invert())); }
@@ -76,7 +78,9 @@ export const POSE = {
   aponta(s, t) { s.clip('em_pe', t); s.put(); s.gaze(.05, .04); s.arm('r', s.at(-.02, .16, .8), sm(0, .3, t), s.at(-.6, -.2, .1)); s.v.mood = { brow: 1, jaw: .12 }; },
   musculo(s, t) { WIN.musculos(s, t); },
   bate(s, t) { s.clip('em_pe2', t); s.put(); s.gaze(.06); OVER.soqueira(s, t); s.v.mood = { brow: 1 }; },
-  ergue(s, t) { s.clip('em_pe', t); s.put(); s.gaze(-.05, Math.sin(t * .7) * .2); const q = s.seed ? 'l' : 'r'; s.arm(q, s.at(q === 'l' ? .34 : -.34, .62, .0), sm(.1, .6, t), s.at(q === 'l' ? .7 : -.7, .2, 0)); s.v.mood = { smile: .7, brow: 0, jaw: .15 }; },
+  ergue(s, t) { s.clip('em_pe', t); s.put(); s.gaze(-.05, Math.sin(t * .7) * .2); const q = s.seed ? 'l' : 'r', g = q === 'l' ? 1 : -1; if (s.meet) { /* os dois braços sobem pela frente, com o pulso do lutador e a mão do juiz no mesmo caminho */ const [p, e] = s.meet(sm(.12, 1.35, t), s.seed); s.limb(q, p, sm(0, .3, t), e); } else s.arm(q, s.at(g * .34, .62, .0), sm(.1, 1.0, t), s.at(g * .7, .2, 0)); s.v.mood = { smile: .7, brow: 0, jaw: .15 }; },
+  /** o juiz entre os dois lutadores, com os braços um pouco abertos para segurar os pulsos */
+  segura(s, t) { s.clip('em_pe', t, { still: 0 }); s.put(); s.gaze(.02, Math.sin(t * .5) * .10, 0, .85); for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.limb(q, s.at(g * .36, -.36, .07), 1, s.at(g * .62, -.12, -.25)); } },
   triste(s, t) { s.clip('em_pe', t); s.put(); s.gaze(.42 + Math.sin(t * .7) * .04, Math.sin(t * .4) * .10); s.v.mood = { brow: .2, pain: .2 }; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .22, .06, .10, 'pelvis'), 1, s.at(g * .7, .1, -.2, 'spine_01')); } },
   aplaude(s, t) { s.clip('em_pe', t); s.put(); const k = Math.abs(Math.sin(t * 7)); s.arm('l', s.at(.03 + .12 * k, .0, .32)); s.arm('r', s.at(-.03 - .12 * k, .02, .32)); s.v.rig.curl.l = s.v.rig.curl.r = .05; s.v.mood = { smile: .5, brow: 0 }; },
   encara(s, t) { s.clip('em_pe', t); s.put(); s.bend(.04); const o = s.tall || 0; s.gaze(.05 + o, Math.sin(t * .6) * .05, Math.sin(t * .45) * .06); s.v.rig.curl.l = s.v.rig.curl.r = .9; s.v.mood = { brow: 1 }; },
