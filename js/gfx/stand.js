@@ -18,7 +18,7 @@ export const BASE = {
 };
 const TOR = 'hx hy hz py pp pr sy sp sr ny np nr lc le rc re'.split(' '), ARM = 'lx ly lz lu lv lw lo rx ry rz ru rv rw ro'.split(' '), LEG = 'kx ky kz ku kv kw kf'.split(' '), ALL = [...TOR, ...ARM, ...LEG];
 /** curva suave por pontos (u, valor), sem passar do ponto */
-function curve(P, u) {
+export function curve(P, u) {
   const n = P.length; if (u <= P[0][0]) return P[0][1]; if (u >= P[n - 1][0]) return P[n - 1][1]; let i = 0; while (u > P[i + 1][0]) i++;
   const d = j => (P[j + 1][1] - P[j][1]) / (P[j + 1][0] - P[j][0]), s = j => { if (j <= 0 || j >= n - 1) return 0; const a = d(j - 1), b = d(j); if (a * b <= 0) return 0; const h0 = P[j][0] - P[j - 1][0], h1 = P[j + 1][0] - P[j][0], w1 = 2 * h1 + h0, w2 = h1 + 2 * h0; return (w1 + w2) / (w1 / a + w2 / b); }, h = P[i + 1][0] - P[i][0], t = (u - P[i][0]) / h, a = s(i) * h, b = s(i + 1) * h, y0 = P[i][1], y1 = P[i + 1][1];
   return y0 + t * (a + t * (3 * (y1 - y0) - 2 * a - b + t * (a + b - 2 * (y1 - y0))));
