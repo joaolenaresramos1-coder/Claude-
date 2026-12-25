@@ -70,6 +70,8 @@ export class Rig {
     this.b.helpers();
   }
   fixElbow() {}
+  /** direção das costas da mão, no repouso */
+  back(s) { return this.fAxis[s].clone().multiplyScalar(s === 'l' ? 1 : -1).cross(this.restDir[SI['hand_' + s]]).normalize().negate(); }
   fingers(s, c) {
     const ax = this.fAxis[s], sg = s === 'l' ? 1 : -1, F = this.fing[s], r = this.b.rest, hd = this.restDir[SI['hand_' + s]], palm = ax.clone().multiplyScalar(sg).cross(hd).normalize();
     for (let f = 0; f < 4; f++) for (let k = 0; k < 3; k++) if (F[f][k]) F[f][k].quaternion.setFromAxisAngle(ax, sg * c * [1.4, 1.75, 1.15][k]);

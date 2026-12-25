@@ -48,6 +48,7 @@ export class FighterView {
     if (m !== this.mode) { const p = this.mode; if (m === 'gr') { this.enterGround(F, op); this.snap = null; } else if (p && m !== 'rag' && m !== 'up' && m !== 'show') this.blend(p === 'gr' ? .8 : p === 'cl' || m === 'cl' ? .34 : .3); this.wasG = p === 'gr' && m === 'stand' ? (F && F.lastTop === s.i ? 1 : 2) : 0; this.mode = m; if (m === 'stand' || m === 'cl') this.feet = null; }
     if (m === 'rag') this.physics(dt, op); else if (m === 'up') this.rising(dt); else if (m === 'show') this.show.step(dt, F, op); else if (m === 'stool') this.sit(ctx); else if (m === 'gr') this.ground(F, op, dt); else this.stand(F, op, dt, ctx);
     if (this.snap && m !== 'rag') { const n = this.snap; n.t += dt; const k = sm(0, 1, n.t / n.dur); if (k >= 1) { this.snap = null; this.wasG = 0; } else { for (let i = 0; i < NS; i++) { const q = r.W[i], c = q.clone(); q.copy(n.q[i]).slerp(c, k); } const h = r.hip.clone(); r.hip.copy(n.hip).lerp(h, k); r.fk(); if (this.wasG) { const b = Math.sin(Math.PI * k); r.spin(1, new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0).applyQuaternion(yawQ(s.yaw)), b * .45)); if (this.wasG === 2 && k < .7) { const q = this.rear, a = SI['upperarm_' + q]; r.ik(a, V(r.P[a].x, .06, r.P[a].z).add(V(0, 0, -.1).applyQuaternion(yawQ(s.yaw))), sm(0, .12, k) * (1 - sm(.4, .7, k))); r.fk(); } } if (m === 'show') { if (r.hip.y - this.show.y < .75 * r.leg) this.show.ground(); } else if (r.hip.y < .75 * r.leg || this.wasG) this.px.floor(r); } }
+    this.fpk = lerp(this.fpk || 0, ctx.fp && m === 'stand' ? 1 : 0, 1 - Math.exp(-dt * 12)); if (this.fpk > .02) this.fpHands(this.fpk);
     r.apply(); this.face(dt, F); this.swing(dt);
   }
   physics(dt, op) {
@@ -92,6 +93,12 @@ export class FighterView {
     r.spin(SI.head, E(this.rs.h.x * .75, this.rs.h.y * .85, this.rs.h.z * .7).premultiply(yq).multiply(yq.clone().invert())); r.fk(); r.curl.l = r.curl.r = cl || ctx.relax ? .3 : 1;
     if (cl && this.s.i === F.top) part(r, this.px, op.rig, op.px, { move: 1, legs: false, limbs: 0, max: .12, tol: .03 });
   }
+  /** primeira pessoa: gira o antebraço para a câmera ver as costas da luva, e não a palma */
+  fpHands(w) {
+    const r = this.rig, H = SI.head, eye = V(0, .13, -.05).multiplyScalar(this.px.headR / .11).applyQuaternion(r.W[H]).add(r.P[H]);
+    for (const q of 'lr') { const i = SI['lowerarm_' + q], ax = r.P[i + 1].clone().sub(r.P[i]).normalize(), flat = v => v.addScaledVector(ax, -v.dot(ax)).normalize(), n = flat(r.back(q).applyQuaternion(r.W[i + 1])), t = flat(eye.clone().sub(r.P[i + 1])), a = Math.atan2(n.clone().cross(t).dot(ax), n.dot(t)); r.W[i + 1].premultiply(new THREE.Quaternion().setFromAxisAngle(ax, clamp(a * .78, -1.7, 1.7) * w)); }
+    r.fk();
+  }
   look(op, w) { if (!op) return; const r = this.rig, h = SI.head, t = op.rig.P[h].clone().add(V(0, .06, 0)).sub(r.P[h].clone().add(V(0, .06, 0))).normalize(), c = V(0, -.04, 1).normalize().applyQuaternion(r.W[h]); const q = new THREE.Quaternion().setFromUnitVectors(c, t); const a = 2 * Math.acos(Math.min(1, Math.abs(q.w))); if (a > 1.4) return; r.spin(h, new THREE.Quaternion().slerp(q, w)); }
   /** ponto da superfície do rival onde o golpe encosta, com a normal que aponta para dentro dele */
   target(A, op, yq, from) {
@@ -103,7 +110,11 @@ export class FighterView {
   }
   aim(A, T, op, yq, F) {
     const r = this.rig, s = A.s, q = this.side(A.side), h = s.hit, w = sm(h * .4, h, T) * (1 - sm(h + .05, h + .22, T)); if (w <= .01) return; const i = SI[LIMB[s.limb] + q], root = r.P[i], tg = this.target(A, op, yq, root), f = this.px.fist[q];
-    if (s.limb === 'hand') { const hd = V(0, 0, 0).copy(f.c).applyQuaternion(r.W[i + 1]).normalize(); if (s.type === 'str') hd.lerp(tg.n, .8).normalize(); r.ik(i, tg.p.clone().addScaledVector(tg.n, -f.r * .82).addScaledVector(hd, -f.c.length()), w * .96); r.W[i + 2].slerp(r.W[i + 1].clone(), w * .8); }
+    if (s.limb === 'hand') {
+      const str = s.type === 'str', hd = V().copy(f.c).applyQuaternion(r.W[i + 1]).normalize(); if (str) hd.lerp(tg.n, .8).normalize(); const goal = tg.p.clone().addScaledVector(tg.n, -f.r * .82).addScaledVector(hd, -f.c.length()); let pole;
+      if (str) { const d = goal.clone().sub(root), lack = clamp((r.off[i + 1].length() + r.off[i + 2].length()) * .93 - d.length(), 0, .24) * w; if (lack > .005) { const e = d.clone().setY(0).normalize(); r.spin(SI.spine_01, new THREE.Quaternion().setFromAxisAngle(V(e.z, 0, -e.x), -lack / .5)); } pole = r.P[i].clone().add(V(q === 'l' ? .16 : -.16, -.42, .06).applyQuaternion(yq)); }
+      r.ik(i, goal, w * .96, pole); r.W[i + 2].slerp(r.W[i + 1].clone(), w * .8);
+    }
     else if (s.limb === 'elbow') r.ik(i, r.P[SI.spine_03].clone().add(V(q === 'l' ? -.05 : .05, .12, .3).applyQuaternion(yq)), w, tg.p.clone().add(V(0, .05, 0)));
     else if (s.limb === 'foot') { const push = s.type === 'push', d = tg.c.clone().sub(root).normalize(); r.ik(i, push ? tg.p.clone().addScaledVector(tg.n, -.07) : tg.p.clone().addScaledVector(d, .07).addScaledVector(tg.n, -.045), w * .92, push ? undefined : r.P[i + 1].clone().add(V(0, .05, 0))); }
     else this.knee(i, q, tg.p, w, yq); r.fk();
