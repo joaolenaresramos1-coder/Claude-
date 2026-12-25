@@ -1,4 +1,4 @@
 # kd.sh saida golpe semente [ko] : filme do golpe que derruba (kd) ou apaga (ko). começa S0 s depois do golpe
 . "$(dirname "$0")/base.sh"; o=$1; id=$2; sd=$3; md=${4:-kd}; X=""; [ $md = ko ] && X="F.knock=(f,o,s)=>{F.finish(f,o,'KO',s,'');return true;};"
 PRE="F.ctl=[null,null]; const f0=F.f[0], f1=F.f[1]; f0.z=-${D:-.5}; f1.z=${D:-.5}; f0.x=f1.x=0; $X const HH=F.hurtHead.bind(F); F.hurtHead=(f,o,s,...a)=>{ if(o.i===1&&!F.dn){F.dn=1; F.knock(f,o,s); return {};} return HH(f,o,s,...a); }; F.strike(f0,'$id',{hd:1}); f1.block=f1.wantBlock=0; "
-timeout 100 node tests/film.mjs $S/$o "{\"seed\":$sd,\"t0\":0,\"until\":\"${UNTIL:-F.t>.2}\",\"n\":${N:-24},\"step\":${STEP:-5},\"view\":\"${VIEW:-lado}\",\"cols\":${COLS:-12},\"w\":${W:-160},\"h\":${H:-180},\"R\":${R:-2.9},\"pre\":\"$PRE\"}" 2>&1 | head -c 900
+timeout ${TMO:-400} node tests/film.mjs $S/$o "{\"seed\":$sd,\"t0\":0,\"until\":\"${UNTIL:-F.t>.2}\",\"n\":${N:-24},\"step\":${STEP:-5},\"view\":\"${VIEW:-lado}\",\"cols\":${COLS:-12},\"w\":${W:-160},\"h\":${H:-180},\"R\":${R:-2.9},\"pre\":\"$PRE\"}" 2>&1 | head -c 900

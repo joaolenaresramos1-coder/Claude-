@@ -1,5 +1,5 @@
 # mt.sh prefixo semente... : mede 60 s de luta de cada semente (3 por vez) e resume
-. "$(dirname "$0")/base.sh"; o=$1; shift; k=0; for sd in "$@"; do timeout 200 node tests/film.mjs $S/${o}$sd "{\"seed\":$sd,\"t0\":${T0:-0.5},\"n\":2,\"step\":2,\"view\":\"lado,frente\",\"cols\":8,\"w\":170,\"h\":170,\"R\":2.7,\"meter\":${MT:-60},\"worst\":1${EX}}" > $S/${o}$sd.txt 2>&1 & k=$((k+1)); (( k % 3 == 0 )) && wait; done; wait
+. "$(dirname "$0")/base.sh"; o=$1; shift; k=0; for sd in "$@"; do timeout ${TMO:-700} node tests/film.mjs $S/${o}$sd "{\"seed\":$sd,\"t0\":${T0:-0.5},\"n\":2,\"step\":2,\"view\":\"lado,frente\",\"cols\":8,\"w\":170,\"h\":170,\"R\":2.7,\"meter\":${MT:-60},\"worst\":1${EX}}" > $S/${o}$sd.txt 2>&1 & k=$((k+1)); (( k % 3 == 0 )) && wait; done; wait
 python3 - "$o" "$@" <<'P'
 import re,sys
 S='tools/lab/saida/'; o=sys.argv[1]; T={}
