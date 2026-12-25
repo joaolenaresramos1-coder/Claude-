@@ -61,4 +61,4 @@ if __name__ == '__main__':
             _, hp, y, P = segs(f'{d}/{f}.bvh', a, b, kw['step']); Y = R.from_euler('y', -y); e = Y.apply(P[limb] - P['Hips'])[:, 2]; ln=len(e); k0=ln//4; man[n]['hit'] = int(k0 + np.argmax(e[k0:]))
         bin_ += np.round(q * 32767).astype(np.int16).tobytes(); bin_ += np.round(h * 8000).astype(np.int16).tobytes()
         while len(bin_) % 4: bin_ += b'\0'
-    json.dump(dict(seg=[s[0] for s in SEG], clips=man), open(sys.argv[2] + '.json', 'w'), separators=(',', ':')); open(sys.argv[2] + '.bin', 'wb').write(bin_); print({k:(v['n'],v.get('hit')) for k,v in man.items()}); print(len(man), 'clipes', len(bin_) / 1e6, 'MB')
+    json.dump(dict(seg=[s[0] for s in SEG], clips=man), open(sys.argv[2] + '.json', 'w'), separators=(',', ':')); json.dump(__import__('base64').b64encode(bin_).decode(), open(sys.argv[2] + '.b64.json', 'w')); print({k:(v['n'],v.get('hit')) for k,v in man.items()}); print(len(man), 'clipes', len(bin_) / 1e6, 'MB')

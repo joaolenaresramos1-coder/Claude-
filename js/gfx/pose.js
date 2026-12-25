@@ -1,5 +1,5 @@
 // Poses em espaço canônico (independentes do corpo): amostragem de mocap, mistura, IK e aplicação ao esqueleto.
-import * as THREE from 'three';
+import { bytes } from '../core/bytes.js'; import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Qn = () => new THREE.Quaternion();
 export const SEG = ['pelvis','spine_01','spine_02','spine_03','neck_01','head','clavicle_l','upperarm_l','lowerarm_l','hand_l','thigh_l','calf_l','foot_l','clavicle_r','upperarm_r','lowerarm_r','hand_r','thigh_r','calf_r','foot_r'];
 export const SI = Object.fromEntries(SEG.map((s, i) => [s, i])); export const NS = SEG.length;
@@ -8,7 +8,7 @@ const PAR = { spine_01: 'pelvis', spine_02: 'spine_01', spine_03: 'spine_02', ne
 for (const s of 'lr') Object.assign(PAR, { ['clavicle_' + s]: 'spine_03', ['upperarm_' + s]: 'clavicle_' + s, ['lowerarm_' + s]: 'upperarm_' + s, ['hand_' + s]: 'lowerarm_' + s, ['thigh_' + s]: 'pelvis', ['calf_' + s]: 'thigh_' + s, ['foot_' + s]: 'calf_' + s });
 export const PARENT = SEG.map(s => PAR[s] ? SI[PAR[s]] : -1);
 let C = null, B = null;
-export async function loadClips() { if (C) return C; C = await (await fetch('assets/clips.json')).json(); B = await (await fetch('assets/clips.bin')).arrayBuffer(); for (const k in C.clips) { const c = C.clips[k]; c.q = new Int16Array(B, c.o, c.n * NS * 4); c.h = new Int16Array(B, c.o + c.n * NS * 8, c.n * 3); c.dur = (c.n - 1) / c.fps; } return C; }
+export async function loadClips() { if (C) return C; C = await (await fetch('assets/clips.json')).json(); B = await bytes('assets/clips.b64.json'); for (const k in C.clips) { const c = C.clips[k]; c.q = new Int16Array(B, c.o, c.n * NS * 4); c.h = new Int16Array(B, c.o + c.n * NS * 8, c.n * 3); c.dur = (c.n - 1) / c.fps; } return C; }
 export const clipOf = n => C.clips[n];
 export class Pose { constructor() { this.q = Array.from({ length: NS }, Qn); this.hip = V(0, 1, 0); }
   copy(p) { for (let i = 0; i < NS; i++) this.q[i].copy(p.q[i]); this.hip.copy(p.hip); return this; }
