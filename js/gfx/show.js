@@ -15,8 +15,10 @@ export class Show {
   get speed() { const w = WALK[this.id] || WALK.calmo; return clipOf(w[0]).v * this.v.rig.leg * w[1] * this.mul; }
   step(dt, F, op) {
     this.t += dt; this.dt = dt; const v = this.v, r = v.rig; v.mood = null; this.flat = 0; this.floorY = this.y; r.curl.l = r.curl.r = .32;
-    if (this.kind === 'walk') this.walk(dt); else if (this.kind === 'win') (WIN[this.id] || WIN.bracos)(this, this.t, op); else (POSE[this.id] || POSE.parado)(this, this.t, op);
+    if (this.kind === 'walk') this.walk(dt); else if (this.kind === 'win') (WIN[this.id] || WIN.bracos)(this, this.t, op); else (POSE[this.id] || POSE.parado)(this, this.t, op); this.girdle();
   }
+  /** braço solto puxa o ombro para baixo: sem isso o lutador fica encolhido */
+  girdle() { const r = this.v.rig, F = V(0, 0, 1).applyQuaternion(r.W[3]), U = V(0, 1, 0).applyQuaternion(r.W[3]); let n = 0; for (const q of 'lr') { const i = SI['clavicle_' + q], d = r.P[i + 2].clone().sub(r.P[i + 1]).normalize(), k = sm(.45, .96, -d.dot(U)); if (k > .01) { r.W[i].premultiply(new THREE.Quaternion().setFromAxisAngle(F, (q === 'l' ? -1 : 1) * k * .17)); n = 1; } } if (n) r.fk(); }
   put(o = {}) { const v = this.v; v.rig.xform(yawQ(this.yaw + (o.yaw || 0)), V(this.x, this.y, this.z)); if (o.floor !== 0) this.ground(); }
   ground() { const v = this.v, r = v.rig, y = this.y; if (y) { r.hip.y -= y; r.fk(); } v.px.floor(r); if (y) { r.hip.y += y; r.fk(); } }
   clip(n, t, o = {}) { const v = this.v, c = clipOf(n), T = (c.n - 1) / c.fps; let u = t * (o.k || 1); u = c.lp ? u % T : clamp(u, 0, T - .001); sample(n, u * c.fps, v.p); if (o.still) { v.p.hip.x = v.p.hip.z = 0; } v.rig.set(v.p); return u >= T - .01; }
@@ -60,6 +62,8 @@ export const POSE = {
   cintura(s, t) { s.clip('em_pe', t); s.put(); s.gaze(-.02, Math.sin(t * .45) * .12); for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .23, .04, .06, 'pelvis'), 1, s.at(g * .7, .1, -.2, 'spine_01')); } s.v.rig.curl.l = s.v.rig.curl.r = .8; },
   aquece(s, t) { s.clip('em_pe', t, { still: 1 }); const h = Math.max(0, Math.sin(t * 8.5)), r = s.v.rig; r.xform(yawQ(s.yaw), V(s.x, s.y + h * .075, s.z)); s.bend(.06 - h * .05); if (h < .15) { r.hip.y -= .03; r.fk(); s.ground(); } s.gaze(.07, Math.sin(t * .8) * .12); s.v.rig.curl.l = s.v.rig.curl.r = 1; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .26, -.42 + Math.sin(t * 9 + g) * .05, .16)); } },
   acena(s, t) { s.clip('em_pe', t); s.put(); s.gaze(0); OVER.acena(s, t); },
+  /** encarada: dedo na cara do rival, com o cotovelo dobrado para a mão parar antes dele */
+  dedo(s, t) { s.clip('em_pe', t); s.put(); s.gaze(.05, .04); const k = Math.max(0, Math.sin(t * 5.2)) * (t < 3.2 ? 1 : 0); s.arm('r', s.at(-.05, .21 + .035 * k, .50), sm(0, .3, t), s.at(-.6, -.38, .1)); s.v.mood = { brow: 1, jaw: .08 + .22 * k }; },
   aponta(s, t) { s.clip('em_pe', t); s.put(); s.gaze(.05, .04); s.arm('r', s.at(-.02, .16, .8), sm(0, .3, t), s.at(-.6, -.2, .1)); s.v.mood = { brow: 1, jaw: .12 }; },
   musculo(s, t) { WIN.musculos(s, t); },
   bate(s, t) { s.clip('em_pe2', t); s.put(); s.gaze(.06); OVER.soqueira(s, t); s.v.mood = { brow: 1 }; },
