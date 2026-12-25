@@ -1,6 +1,6 @@
 // Os dois agarrados: clinch, quedas, chão e finalizações. Um só cálculo para a dupla: primeiro os troncos encostam sem se atravessar,
 // depois pernas e braços vão para o ponto de contato (lona, corpo do rival, próprio corpo). Trocas de posição são caminhos, nunca saltos.
-import * as THREE from 'three'; import { SI } from './pose.js'; import { closest, cp } from './proxy.js'; import { sm } from './stand.js'; import { clamp, lerp } from '../core/rng.js'; import { STANDP } from '../sim/data.js'; import { HOLD, WAY, SUB, DROP, HUG, STANCE, KNEELUP, GETUP, BLOW, LIMP } from './holds.js';
+import * as THREE from 'three'; import { SI } from './pose.js'; import { closest, cp } from './proxy.js'; import { sm } from './stand.js'; import { clamp, lerp } from '../core/rng.js'; import { STANDP } from '../sim/data.js'; import { HOLD, WAY, SUB, DROP, HUG, STANCE, KNEELUP, GETUP, BLOW, LIMP, DOWN } from './holds.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Qn = () => new THREE.Quaternion(), Y = V(0, 1, 0), D = Math.PI / 180, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), yawQ = a => Qn().setFromAxisAngle(Y, a), E = (x, y, z) => Qn().setFromEuler(new THREE.Euler(x * D, y * D, z * D, 'YXZ')), Rz = a => Qn().setFromAxisAngle(V(0, 0, 1), a), ex = x => Math.exp(x);
 const log = q => { const w = q.w < 0 ? -1 : 1, v = V(q.x * w, q.y * w, q.z * w), s = v.length(); return s < 1e-7 ? v.set(0, 0, 0) : v.multiplyScalar(2 * Math.atan2(s, q.w * w) / s); }, exp = r => { const a = r.length(); return a < 1e-7 ? Qn() : Qn().setFromAxisAngle(r.clone().divideScalar(a), a); };
 const CAP = { pel: 0, bel: 1, che: 2, hed: 3, ua: 0, la: 1, th: 2, ca: 3, ha: 4 }, capI = n => n in CAP ? CAP[n] : 4 + (n[2] === 'r' ? 5 : 0) + CAP[n.slice(0, 2)], LIM = ['hl', 'hr', 'fl', 'fr'], ROOT = { hl: 'upperarm_l', hr: 'upperarm_r', fl: 'thigh_l', fr: 'thigh_r' }, ID = { q: Qn(), t: V(), ry: 0 }, XYZ = ['x', 'y', 'z'];
@@ -190,5 +190,24 @@ export class Duo {
   }
   knee(S, O, A, u, a, kn, H, pq, L1, L2) {
     const hd = A.s.tgt === 'head', C = O.v.px.caps[hd ? 3 : 1], d = this.toP(C.A.clone().lerp(C.B, .5)).sub(H), l = d.length(), hit = H.clone().addScaledVector(d, Math.min(L1, Math.max(L1 * .8, l - C.r * .75)) / l), z = V(0, 0, 1).applyQuaternion(pq).setY(0).normalize(), k0 = H.clone().addScaledVector(z, -.10).add(V(0, -.98 * L1, 0)), a0 = k0.clone().addScaledVector(z, -.85 * L2).add(V(0, -.45 * L2, 0)), fold = hit.clone().addScaledVector(z, -.42 * L2).add(V(0, -.88 * L2, 0)), w1 = sm(-1, -.5, u) * (1 - sm(-.5, -.05, u)), w2 = sm(-.55, 0, u) * (1 - sm(.15, .75, u)), an = a.clone().lerp(a0, w1).lerp(fold, w2); an.y = Math.max(an.y, S.r.ankle); return { a: an, kn: kn.clone().lerp(k0, w1).lerp(hit, w2) };
+  }
+}
+/** um lutador sozinho no chão: senta depois do knockdown, apoia a mão, procura o rival e levanta */
+export class Solo extends Duo {
+  constructor(v) { super(v, v); this.s = [this.s[0]]; this.om = 5.2; }
+  /** assume o corpo que a física deixou. why: head, body ou leg */
+  lay(why) {
+    const S = this.s[0], r = S.r, g = S.v.rag, lie = g ? g.lying : 'costas', u = V(0, 1, 0).applyQuaternion(r.W[1]), pr = lie === 'brucos', f = pr ? 1 : -1; let yaw = Math.hypot(u.x, u.z) > .2 ? Math.atan2(u.x * f, u.z * f) : S.v.s.yaw; if (u.y > .8) yaw = S.v.s.yaw;
+    this.setF(r.hip.x, r.hip.z, yaw); this.read(S); this.cut = 1; this.why = pr ? 'prone' : why === 'body' || why === 'leg' ? why : 'sit'; this.P = DOWN[this.why]; this.go = null; this.on = true; return this;
+  }
+  /** começa a levantar: sentado, um joelho, base baixa, de pé virado para onde o motor manda */
+  get(d, to) {
+    const S = this.s[0], h = this.toP(S.r.hip), P0 = this.P, pr = this.why === 'prone', L = pr ? [[0, P0, 0], [.42, KNEELUP, .30], [.70, STANCE.low, .75], [1, STANCE.up, 1]] : [[0, P0, 0], [.26, GETUP[0], .05], [.56, GETUP[1], .38], [.80, STANCE.low, .84], [1, STANCE.up, 1]];
+    this.go = (a, b) => { const s = to || S.v.s, e = this.toP(V(s.x, 0, s.z)), dy = wrap(s.yaw - this.yaw); return L.map(([u, P, w]) => { const y = dy * sm(0, 1, w); return { ...P(a, b), u, M: { q: yawQ(y), t: V(lerp(h.x, e.x, w), 0, lerp(h.z, e.z, w)), ry: y / D } }; }); }; this.p = 0; this.d = d; this.cut = 1; this.sq = 1; this.om = 8;
+  }
+  /** devolve false quando já está de pé */
+  tick(dt, op) {
+    const S = this.s[0], v = S.v; this.t += dt; this.age += dt; const a = Math.sin(this.t * 1.5), b = Math.sin(this.t * 2.6 + 1); this.keep(S); let K, u = 0; if (this.go) { this.p += dt / this.d; if (this.p >= 1) return false; u = this.p; K = this.go(a, b); } else K = [{ ...this.P(a, b), u: 0, M: ID }];
+    const o = op || v, q = { S, i: 0, K, X: null, o: { S: { r: o.rig, v: o, pc: S.pc } } }, T = q.T = this.trunk(S, K, u); T.hip = this.glue(S, 'hip', T.hip, dt); T.q = this.glueQ(S, T.q, dt); T.sp = this.glue(S, 'sp', T.sp, dt); T.nk = this.glue(S, 'nk', T.nk, dt); this.over(q); this.put(S, T); if (op) this.gaze(q, q.o); v.px.up(S.r); this.legs(q, q.o, { u }, dt); v.px.up(S.r); this.keepC(S, 4); this.arms(q, q.o, { u }, dt, null); this.cut = 0; v.px.floor(S.r, { skip: 'alar' }); return true;
   }
 }

@@ -1,5 +1,5 @@
 // Espetáculo: jeito de andar na entrada, pose de apresentação e comemorações. Vale para qualquer corpo, com ou sem luta.
-import * as THREE from 'three'; import { sample, clipOf, SI } from './pose.js'; import { part } from './proxy.js';
+import * as THREE from 'three'; import { sample, clipOf, SI } from './pose.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), yawQ = a => new THREE.Quaternion().setFromAxisAngle(Y, a);
 /** caminhada: clipe, ritmo e o que os braços e a cabeça fazem */
