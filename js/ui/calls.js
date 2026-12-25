@@ -21,6 +21,6 @@ export class Calls {
   }
 }
 const OR = { KO: 'nocaute', TKO: 'nocaute técnico', SUB: 'finalização', DEC: 'decisão' };
-export const how = r => r.method === 'DEC' ? 'Decisão ' + r.detail : r.method === 'SUB' ? 'Finalização: ' + r.detail.toLowerCase() : (r.method === 'KO' ? 'Nocaute' : 'Nocaute técnico') + (r.detail ? ': ' + r.detail.toLowerCase() : ''); export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+export const how = r => r.method === 'DEC' ? 'Decisão ' + (r.detail === 'Empate' ? 'dos juízes' : r.detail) : r.method === 'SUB' ? 'Finalização: ' + r.detail.toLowerCase() : (r.method === 'KO' ? 'Nocaute' : 'Nocaute técnico') + (r.detail ? ': ' + r.detail.toLowerCase() : ''); export const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 export const intro = (d, i) => `${i ? 'E no córner azul' : 'No córner vermelho'}, com ${d.w ?? 0} vitórias e ${d.l ?? 0} derrotas, pesando ${Math.round(d.kg)} quilos... ${d.nick ? d.nick + '... ' : ''}${d.name}!`;
 export const winner = (d, r) => r.w < 0 ? 'Senhoras e senhores, empate!' : `${d.g === 'f' ? 'A vencedora' : 'O vencedor'}, por ${OR[r.method]}${r.method === 'SUB' ? ', ' + r.detail : ''}, no ${r.round}º round... ${d.name}!`;
