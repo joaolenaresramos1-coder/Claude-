@@ -215,3 +215,4 @@ html.big :is(#ui, #over, #hb, #toast, .bug, .fig, .rg, .wr, .say, .tip, .gr, .lt
 .tch .au { min-width: 0; } .tch .au-t { font-size: 15px; margin: 1px 0 4px; } @media (max-height: 480px) { .au-t { font-size: 15px; } .au small { font-size: 11px; } }
 .au-h { margin: 12px 0 6px; font-size: 14px; color: var(--mut); } .au-h b { color: var(--ink); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; } .au-z { margin: 8px 0 2px; display: grid; gap: 8px; } .au-s { margin-top: 6px; }
 .au-f { font-size: 20px; font-weight: 600; margin: 8px 0 12px; } .au-g { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 6px 0 10px; } .au-g span { font-weight: 700; } .au-g i { grid-column: 1 / -1; height: 10px; background: linear-gradient(90deg, var(--ink) 0 var(--a), var(--ok) var(--a) var(--v), var(--paper3) var(--v)); }
+.au-d .gr, .au-d .rg, .au-d .tbs, .au-d .pad { visibility: hidden; }
