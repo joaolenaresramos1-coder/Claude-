@@ -223,7 +223,7 @@ const ID = Qn();
 const JSEG = (n) => { const [j, s] = n.split('_'), k = { ombro: 'upperarm_', cot: 'lowerarm_', punho: 'hand_', quad: 'thigh_', joe: 'calf_', pe: 'foot_' }[j]; return k ? SI[k + s] : j === 'col' ? SI.spine_02 : SI.neck_01; };
 
 // ---------- o que a luta está fazendo: [grupo de estado (linha da tabela), estado fino] ----------
-export function estado(F, st, v, lab, anda, corte) {
+export function estado(F, st, v, lab, anda, corte, cort) {
   const ph = st.ph, s = v.s || {}, A = s.act, D = st.duo, m = v.mode, sh = v.show;
   if (corte) return ['corte de cena', 'corte para ' + ph]; // o corpo é levado de um lugar a outro em 0,4 s (banco, volta do banco, veredito): não é movimento de luta
   if (lab === 'juiz') return ['juiz', 'juiz ' + (sh?.on ? sh.kind + ':' + sh.id : 'anda')];
@@ -244,6 +244,7 @@ export function estado(F, st, v, lab, anda, corte) {
     return [stp ? 'clinch' : 'chão', F.pos + top];
   }
   if (A) { if (A.k === 'str') { const lb = A.s?.limb; return [lb === 'foot' || lb === 'knee' ? 'chute' : 'soco', A.id + (A.feint ? ' finta' : '')]; } return [A.k === 'td' ? 'bote' : 'entra no clinch', A.k + (A.kind ? ' ' + A.kind : '')]; }
+  if (cort) return ['golpe cortado', 'cortado ' + cort];
   if (F.downI >= 0) return ['pé', 'pé (rival caído)'];
   if (s.hitT < .3) return ['pé', 'pé atingido'];
   return [s.block ? 'bloqueio' : s.rock > 0 ? 'tonto' : 'pé', s.block ? 'bloqueio ' + s.block : s.rock > 0 ? 'tonto' : anda ? 'pé andando' : 'pé parado'];
@@ -252,18 +253,24 @@ const ato = f => f.act ? `${f.act.k}:${f.act.id || f.act.kind || ''}@${(f.act.t 
 /** uma linha sobre o instante, no jeito do tools/lab/dbg.mjs */
 export const contexto = (F, st) => { const D = st.duo, s = D?.sq; return `${st.ph} t${F.t.toFixed(2)} ${F.mode}${F.pos ? ' ' + F.pos + ' top' + F.top : ''}${F.drop ? ' queda:' + F.drop.kind : ''}${F.sub ? ' fin:' + F.sub.id : ''}${F.tr ? ' troca>' + F.tr.o[1] : ''}${s ? ` caminho ${s.X?.n || s.v}@${(s.p ?? 0).toFixed(2)}` : ''} A ${ato(F.f[0])} B ${ato(F.f[1])}${F.downI >= 0 ? ' caído' + F.downI : ''}`; };
 
+/** o segmento j aparece na tela de quem joga? (junta ou ponta do osso dentro do quadro da câmera do jogo) */
+const naTela = (cam, r, j) => { if (!/arm|hand/.test(SEG[j])) return false; for (const p of [r.P[j].clone(), r.tip(j, V())]) { p.project(cam); if (abs(p.x) < .98 && abs(p.y) < .98 && p.z > -1 && p.z < 1) return true; } return false; };
 // ---------- acumulador ----------
 export class Juntas {
-  constructor(o = {}) { this.lim = o.lim || LIM; this.n = 0; this.seg = 0; this.T = {}; this.Tk = {}; this.M = {}; this.G = {}; this.Gk = {}; this.top = {}; this.H = new Map(); this.K = o.casos || 8; this.ext = {}; this.sep = o.sep || 45; this.cena = [0, '']; }
+  constructor(o = {}) { this.lim = o.lim || LIM; this.n = 0; this.seg = 0; this.T = {}; this.Tk = {}; this.M = {}; this.G = {}; this.Gk = {}; this.top = {}; this.H = new Map(); this.K = o.casos || 8; this.ext = {}; this.sep = o.sep || 45; this.cena = [0, '']; this.ult = {}; this.gap = o.gap || 9; /* quadros sem a medida para contar como outra vez */ this.FP = { t: 0, M: {} }; /* o que aparece na tela de quem joga, pelos olhos do lutador */ }
   /** corpos: [[FighterView, rótulo]]. n: número do quadro */
   frame(F, st, corpos, dt, n) {
     this.n = n; this.seg += dt; const ctx = F ? contexto(F, st) : st.ph; if (st.ph !== this.ph) { this.corte = this.ph !== undefined && (st.ph === 'break' || st.ph === 'verdict' || st.ph === 'intro' || (st.ph === 'fight' && this.ph !== 'end')) ? n + 24 : 0; this.ph = st.ph; }
+    const eu = F && st.inEye?.() && st.o?.human >= 0 ? st.views[st.o.human] : null; if (eu) { st.cam.updateMatrixWorld(); this.FP.t += dt; }
     for (const [v, lab] of corpos) {
       let H = this.H.get(v); if (!H || H.n !== n - 1 || H.ph !== st.ph) H = { L: [], hp: null }; H.n = n; H.ph = st.ph; this.H.set(v, H);
+      // golpe cortado: o golpe sumiu antes de bater (o rival acertou primeiro). Vale por 0,6 s: é a volta para a guarda a partir do meio do golpe
+      { const A = v.s?.act; if (A) { H.at = { id: A.id || (A.k + (A.kind ? ' ' + A.kind : '')), ok: A.done || A.feint, n }; H.cut = null; } else { if (H.at && !H.at.ok && H.at.n === n - 1) H.cut = { id: H.at.id, n }; H.at = null; } }
+      const cort = H.cut && n - H.cut.n < 36 ? H.cut.id : '';
       const hip = v.rig.P[0], sp = H.hp ? Math.hypot(hip.x - H.hp.x, hip.z - H.hp.z) / dt : 0; H.sp = mix(H.sp || 0, sp, .2); H.hp = hip.clone();
-      const [g, k] = estado(F, st, v, lab, H.sp > .25, n < this.corte), R = medir(v, this.lim); this.T[g] = (this.T[g] || 0) + dt; this.Tk[k] = (this.Tk[k] || 0) + dt;
+      const [g, k] = estado(F, st, v, lab, H.sp > .25, n < this.corte, cort), R = medir(v, this.lim); this.T[g] = (this.T[g] || 0) + dt; this.Tk[k] = (this.Tk[k] || 0) + dt;
       const x = this.ext[g] ||= {}; for (const a in R.val) { const e = x[a] ||= [1e9, -1e9]; if (R.val[a] < e[0]) e[0] = R.val[a]; if (R.val[a] > e[1]) e[1] = R.val[a]; }
-      const base = { c: this.cena[0], cn: this.cena[1], n, t: F ? +F.t.toFixed(3) : 0, i: lab, g, k, ctx }; for (const c of R.L) this.soma(c, base, dt);
+      const base = { c: this.cena[0], cn: this.cena[1], n, t: F ? +F.t.toFixed(3) : 0, i: lab, g, k, ctx }; for (const c of R.L) { this.soma(c, base, dt); if (v === eu && naTela(st.cam, v.rig, c.j)) this.soma(c, base, dt, this.FP.M); }
       // saltos: precisa de dois quadros antes e um depois; o caso vale para o quadro do meio (o anterior a este)
       R.h.g = g; R.h.k = k; R.h.n = n; R.h.t = base.t; R.h.ctx = ctx; R.h.c = base.c; R.h.cn = base.cn; H.L.push(R.h); if (H.L.length > 5) H.L.shift(); if (H.L.length >= 4) this.saltos(H.L, lab, dt);
     }
@@ -285,34 +292,43 @@ export class Juntas {
       if (dp > 180) { const e = Math.min(.8 * dp, 360 - .8 * dp); if (e > lim.pele_vira) this.soma({ m: 'pele_vira_ante', s, e: e - lim.pele_vira, v: e, j: SI['lowerarm_' + s], tira: 1 }, base, dt); }
     }
   }
-  soma(c, base, dt) {
-    const m = c.m, g = base.g, M = this.M[m] ||= {}, e = M[g] ||= { t: 0, m: 0 }, grp = MED[m][0]; e.t += dt; const caso = { ...base, m, s: c.s, e: +c.e.toFixed(2), v: +c.v.toFixed(2), j: c.j, tira: c.tira || 0 }; if (c.lim !== undefined) caso.lim = +(+c.lim).toFixed(1); if (c.dois) caso.dois = 1; if (c.x) caso.x = c.x;
+  /** FP: quando vem, soma só nessa tabela (medida > estado), sem mexer nas outras */
+  soma(c, base, dt, FP) {
+    const m = c.m, g = base.g, M = (FP || this.M)[m] ||= {}, e = M[g] ||= { t: 0, m: 0, ep: 0 }, grp = MED[m][0]; e.t += dt; const caso = { ...base, m, s: c.s, e: +c.e.toFixed(2), v: +c.v.toFixed(2), j: c.j, tira: c.tira || 0 }; if (c.lim !== undefined) caso.lim = +(+c.lim).toFixed(1); if (c.dois) caso.dois = 1; if (c.x) caso.x = c.x;
     if (c.e > e.m) { e.m = c.e; e.w = caso; }
-    if (grp !== 'aviso') { const G = this.G[grp] ||= {}, q = G[g] ||= { t: 0, m: 0, n: -1 }; if (q.n !== base.n || q.i !== base.i) { q.t += dt; q.n = base.n; q.i = base.i; } if (c.e > q.m) { q.m = c.e; q.w = caso; } const K = this.Gk[grp] ||= {}, qk = K[base.k] ||= { t: 0, m: 0, n: -1 }; if (qk.n !== base.n || qk.i !== base.i) { qk.t += dt; qk.n = base.n; qk.i = base.i; } if (c.e > qk.m) { qk.m = c.e; qk.w = m; } }
+    // vezes: a mesma medida no mesmo corpo e lado, depois de "gap" quadros sem ela, conta como outra vez
+    const vez = (chave, o) => { const u = this.ult[chave], novo = !u || u.c !== base.c || base.n - u.n > this.gap; this.ult[chave] = { c: base.c, n: base.n }; if (novo) o.ep = (o.ep || 0) + 1; };
+    vez(`${FP ? 'fp' : ''}${m}|${g}|${base.i}|${c.s}`, e); if (FP) return;
+    if (grp !== 'aviso') { const G = this.G[grp] ||= {}, q = G[g] ||= { t: 0, m: 0, n: -1, ep: 0 }; if (q.n !== base.n || q.i !== base.i) { q.t += dt; q.n = base.n; q.i = base.i; } if (c.e > q.m) { q.m = c.e; q.w = caso; } vez(`G${grp}|${g}|${base.i}`, q); const K = this.Gk[grp] ||= {}, qk = K[base.k] ||= { t: 0, m: 0, n: -1, ep: 0 }; if (qk.n !== base.n || qk.i !== base.i) { qk.t += dt; qk.n = base.n; qk.i = base.i; } if (c.e > qk.m) { qk.m = c.e; qk.w = m; } vez(`K${grp}|${base.k}|${base.i}`, qk); }
     const L = this.top[m] ||= [], o = L.find(x => x.c === base.c && x.i === base.i && x.s === c.s && abs(x.n - base.n) <= this.sep); if (o) { if (c.e > o.e) Object.assign(o, caso); o.dur = (o.dur || 1) + 1; } else { caso.dur = 1; L.push(caso); } L.sort((a, b) => b.e - a.e); if (L.length > this.K) L.length = this.K;
   }
-  dados() { return { seg: +this.seg.toFixed(2), quadros: this.n, T: this.T, Tk: this.Tk, M: this.M, G: this.G, Gk: this.Gk, top: this.top, ext: this.ext }; }
+  dados() { return { seg: +this.seg.toFixed(2), quadros: this.n, T: this.T, Tk: this.Tk, M: this.M, G: this.G, Gk: this.Gk, top: this.top, ext: this.ext, FP: this.FP }; }
   /** texto curto: tabela de estado por junta e as medidas que mais pesam */
   texto() { return texto([this.dados()]); }
 }
 const pc = (a, b) => b > 0 ? (100 * a / b) : 0;
 /** junta vários resultados (sementes, pares) num só */
 export function juntar(Ds) {
-  const o = { seg: 0, T: {}, Tk: {}, M: {}, G: {}, Gk: {}, top: {}, ext: {} }; for (const d of Ds) { o.seg += d.seg; for (const k in d.T) o.T[k] = (o.T[k] || 0) + d.T[k]; for (const k in d.Tk) o.Tk[k] = (o.Tk[k] || 0) + d.Tk[k];
-    for (const [A, B] of [[d.M, o.M], [d.G, o.G], [d.Gk, o.Gk]]) for (const a in A) for (const g in A[a]) { const s = A[a][g], t = (B[a] ||= {})[g] ||= { t: 0, m: 0 }; t.t += s.t; if (s.m > t.m) { t.m = s.m; t.w = typeof s.w === 'object' ? { ...s.w, de: d.de } : s.w; } }
+  const o = { seg: 0, T: {}, Tk: {}, M: {}, G: {}, Gk: {}, top: {}, ext: {}, FP: { t: 0, M: {} } }; for (const d of Ds) { o.seg += d.seg; o.FP.t += d.FP?.t || 0; for (const k in d.T) o.T[k] = (o.T[k] || 0) + d.T[k]; for (const k in d.Tk) o.Tk[k] = (o.Tk[k] || 0) + d.Tk[k];
+    for (const [A, B] of [[d.M, o.M], [d.G, o.G], [d.Gk, o.Gk], [d.FP?.M || {}, o.FP.M]]) for (const a in A) for (const g in A[a]) { const s = A[a][g], t = (B[a] ||= {})[g] ||= { t: 0, m: 0, ep: 0 }; t.t += s.t; t.ep += s.ep || 0; if (s.m > t.m) { t.m = s.m; t.w = typeof s.w === 'object' ? { ...s.w, de: d.de } : s.w; } }
     for (const m in d.top) { const L = o.top[m] ||= []; for (const c of d.top[m]) L.push({ ...c, de: d.de }); L.sort((a, b) => b.e - a.e); if (L.length > 12) L.length = 12; }
     for (const g in d.ext) for (const a in d.ext[g]) { const e = (o.ext[g] ||= {})[a] ||= [1e9, -1e9], s = d.ext[g][a]; e[0] = Math.min(e[0], s[0]); e[1] = Math.max(e[1], s[1]); } }
   return o;
 }
 export function texto(Ds, o = {}) {
-  const d = juntar(Ds), out = [], est = Object.keys(d.T).sort((a, b) => d.T[b] - d.T[a]), col = GRUPOS, w = 15, tot = Object.values(d.T).reduce((a, b) => a + b, 0);
-  out.push(`medido: ${d.seg.toFixed(0)} s de cena, ${tot.toFixed(0)} s de lutador`); out.push('\nESTADO x JUNTA: % do tempo do estado com alguma medida fora do limite | pior caso (quanto passou do limite)');
-  out.push('estado'.padEnd(18) + 'tempo'.padStart(7) + ' ' + col.map(c => c.padStart(w)).join('')); for (const g of est) out.push(g.padEnd(18).slice(0, 18) + (d.T[g].toFixed(0) + 's').padStart(7) + ' ' + col.map(c => { const e = d.G[c]?.[g]; return (e ? `${pc(e.t, d.T[g]).toFixed(e.t / d.T[g] < .1 ? 1 : 0)}% ${e.m.toFixed(0)}${c === 'corpo' ? 'cm' : '°'}` : '.').padStart(w); }).join(''));
-  out.push('todos'.padEnd(18) + (tot.toFixed(0) + 's').padStart(7) + ' ' + col.map(c => { let t = 0, m = 0; for (const g in d.G[c] || {}) { t += d.G[c][g].t; m = Math.max(m, d.G[c][g].m); } return (t ? `${pc(t, tot).toFixed(pc(t, tot) < 10 ? 1 : 0)}% ${m.toFixed(0)}${c === 'corpo' ? 'cm' : '°'}` : '.').padStart(w); }).join(''));
-  out.push('\nMEDIDAS (da que mais passa do limite para a que menos passa). Em cada linha: estado, % do tempo do estado, pior caso');
-  const ms = Object.keys(d.M).sort((a, b) => { const f = m => (MED[m][0] === 'aviso' ? -1e6 : 0) + Math.max(...Object.values(d.M[m]).map(e => e.m)) * (/cm/.test(MED[m][2]) ? 4 : 1); return f(b) - f(a); });
-  for (const m of ms) { const E = Object.entries(d.M[m]).sort((a, b) => b[1].m - a[1].m), T = E.reduce((a, e) => a + e[1].t, 0); out.push(`\n${m} [${MED[m][0]}] ${MED[m][1]}: ${pc(T, tot).toFixed(2)}% do tempo`);
-    for (const [g, e] of E.slice(0, o.linhas || 5)) { const c = e.w || {}; out.push(`   ${g.padEnd(17).slice(0, 17)} ${pc(e.t, d.T[g]).toFixed(1).padStart(5)}% | pior +${e.m.toFixed(1)}${MED[m][2]} (valor ${c.v}${c.lim !== undefined ? ', limite ' + c.lim : ''}${c.x ? ', ' + c.x : ''}) ${c.de ? c.de + ' ' : ''}${c.cn ? '[' + c.cn + '] ' : ''}quadro ${c.n} t=${c.t} ${c.i}${c.s ? ' lado ' + c.s : ''} | ${c.k} | ${c.ctx}`); } }
+  const d = juntar(Ds), out = [], est = Object.keys(d.T).sort((a, b) => d.T[b] - d.T[a]), col = GRUPOS, w = 17, tot = Object.values(d.T).reduce((a, b) => a + b, 0), un = c => c === 'corpo' ? 'cm' : '°';
+  const cel = (t, m, ep, T, c) => `${pc(t, T).toFixed(pc(t, T) < 10 ? 1 : 0)}% ${m.toFixed(0)}${un(c)}${ep ? ' ' + ep + 'x' : ''}`.padStart(w);
+  out.push(`medido: ${d.seg.toFixed(0)} s de cena, ${tot.toFixed(0)} s de lutador`); out.push('\nESTADO x JUNTA: % do tempo do estado com alguma medida fora do limite, pior caso (quanto passou do limite) e quantas vezes aconteceu (x)');
+  out.push('estado'.padEnd(18) + 'tempo'.padStart(7) + ' ' + col.map(c => c.padStart(w)).join('')); for (const g of est) out.push(g.padEnd(18).slice(0, 18) + (d.T[g].toFixed(0) + 's').padStart(7) + ' ' + col.map(c => { const e = d.G[c]?.[g]; return e ? cel(e.t, e.m, e.ep, d.T[g], c) : '.'.padStart(w); }).join(''));
+  out.push('todos'.padEnd(18) + (tot.toFixed(0) + 's').padStart(7) + ' ' + col.map(c => { let t = 0, m = 0, ep = 0; for (const g in d.G[c] || {}) { t += d.G[c][g].t; m = Math.max(m, d.G[c][g].m); ep += d.G[c][g].ep || 0; } return t ? cel(t, m, ep, tot, c) : '.'.padStart(w); }).join(''));
+  out.push('\nMEDIDAS (da que mais passa do limite para a que menos passa). Em cada linha: estado, % do tempo do estado, quantas vezes, pior caso');
+  const ordem = M => Object.keys(M).sort((a, b) => { const f = m => (MED[m][0] === 'aviso' ? -1e6 : 0) + Math.max(...Object.values(M[m]).map(e => e.m)) * (/cm/.test(MED[m][2]) ? 4 : 1); return f(b) - f(a); });
+  const linha = (m, g, e, T) => { const c = e.w || {}; return `   ${g.padEnd(17).slice(0, 17)} ${pc(e.t, T).toFixed(1).padStart(5)}% ${String(e.ep || 0).padStart(4)}x | pior +${e.m.toFixed(1)}${MED[m][2]} (valor ${c.v}${c.lim !== undefined ? ', limite ' + c.lim : ''}${c.x ? ', ' + c.x : ''}) ${c.de ? c.de + ' ' : ''}${c.cn ? '[' + c.cn + '] ' : ''}quadro ${c.n} t=${c.t} ${c.i}${c.s ? ' lado ' + c.s : ''} | ${c.k} | ${c.ctx}`; };
+  for (const m of ordem(d.M)) { const E = Object.entries(d.M[m]).sort((a, b) => b[1].m - a[1].m), T = E.reduce((a, e) => a + e[1].t, 0), N = E.reduce((a, e) => a + (e[1].ep || 0), 0); out.push(`\n${m} [${MED[m][0]}] ${MED[m][1]}: ${pc(T, tot).toFixed(2)}% do tempo, ${N} vezes`);
+    for (const [g, e] of E.slice(0, o.linhas || 5)) out.push(linha(m, g, e, d.T[g])); }
+  // primeira pessoa: só o que está dentro da tela de quem joga (braços dele, vistos pelos olhos dele)
+  if (d.FP?.t > 0) { const F = d.FP, ms = ordem(F.M).filter(m => MED[m][0] !== 'aviso'); out.push(`\nNA TELA DE QUEM JOGA (pelos olhos do lutador, ${F.t.toFixed(0)} s): braço do próprio jogador fora do limite e dentro da tela. % do tempo em primeira pessoa`);
+    if (!ms.length) out.push('   nada'); for (const m of ms) { const E = Object.entries(F.M[m]).sort((a, b) => b[1].m - a[1].m), T = E.reduce((a, e) => a + e[1].t, 0), N = E.reduce((a, e) => a + (e[1].ep || 0), 0); out.push(`${m} [${MED[m][0]}] ${MED[m][1]}: ${pc(T, F.t).toFixed(2)}% do tempo, ${N} vezes`); for (const [g, e] of E.slice(0, 2)) out.push(linha(m, g, e, F.t)); } }
   return out.join('\n');
 }
 
@@ -325,7 +341,7 @@ function ajuda(o, W, H) {
   const perna = j => /thigh|calf|foot/.test(SEG[j]), centro = j => /pelvis|spine|neck|head/.test(SEG[j]);
   const rumos = (v, c) => { const r = v.rig, b = perna(c.j) ? 0 : SI.spine_03, q = r.W[b].clone().multiply(fixI(r)[b]), f = Z.clone().applyQuaternion(q), lat = X.clone().multiplyScalar(c.s === 'r' ? -1 : 1).applyQuaternion(q), alto = d => { if (d.y < .2) d.y = .2 + .5 * abs(d.y); return d.normalize(); }; return [alto(f.clone().multiplyScalar(.8).addScaledVector(lat, c.s ? .6 : .3)), alto(f.clone().multiplyScalar(-.3).addScaledVector(lat, .95))]; };
   const cadeia = j => { const n = SEG[j]; if (/arm|hand|clav/.test(n)) { const a = SI['upperarm_' + n.slice(-1)]; return [SI.spine_03, a, a + 1, a + 2, -(a + 2)]; } if (perna(j)) { const a = SI['thigh_' + n.slice(-1)]; return [0, a, a + 1, a + 2, -(a + 2)]; } return [0, 1, 2, 3, 4, 5, -5]; };
-  const marca = (x, X0, Y0, v, c) => { const r = v.rig, pt = i => { const p = i < 0 ? r.tip(-i, V()) : r.P[i].clone(); p.project(cam); return [X0 + (p.x * .5 + .5) * W, Y0 + (1 - (p.y * .5 + .5)) * H]; }; x.save(); x.beginPath(); x.rect(X0, Y0, W, H); x.clip(); x.strokeStyle = 'rgba(255,235,0,.6)'; x.lineWidth = 1.5; x.beginPath(); cadeia(c.j).forEach((i, k) => { const [a, b] = pt(i); k ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); const [a, b] = pt(c.j); x.strokeStyle = '#f22'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 12, 0, 7); x.stroke(); x.restore(); };
+  const marca = (x, X0, Y0, v, c, raio = 12) => { const r = v.rig, pt = i => { const p = i < 0 ? r.tip(-i, V()) : r.P[i].clone(); p.project(cam); return [X0 + (p.x * .5 + .5) * W, Y0 + (1 - (p.y * .5 + .5)) * H]; }; x.save(); x.beginPath(); x.rect(X0, Y0, W, H); x.clip(); x.strokeStyle = 'rgba(255,235,0,.6)'; x.lineWidth = 1.5; x.beginPath(); cadeia(c.j).forEach((i, k) => { const [a, b] = pt(i); k ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke(); const [a, b] = pt(c.j); x.strokeStyle = '#f22'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, raio, 0, 7); x.stroke(); x.restore(); };
   const rot = (x, X0, Y0, t) => { x.fillStyle = '#000b'; x.fillRect(X0, Y0, W, 13); x.fillStyle = '#ff0'; x.font = '10px sans-serif'; x.fillText(t, X0 + 3, Y0 + 10); };
   const fp = () => { window.draw = true; st.cam.aspect = W / H; st.cam.updateProjectionMatrix(); const v = st.views[st.o?.human ?? 0]; if (v) v.b.hideHead(st.isFp() && st.cam.position.distanceTo(v.rig.P[5]) < .42 * v.px.headR / .11); st.r.render(st.scene, st.cam); };
   const R0 = c => (/^pele_(vira_)?ombro/.test(c.m) ? .8 : perna(c.j) ? 1.5 : centro(c.j) ? 1.6 : 1.25) * (o.zoom || 1);
@@ -342,9 +358,12 @@ export async function rodar(o) {
   const arma = async c => { await window.go({ human: 0, seed: c.seed, a: c.a ?? o.a, b: c.b ?? o.b, sa: c.sa ?? o.sa, sb: c.sb ?? o.sb, arena: c.arena || o.arena || 'gym', p0: c.p0, p1: c.p1, fo: c.fo, entr: c.entr, intro: c.intro, belt: c.belt }); const F = window.F; if (c.pre) await (new Function('F', 'st', 'return (async()=>{' + c.pre + '})()'))(F, st); if (c.t0) { let g = 0; while (F.t < c.t0 && g++ < 60 * 400 && !F.res) step(); } if (c.until) { const U = new Function('F', 'st', 'return ' + c.until); let g = 0; while (!U(F, st) && g++ < 60 * 200 && !F.res) step(); } if (c.skip) for (let i = 0; i < Math.round(c.skip * 60); i++) step(); };
   const corpos = c => { const L = []; st.views.forEach((v, i) => { if (v && v.b.root.visible) L.push([v, 'L' + i]); }); (st.walk || []).forEach((v, i) => { if (v && v.b.root.visible) L.push([v, 'E' + i]); }); if (c.juiz && st.ref?.b.root.visible) L.push([st.ref, 'juiz']); return L; };
   const acha = lab => lab === 'juiz' ? st.ref : lab[0] === 'E' ? st.walk[+lab[1]] : st.views[+lab[1]];
-  const { cam, tira, olha, rumos, marca, rot, fp, R0, CAP } = ajuda(o, W, H);
-  if (fotos) { st.r.setSize(W, H, false); st.c.style.cssText = ''; for (const c of fotos) { c.qs = c.tira ? [c.n - 2, c.n - 1, c.n, c.n + 1, c.n + 2] : [c.n]; c.cv = document.createElement('canvas'); c.cv.width = W * (c.tira ? 8 : 4); c.cv.height = H; c.ct = c.cv.getContext('2d'); c.ct.fillStyle = '#333'; c.ct.fillRect(0, 0, c.cv.width, H); } }
-  const fotografa = (ci, n, F) => { for (const c of fotos) { if ((c.c || 0) !== ci) continue; const k = c.qs.indexOf(n); if (k < 0) continue; const v = acha(c.i); if (!v) continue; const x = c.ct, P = v.rig.P[c.j].clone(); if (!c.d) { c.d = rumos(v, c); c.P = P.clone(); }
+  const { cam, tira, olha, rumos, marca, rot, fp, R0, CAP } = ajuda(o, W, H), [FA, FD, FP] = o.filmeQ || [10, 8, 2]; /* filme: quadros antes, depois e passo */
+  if (fotos) { st.r.setSize(W, H, false); st.c.style.cssText = ''; for (const c of fotos) { c.qs = c.tira ? [c.n - 2, c.n - 1, c.n, c.n + 1, c.n + 2] : [c.n]; c.cv = document.createElement('canvas'); c.cv.width = W * (c.tira ? 8 : 4); c.cv.height = H; c.ct = c.cv.getContext('2d'); c.ct.fillStyle = '#333'; c.ct.fillRect(0, 0, c.cv.width, H); if (c.filme) { c.fq = []; for (let q = c.n - FA; q <= c.n + FD; q += FP) c.fq.push(q); c.fv = document.createElement('canvas'); c.fv.width = W * c.fq.length; c.fv.height = 2 * H + 28; c.fx = c.fv.getContext('2d'); c.fx.fillStyle = '#222'; c.fx.fillRect(0, 0, c.fv.width, c.fv.height); } } }
+  const filma = (c, k, v, n, F) => { const x = c.fx, luta = c.i[0] === 'L', op = luta ? st.views.find(w => w && w !== v && w.b.root.visible) : null;
+    if (!c.fc) { const a = v.rig.P[0], b = op && op.rig.P[0].distanceTo(a) < 2.4 ? op.rig.P[0] : null, t = b ? a.clone().add(b).multiplyScalar(.5) : a.clone(), d = b ? b.clone().sub(a).setY(0) : Z.clone().applyQuaternion(v.rig.W[0]).setY(0); if (d.length() < .2) d.set(0, 0, 1); d.normalize(); const ch = t.y < .6; c.fc = { t: t.setY(ch ? .38 : 1.0), s: V(d.z, 0, -d.x), R: (ch ? 2.5 : 3.0) * (o.zoom || 1), y: ch ? 1.15 : 1.35 }; }
+    [1, -1].forEach((sg, l) => { cam.position.copy(c.fc.t).addScaledVector(c.fc.s, sg * c.fc.R).setY(c.fc.y); cam.up.set(0, 1, 0); cam.lookAt(c.fc.t); cam.aspect = W / H; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); tira(cam, luta ? null : v); const X0 = k * W, Y0 = 28 + l * H; x.drawImage(st.c, X0, Y0, W, H); marca(x, X0, Y0, v, c, 7); if (!l) rot(x, X0, Y0, `${n}${n === c.n ? ' <<<' : ''} t${F.t.toFixed(2)} A ${ato(F.f[0])} B ${ato(F.f[1])}`.slice(0, Math.floor(W / 5.2))); }); c.fpronto = 1; };
+  const fotografa = (ci, n, F) => { for (const c of fotos) { if ((c.c || 0) !== ci) continue; const v = acha(c.i); if (!v) continue; if (c.filme) { const kf = c.fq.indexOf(n); if (kf >= 0) filma(c, kf, v, n, F); } const k = c.qs.indexOf(n); if (k < 0) continue; const x = c.ct, P = v.rig.P[c.j].clone(); if (!c.d) { c.d = rumos(v, c); c.P = P.clone(); }
     const um = (X0, alvo, d, R, so, t) => { olha(alvo, d, R); tira(cam, so); x.drawImage(st.c, X0, 0, W, H); marca(x, X0, 0, v, c); rot(x, X0, 0, t); };
     if (c.tira) um(k * W, c.P, c.d[0], R0(c), v, `quadro ${n}${n === c.n ? ' <<<' : ''}`);
     if (n === c.n) { const X0 = c.tira ? 5 * W : 0, me = medir(v, J.lim).L.find(q => q.m === c.m && q.s === c.s); c.agora = me ? +me.v.toFixed(2) : null; c.ctx = contexto(F, st); c.pronto = 1; const op = st.views.find(w => w && w !== v && w.b.root.visible), meio = op ? P.clone().lerp(v.rig.P[3].clone().lerp(op.rig.P[3], .5), .6) : P;
@@ -353,7 +372,7 @@ export async function rodar(o) {
   // ---- laço ----
   const paradas = [];
   for (let ci = 0; ci < cenas.length; ci++) {
-    const c = cenas[ci], fs = fotos ? fotos.filter(f => (f.c || 0) === ci) : null; if (fotos && !fs.length) continue; if (!c.pronta) await arma(c); J.H.clear(); J.cena = [ci, c.nome || '']; J.ph = undefined; J.corte = 0; const F = window.F, max = fotos ? Math.max(...fs.map(f => f.n)) + 3 : Math.round((c.juntas || 10) * 60), cada = c.cada ? new Function('F', 'st', c.cada) : null, seg0 = J.seg; let g = 0, fimT = 0, bancoT = 0, parou = '';
+    const c = cenas[ci], fs = fotos ? fotos.filter(f => (f.c || 0) === ci) : null; if (fotos && !fs.length) continue; if (!c.pronta) await arma(c); J.H.clear(); J.cena = [ci, c.nome || '']; J.ph = undefined; J.corte = 0; const F = window.F, max = fotos ? Math.max(...fs.map(f => f.n + (f.filme ? FD : 0))) + 3 : Math.round((c.juntas || 10) * 60), cada = c.cada ? new Function('F', 'st', c.cada) : null, seg0 = J.seg; let g = 0, fimT = 0, bancoT = 0, parou = '';
     while (g < max) {
       if (cada) cada(F, st); step(); g++;
       if (F.res && !c.fim) { parou = 'fim de luta'; break; } if (F.res && c.fim) { fimT += 1 / 60; if (fimT > c.fim) { parou = 'fim de luta + ' + c.fim + ' s'; break; } }
@@ -369,10 +388,11 @@ export async function rodar(o) {
   const D = J.dados(); D.de = o.de || ''; D.cenas = cenas.map(c => c.nome || ''); D.paradas = paradas; res.jj = JSON.stringify(D); res.jrep = `medido ${J.seg.toFixed(1)} s em ${((performance.now() - t0) / 1000).toFixed(0)} s de relógio | ${paradas.join(' | ')}\n` + (o.calado || fotos ? '' : J.texto());
   if (fotos) { const ok = fotos.filter(c => c.pronto), RH = H + CAP, per = o.linhas || 8, pos = [], idx = []; let px = 0, py = 0; for (const c of ok) { const w = c.tira ? 8 : 4; if (px + w > 8) { px = 0; py++; } pos.push([px, py]); px += w; if (px >= 8) { px = 0; py++; } } const rows = py + (px ? 1 : 0); res.jfotos = [];
     for (let s = 0; s * per < rows; s++) { const cv = document.createElement('canvas'), nr = Math.min(per, rows - s * per); cv.width = 8 * W; cv.height = nr * RH; const x = cv.getContext('2d'); x.fillStyle = '#222'; x.fillRect(0, 0, cv.width, cv.height);
-      ok.forEach((c, i) => { const [qx, qy] = pos[i]; if (qy < s * per || qy >= (s + 1) * per) return; const X0 = qx * W, Y0 = (qy - s * per) * RH, w = (c.tira ? 8 : 4) * W, igual = c.agora !== null && abs(c.agora - c.v) < .51; x.drawImage(c.cv, X0, Y0 + CAP); x.fillStyle = '#000'; x.fillRect(X0, Y0, w, CAP); x.fillStyle = '#fff'; x.font = '11px sans-serif';
-        const l1 = `${i + 1}. ${c.m}: ${MED[c.m]?.[1] || ''} | ${c.i}${c.s ? ' lado ' + c.s : ''} | ${c.v}${MED[c.m]?.[2] || ''}${c.lim !== undefined ? ' (limite ' + c.lim + ')' : ''}, passa ${c.e}${c.x ? ', ' + c.x : ''}${igual ? '' : ' | NA FOTO: ' + (c.agora ?? 'dentro do limite')}`, l2 = `${c.cn || ''} quadro ${c.n} | ${c.k || ''} | ${c.ctx}`; x.fillText(l1.slice(0, c.tira ? 330 : 165), X0 + 4, Y0 + 12); x.fillStyle = '#bcd'; x.fillText(l2.slice(0, c.tira ? 330 : 165), X0 + 4, Y0 + 25);
-        idx.push({ k: i + 1, m: c.m, i: c.i, s: c.s, c: c.c || 0, cn: c.cn || '', n: c.n, v: c.v, e: c.e, agora: c.agora, igual, est: c.k, ctx: c.ctx, folha: s + 1, caixa: [X0, Y0, w, RH] }); });
+      ok.forEach((c, i) => { const [qx, qy] = pos[i]; if (qy < s * per || qy >= (s + 1) * per) return; const X0 = qx * W, Y0 = (qy - s * per) * RH, w = (c.tira ? 8 : 4) * W, igual = c.v === undefined || (c.agora !== null && abs(c.agora - c.v) < .51); x.drawImage(c.cv, X0, Y0 + CAP); x.fillStyle = '#000'; x.fillRect(X0, Y0, w, CAP); x.fillStyle = '#fff'; x.font = '11px sans-serif';
+        const l1 = c.v === undefined ? `${i + 1}. ${c.m}: ${MED[c.m]?.[1] || ''} | ${c.i}${c.s ? ' lado ' + c.s : ''} | ${c.agora === null ? 'dentro do limite neste quadro' : c.agora + (MED[c.m]?.[2] || '')}` : `${i + 1}. ${c.m}: ${MED[c.m]?.[1] || ''} | ${c.i}${c.s ? ' lado ' + c.s : ''} | ${c.v}${MED[c.m]?.[2] || ''}${c.lim !== undefined ? ' (limite ' + c.lim + ')' : ''}, passa ${c.e}${c.x ? ', ' + c.x : ''}${igual ? '' : ' | NA FOTO: ' + (c.agora ?? 'dentro do limite')}`, l2 = `${c.cn || ''} quadro ${c.n} | ${c.k || ''} | ${c.ctx}`; x.fillText(l1.slice(0, c.tira ? 330 : 165), X0 + 4, Y0 + 12); x.fillStyle = '#bcd'; x.fillText(l2.slice(0, c.tira ? 330 : 165), X0 + 4, Y0 + 25);
+        idx.push({ k: i + 1, m: c.m, i: c.i, s: c.s, c: c.c || 0, cn: c.cn || '', n: c.n, v: c.v, e: c.e, agora: c.agora, igual, est: c.k, ctx: c.ctx, folha: s + 1, caixa: [X0, Y0, w, RH], filme: c.fpronto ? i + 1 : 0, l1, l2 }); });
       res.jfotos.push(cv.toDataURL('image/jpeg', .86)); }
+    res.jfilmes = []; ok.forEach((c, i) => { if (!c.fpronto) return; const x = c.fx, q = idx.find(e => e.k === i + 1) || {}; x.fillStyle = '#000'; x.fillRect(0, 0, c.fv.width, 28); x.fillStyle = '#fff'; x.font = '11px sans-serif'; x.fillText((q.l1 || '').slice(0, Math.floor(c.fv.width / 5.6)), 4, 12); x.fillStyle = '#bcd'; x.fillText(('FILME de corpo inteiro, dos dois lados | ' + (q.l2 || '')).slice(0, Math.floor(c.fv.width / 5.6)), 4, 25); res.jfilmes.push([i + 1, c.fv.toDataURL('image/jpeg', .86)]); });
     res.jidx = JSON.stringify(idx); res.jrep += '\nFOTOS (folha, caixa x y l a)\n' + idx.map(q => `${q.k}. folha ${q.folha} [${q.caixa}] ${q.m} ${q.i}${q.s ? ' ' + q.s : ''} ${q.cn} quadro ${q.n}: medido ${q.v}, na foto ${q.agora}${q.igual ? '' : '  <<< DIFERENTE'} | ${q.est} | ${q.ctx}`).join('\n'); }
   return res;
 }
