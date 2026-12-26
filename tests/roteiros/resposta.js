@@ -43,10 +43,10 @@ const roteiro = async (ft = '') => {
   const F1 = ft ? ft + '_limpo_forte' : '', F2 = ft ? ft + '_bloqueio' : '', F3 = ft ? ft + '_canela' : '', F4 = ft ? ft + '_esquiva' : '', F5 = ft ? ft + '_levo_forte' : '', F6 = ft ? ft + '_bloqueio_meu' : '';
   for (let k = 0; k < 3; k++) {
     await P([[() => { T.pe(1.2); T.bate(0, 'jab'); }, .9]]); // limpo fraco
-    await P([[k => { T.pe(1.2); app.F.ds *= 2; if (k === 2) app.F.f[1].cuts.push({ loc: 'nariz', sev: 1 }); /* na terceira vez ele já tem um corte: tem de sair sangue */ T.bate(0, 'cross'); }, .31, k ? '' : F1, k], [() => { }, .8]]); // limpo forte
+    await P([[k => { T.pe(1.2); app.F.ds *= 2; if (k === 2) app.F.f[1].cuts.push({ loc: 'nariz', sev: 1 }); /* na terceira vez ele já tem um corte: tem de sair sangue */ T.bate(0, 'cross'); }, .36, k ? '' : F1, k], [() => { }, .8]]); // limpo forte
     await P([[() => { T.pe(1.3); app.F.ds *= 1.6; T.bate(0, 'bkR'); }, 1.2]]); // no corpo
     await P([[() => { T.pe(1.3); T.bate(0, 'lkR'); }, 1.1]]); // na perna
-    await P([[() => { T.pe(1.2); app.F.f[1].wantBlock = 1; }, .2], [() => { T.bate(0, 'cross'); }, .31, k ? '' : F2], [() => { }, .6]]); // ele bloqueia no alto
+    await P([[() => { T.pe(1.2); app.F.f[1].wantBlock = 1; }, .2], [() => { T.bate(0, 'cross'); }, .36, k ? '' : F2], [() => { }, .6]]); // ele bloqueia no alto
     await P([[() => { T.pe(1.3); app.F.f[1].wantBlock = 2; }, .2], [() => { T.bate(0, 'bkR'); }, 1.1]]); // ele bloqueia no corpo
     await P([[() => { T.pe(1.3); app.F.f[1].wantBlock = 2; }, .2], [() => { T.bate(0, 'lkR'); }, .42, k ? '' : F3], [() => { }, .7]]); // ele trava
     await P([[() => { T.pe(2.6); T.bate(0, 'cross'); }, .9]]); // longe
@@ -54,10 +54,10 @@ const roteiro = async (ft = '') => {
     await P([[() => { T.pe(1.2); app.F.f[1].wl = { x: 1, y: 0, b: 0 }; }, .5], [() => { T.bate(0, 'jab'); }, .24, k ? '' : F4], [() => { }, .6]]); // ele esquiva
     await P([[() => { T.pe(1.05); T.bate(1, 'hookR'); T.bate(0, 'jab'); }, 1.2]]); // contragolpe meu
     await P([[() => { T.pe(1.2); T.bate(1, 'jab'); }, .9]]);
-    await P([[() => { T.pe(1.2); app.F.ds *= 2; T.bate(1, 'cross'); }, .31, k ? '' : F5], [() => { }, .8]]);
+    await P([[() => { T.pe(1.2); app.F.ds *= 2; T.bate(1, 'cross'); }, .36, k ? '' : F5], [() => { }, .8]]);
     await P([[() => { T.pe(1); app.F.ds *= 1.6; T.bate(1, 'bHookR'); }, 1]]);
     await P([[() => { T.pe(1.3); T.bate(1, 'lkR'); }, 1.1]]);
-    await P([[() => { T.pe(1.2); app.input.d.block = 1; }, .2], [() => { T.bate(1, 'cross'); }, .31, k ? '' : F6], [() => { }, .6]]);
+    await P([[() => { T.pe(1.2); app.input.d.block = 1; }, .2], [() => { T.bate(1, 'cross'); }, .36, k ? '' : F6], [() => { }, .6]]);
     await P([[() => { T.pe(1.3); app.input.d.block = app.input.d.body = 1; }, .2], [() => { T.bate(1, 'bkR'); }, 1.1]]);
     await P([[() => { T.pe(1.3); app.input.d.block = app.input.d.body = 1; }, .2], [() => { T.bate(1, 'lkR'); }, 1.1]]);
     await P([[() => { T.pe(1.2); app.input.d.hl = 1; }, .5], [() => { T.bate(1, 'jab'); }, .8]]);
