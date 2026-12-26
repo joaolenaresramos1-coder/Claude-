@@ -26,6 +26,10 @@ const HF = { _p: .1, crop: 1, mullet: 1, surfista: 1.5, cortina: 1.5, midfade: .
   asi: { h: { _p: .28, midfade: 2, lowfade: 2, highfade: 1, americano: 2, social: 1.5, crop: 2, cortina: 2, pompadour: 1, mullet: .5, surfista: .5 }, f: HF },
   eur: { h: { _p: .3, midfade: 2, lowfade: 2, highfade: 1.5, americano: 2.5, social: 1.5, crop: 2, cadete: 1, entradas: 1, pompadour: 1, cortina: 1, surfista: 1, mullet: 1, burst: .7, punk: .3, crista: .2 }, f: HF },
   lat: { h: { _p: .34, midfade: 3, lowfade: 2.5, highfade: 2, americano: 3, social: 1.5, crop: 1.5, pompadour: 1, cortina: .7, surfista: 1, mullet: 1, burst: 1.5, cadete: .7, entradas: .7, punk: .2 }, f: HF } }, LONGH = /rabo|coque|longo|tranca|dreads|box|nago|twists|ondulado|chanel|cacheadoG|afro|hightop/;
+// turma B: os cortes novos de crespo, trança, dread, preso e comprido entram aqui, em linhas próprias (as mulheres passam a ter uma tabela por grupo)
+const HFB = { raboAlto: 3, raboTranca: 2, maria: .8, coqueDuplo: 1, chanelFranja: 1 }, HB = { afr: { h: { _p: .42, esponja: 2.5, afroFade: 2.5, frohawk: 1.5, dreadCurto: 1.5, nagoFade: 1, cachoFade: 1.5 }, f: { _p: .45, trancasSoltas: 3, puff: 2.5, cachosSoltos: 2, nagoCoque: 2, esponja: .7, afroFade: .7, cachoFade: 1 } },
+  asi: { h: { coqueSamurai: 1 }, f: { _p: .3, chanelFranja: 2 } }, eur: { h: { coqueSamurai: .6, cachoFade: .5 }, f: { _p: .3, cachosSoltos: 1 } }, lat: { h: { coqueSamurai: .5, cachoFade: 1.2, nagoFade: .3 }, f: { _p: .32, cachosSoltos: 1.5 } } };
+for (const g in HB) { HNEW[g].h = { ...HNEW[g].h, ...HB[g].h }; HNEW[g].f = { ...HF, ...HFB, ...HB[g].f }; }
 /** escolha do cabelo novo. Usa um sorteio à parte, semeado por s.seed, para a sequência do sorteio de genLook (que decide rosto, corpo, barba, tatuagem e roupa) continuar igual: aqui só mudam hair, fade, fadeS e razor.
  *  Oito números tirados de uma vez, cada decisão com o seu: mexer numa tabela não embaralha as outras decisões */
 function hairPlus(s, grp, g) { const R = new RNGH((s.seed * 7919 + 104729) >>> 0), u = [R.f(), R.f(), R.f(), R.f(), R.f(), R.f(), R.f(), R.f()], fem = g === 'f', pool = (HNEW[grp] || {})[fem ? 'f' : 'h'];
