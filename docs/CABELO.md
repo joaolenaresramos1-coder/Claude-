@@ -55,6 +55,7 @@ node tools/sculpt/hair.mjs m $T/n1 && node tools/sculpt/hair.mjs f $T/n1 && node
 node tools/sculpt/hair.mjs m $T/n1 curto,rabo            # só alguns cortes (o arquivo da pasta passa a ter só esses)
 
 # 2. folha de fotos (3 a 12 s). Sai em SAIDA_1.jpg, SAIDA_2.jpg...
+# sem fade=, a folha usa o degradê que o corte traz (HAIRX); cor2 aceita uma cor só; vistas=@giro:altura (graus) = vista qualquer
 node tools/lab/cabelos.mjs SAIDA g=m cortes=curto,midfade fade=0 w=250 h=320 vistas=frente,quina,lado,quina2,costas,cima lado=1 por=6
 node tools/lab/cabelos.mjs SAIDA g=m cortes=curto fade=0,1,2,3 vistas=quina,costas lado=4 por=16     # os quatro degradês
 node tools/lab/cabelos.mjs SAIDA g=m cortes=curto fade=1,2,3 'extra={"fadeS":1}'                      # degradê na pele
@@ -133,6 +134,28 @@ Fileiras `v` da casca: 0 = linha do cabelo · 1, 2, 3 = linhas do degradê baixo
 | `wrap` | sobe a casca até a pele não furar (roda sozinho no fim de `cap`) | |
 
 Linhas do cabelo e do degradê: tabelas `HL` e `FD` em `js/gfx/hair.js`, uma altura por coluna de `COLS`. O escultor e o jogo leem as mesmas tabelas. **Quem mexer numa linha tem de refazer todas as peças** (`hair.mjs m` e `f`).
+
+### Mechas, tufos e famílias de degradê (etapa 2: "mais detalhes")
+
+O detalhe de um corte vem de **mechas de verdade na malha**, postas em fileiras por cima da casca, como telha: cada fileira cobre a raiz da seguinte. A casca do alto fica no tom `escuro` (aparece nos vãos), as mechas em `base`, e algumas pontas em `claro | ponta` (é o que a segunda cor pinta).
+
+| Peça | Onde | Para que serve |
+| --- | --- | --- |
+| `lock(M, K, s, d, o)` | hairkit.mjs | uma mecha: lâmina de duas águas presa na casca, ponta solta. `seg: 3` = mais comprida e curva · `free: 1` = reta no ar (franja que sai para a frente) em vez de deitada no crânio |
+| `thatch(M, C, T, rows, o)` | hair.mjs | fileiras de mechas. `rows = [[fileira v, quantas, ângulo de, até, comprimento mm, largura mm, levanta mm, giro°, quilha mm], ...]` · `flow(a, v, p)` = para onde o cabelo corre · `mess` = bagunça em graus |
+| `tufts(M, C, T, rows, o)` | hair.mjs | tufos em pé (pirâmides): espetado e high fade. `rows = [[v, quantos, de, até, comprimento mm, largura mm], ...]` |
+| `radial(crown, sweep)`, `forward(...)`, `combed(up, dn)` | hair.mjs | os três jeitos de o cabelo correr: saindo do redemoinho, para a frente, penteado para trás |
+| `TOP(len, w, lift, k)`, `SIDE(len, w)`, `BOTH(rows)` | hair.mjs | fileiras de costume: as quatro do alto, as duas das laterais (somem com o degradê), e as mesmas nos dois lados (corte assimétrico) |
+| `quiff`, `parted`, `hawk`, `box` | hair.mjs | fábricas: topete (topete, lowfade, pompadour), risca de lado (lado; o Social é o `lado` com degradê, por `HAIRX.social.p`), crista baixa de mechas cruzadas (faux, burst), tampo reto (flat, hightop) |
+| `cap(..., { mid: n })` | hairkit.mjs | fileiras a mais entre a linha do degradê alto e onde a cabeça arredonda. Obrigatório nas famílias `t` e `b` |
+
+**Famílias de degradê** (`FDS` em js/gfx/hair.js, a mesma tabela para o escultor e para o jogo): a linha do cabelo aceita `:letra`, por exemplo `ln: 'n:t'`. Sem letra = o degradê de sempre (três linhas em volta da cabeça). `t` = americano (só costeleta, volta da orelha e pé da nuca) · `m` = mid fade de barbearia (linhas mais altas, descendo atrás da orelha) · `b` = meia-lua em volta da orelha (moicano, mullet, moicano degradê).
+
+Ponto de mecha solta não guarda a pele debaixo (`.sk` e `.lv` só cobrem os primeiros pontos da peça, os presos): foi o que fez o pacote caber. Peça simétrica pode ter mecha cruzando o meio até 5 cm.
+
+O que deu errado nesta etapa (não repita): mecha da borda caindo reta para baixo (vira tigela) · três mechas soltas lado a lado na mesma altura na testa (vira aba de boné) · faixa de trás do moicano com a mesma grossura até embaixo (vira bloco) · parede da frente do topete reta para a frente (fica preta por baixo, parece viseira: suba em rampa, `D` na fileira 0) · mecha deitada como tufo em pé (some: use `tufts`) · peça assimétrica custa o dobro (americano, lado e joãozinho têm 11 KB cada; só use `both: 1` quando o corte pede).
+
+Folha da foto do dono ao lado do jogo: `python3 tools/lab/ref_lado.py FOTO.jpg JOGO.jpg[,JOGO2.jpg] SAIDA.jpg [altura] [corte_de_cima] [corte_de_baixo]`, com a vista feita por `vistas=@giro:altura` (graus) em cabelos.mjs. As fotos do dono não entram no repositório.
 
 ## O que funciona
 
