@@ -37,7 +37,8 @@ const T = {
     const anda = 'const t = F.t % 4; F.f[0].mv = { f: t < 1 ? 1 : t < 2 ? -1 : 0, s: t >= 2 && t < 3 ? 1 : t >= 3 ? -1 : 0 }; F.f[1].mv = { f: t < 2 ? -0.8 : 0.6, s: t < 1 ? 0.8 : -0.5 };';
     for (const [x, y] of [['box', 'mt'], ['kbx', 'wre'], ['bjj', 'sam'], ['ko', 'cnt']]) { L.push({ nome: `guarda parada ${x} e ${y}`, seed: sd, a: { style: x }, b: { style: y }, pre: 'F.ctl = [null, null];', juntas: 5 }); L.push({ nome: `caminhada ${x} e ${y}`, seed: sd, a: { style: x }, b: { style: y }, pre: 'F.ctl = [null, null];', cada: anda, juntas: 10 }); }
   },
-  intervalo() { L.push({ nome: 'intervalo no banco', seed: 21, t0: 0.5, until: 'F.t > 2.5 && (F.endRound(), true)', banco: 9, juntas: 11 }); L.push({ nome: 'decisão dos juízes', seed: 21, t0: 0.5, until: 'F.t > 2.5 && (F.round = F.o.rounds, F.endRound(), true)', juntas: 15, fim: 14, juiz: 1 }); },
+  intervalo() { // o fim do round e a decisão acontecem dentro do trecho medido, para o medidor ver a troca de fase (corte de cena)
+    L.push({ nome: 'intervalo no banco', seed: 21, t0: 0.5, until: 'F.t > 2.5', cada: 'if (!F.__e && F.t > 2.8) { F.__e = 1; F.endRound(); }', banco: 9, juntas: 12 }); L.push({ nome: 'decisão dos juízes', seed: 21, t0: 0.5, until: 'F.t > 2.5', cada: 'if (!F.__e && F.t > 2.8) { F.__e = 1; F.round = F.o.rounds; F.endRound(); }', juntas: 16, fim: 14, juiz: 1 }); },
 };
 for (const a of process.argv.slice(2)) { const [t, x, y] = a.split(':'); if (t === 'cenas') for (const k in T) { if (k !== 'lutas' && k !== 'calibra') T[k](); } else if (T[t]) T[t](x, y); else { console.error('tipo desconhecido: ' + t); process.exit(1); } }
 const par = JSON.parse(process.env.PAR || '{}'); for (const c of L) { if (par.a) c.a = { ...par.a, ...c.a }; if (par.b) c.b = { ...par.b, ...c.b }; }
