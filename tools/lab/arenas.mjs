@@ -13,7 +13,7 @@ for (const id of ids.split(',')) {
     V.forEach((v, i) => {
       if (v === 'fp' || v === 'tv') { st.camMode = v; st.first = true; step(20); window.draw = true; st.cam.aspect = W / H; st.cam.updateProjectionMatrix(); st.frame(1 / 60); if (v === 'tv' && O.ms !== 0) { const t0 = performance.now(); for (let k = 0; k < 12; k++) st.frame(1 / 60); st.r.getContext().finish(); ms = (performance.now() - t0) / 12; } }
       else if (v === 'alto') own(A.at(small ? -10.5 : -18, small ? 6 : 12, small ? 5.6 : 9.5), A.at(3, 0, .3), 52);
-      else if (v === 'plateia') own(A.at(1.5, small ? -10.4 : -12.8, -1.1 + (small ? 2.2 : 2.5)), new T.Vector3(0, .9, 0), 50);
+      else if (v === 'plateia') own(A.at(small ? -11.6 : -13, small ? 1 : 1.2, -1.1 + (small ? 2.3 : 3)), new T.Vector3(0, .9, 0), 50); /* do meio da plateia de trás, por cima das cabeças */
       else if (v === 'palco') own(A.at(-1.2, 0, 1.72), A.at(D.stage, 0, 2.4), 62);
       else if (v === 'fundo') own(A.at(-3, 0, 1.72), A.at(-30, 6, 7), 62); /* de costas para o palco: a arquibancada do fundo */
       else if (v === 'entrada') { const h = A.house, b = A.beamK; A.house = 0; A.beamK = 1; A.mood?.('entr'); for (let k = 0; k < 90; k++) A.update(1 / 30, st.t + k / 30, cam.position); own(A.at(small ? -10.5 : -18, small ? 6 : 12, small ? 5.6 : 9.5), A.at(3, 0, .3), 52); A.house = h; A.beamK = b; A.mood?.('luta'); for (let k = 0; k < 90; k++) A.update(1 / 30, st.t, cam.position); }

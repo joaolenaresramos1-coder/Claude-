@@ -13,9 +13,9 @@ export const ARENAS = {
 // led: saia e fios de LED (senão é lona impressa); tw: treliça apoiada em torres; fire: palco de show (parede de LED e potes de fogo); hH: luz da plateia durante a luta (a grade fica sempre clara);
 // n3: gente em 3D na qualidade alta (o resto vira busto); scr: telão do palco [largura, altura]; wing: meia largura do palco; cur: cor da cortina ao lado da porta; c0: agito de base da torcida; fl: bandeiras [quantas, cores]; fog: névoa [perto, longe]; snd: som da torcida
 const PROD = {
-  gym: { prod: 0, hH: 1, n3: 150, scr: [0, 0], wing: 2.6, c0: .1, fog: [26, 60], snd: 'galpao' },
-  hall: { prod: 1, led: 1, tw: 1, hH: .7, n3: 640, scr: [6.4, 3.6], wing: 4.6, cur: '#08080b', c0: .06, fog: [26, 85], fl: [6, ['#1c7fae', '#f2f4f6', '#f2c230']], snd: 'ginasio' },
-  praia: { prod: 1, tw: 1, hH: 1, n3: 640, scr: [6.4, 3.6], wing: 4.6, cur: '#f1eee6', c0: .08, fl: [10, ['#0e9aa0', '#ffb43a', '#f6f4ee', '#e8552f']], snd: 'praia' },
+  gym: { prod: 0, hH: 1, n3: 96, scr: [0, 0], wing: 2.6, c0: .1, fog: [26, 60], snd: 'galpao' },
+  hall: { prod: 1, led: 1, tw: 1, hH: .7, n3: 500, scr: [6.4, 3.6], wing: 4.6, cur: '#08080b', c0: .06, fog: [26, 85], fl: [6, ['#1c7fae', '#f2f4f6', '#f2c230']], snd: 'ginasio' },
+  praia: { prod: 1, tw: 1, hH: 1, n3: 590, scr: [6.4, 3.6], wing: 4.6, cur: '#f1eee6', c0: .08, fl: [10, ['#0e9aa0', '#ffb43a', '#f6f4ee', '#e8552f']], snd: 'praia' },
   rio: { prod: 2, led: 1, hH: .42, n3: 1250, scr: [8.2, 4.6], wing: 5.6, cur: '#1a2023', c0: .3, fog: [30, 115], fl: [40, ['#0c9a52', '#ffd02e', '#f4f2ea', '#1746b8', '#0c9a52', '#ffd02e']], snd: 'brasil' },
   vegas: { prod: 2, led: 1, fire: 1, hH: .36, n3: 1250, scr: [13, 6], wing: 10, c0: .05, fog: [30, 115], fl: [8, ['#c3152f', '#f3b63a', '#f2f0ea', '#1b57c4']], snd: 'eua' },
   tokyo: { prod: 2, led: 1, fire: 1, hH: .38, n3: 1300, scr: [13, 6], wing: 14, carpet: '#6e1a22', c0: 0, fog: [36, 150], fl: [4, ['#f4eeff', '#ff4a7d']], snd: 'japao' },
@@ -49,7 +49,7 @@ export class Arena {
   /** o: {lot} lotação da casa (ver lot) */
   build(id = 'vegas', title = 'NA GRADE', o = {}) {
     this.dispose(); const A = this.A = ARENAS[id] || ARENAS.vegas, g = this.g; this.id = id; this.title = title; this.s.background = new THREE.Color(A.bg); this.s.fog = A.out ? new THREE.Fog('#f0a066', 45, 150) : new THREE.Fog(A.bg, A.fog[0], A.fog[1]); const k = this.k = new Kit(11); this.R = new RNG(7); this.fence = []; this.stool = []; this.halo = this.cube = this.skyU = this.sun = this.cw = this.big = null;
-    this.canvas(A, title); this.cage(A, k); this.ledScreens(A, title); this.stage(A, k); this.rig(A, k); this.ring(A, k); const seats = (PLACES[id] || PLACES.vegas)(this, A, k); k.off(); const q = this.q, C = this.cw = buildCrowd(this, A, seats, this.staff, Math.round(A.n3 * (q > .9 ? 1 : q > .5 ? .55 : .28)), q > .9 ? 6000 : q > .5 ? 4200 : 2800, A.fl); this.people = C.people; this.busts = C.busts;
+    this.canvas(A, title); this.cage(A, k); this.ledScreens(A, title); this.stage(A, k); this.rig(A, k); this.ring(A, k); const seats = (PLACES[id] || PLACES.vegas)(this, A, k); k.off(); const q = this.q, C = this.cw = buildCrowd(this, A, seats, this.staff, Math.round(A.n3 * (q > .9 ? 1 : q > .5 ? .55 : .18)), q > .9 ? 6000 : q > .5 ? 4200 : 2800, A.fl); this.people = C.people; this.busts = C.busts;
     this.lights(A); const m = k.mesh(); g.add(m); this.stools(); this.house = this.dim = 1; this.gate = this.gk = 0; this.mood('luta'); this.lot(o.lot ?? 1); crowdPlace(A.snd); this.show();
   }
   // ---------- lona ----------
