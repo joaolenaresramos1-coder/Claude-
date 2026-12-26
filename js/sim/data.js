@@ -64,3 +64,31 @@ export const ORDERS = {
   gnp: { n: 'Bater no chão', d: 'Por cima, prioriza socos e cotoveladas.', m: { gnp: .95, sub: .08 } },
   subs: { n: 'Caçar finalização', d: 'Avança de posição e tenta pegar.', m: { sub: .95, gnp: .3 } },
 };
+// ---------- golpes que se aprendem (carreira) ----------
+// Cada técnica tem um domínio de 0 a 100 na ficha (def.dom). Abaixo de 40 não sai; de 40 a 69 sai crua; 70 ou mais, afiada.
+// Ficha sem dom (elenco, lutar agora, academia, treino dos botões, carreira antiga) sabe tudo afiado.
+const t = (n, m, t, req, s = [], d = '') => ({ n, m, t, req, s, d });
+export const MODS = { box: 'Boxe', mt: 'Chutes e clinch', wre: 'Quedas', bjj: 'Jiu-jitsu' }, TIERS = ['Fundamento', 'Intermediário', 'Avançado'];
+/** técnica: n nome, m modalidade, t degrau (0 fundamento, 1 intermediário, 2 avançado), req o que precisa estar afiado antes, s golpes do motor (STR), d onde se usa */
+export const TEC = {
+  jab: t('Jab', 'box', 0, null, ['jab']), cross: t('Direto', 'box', 0, null, ['cross']), guard: t('Bloquear', 'box', 0, null, [], 'cru, o golpe passa mais pela guarda'), onetwo: t('Um-dois', 'box', 0, null, [], 'o segundo golpe emendado'), bJab: t('Jab no corpo', 'box', 0, null, ['bJab']),
+  hookL: t('Gancho da frente', 'box', 1, 'jab', ['hookL']), upper: t('Uppercuts', 'box', 1, 'cross', ['upL', 'upR']), bodyp: t('Direto e ganchos no corpo', 'box', 1, 'bJab', ['bCross', 'bHookL', 'bHookR']), slip: t('Esquivas', 'box', 1, 'guard', [], 'tirar a cabeça do golpe'),
+  hookR: t('Overhand', 'box', 2, 'hookL', ['hookR']), counter: t('Contragolpe', 'box', 2, 'slip', [], 'bate mais forte em quem está batendo'), combo: t('Sequência de 3 ou 4', 'box', 2, 'onetwo', [], 'do terceiro golpe emendado em diante'),
+  lk: t('Chute baixo', 'mt', 0, null, ['lkL', 'lkR']), teep: t('Chute frontal', 'mt', 0, null, ['teep', 'teepL']), check: t('Bloquear chute', 'mt', 0, null, [], 'a canela para o chute baixo'),
+  bk: t('Chute no corpo', 'mt', 1, 'lk', ['bkL', 'bkR']), clinch: t('Agarrar (clinch)', 'mt', 1, 'check', [], 'entrar no clinch e não deixar o rival mandar'), cKnee: t('Joelhada no corpo', 'mt', 1, 'teep', ['cKnee'], 'no clinch'), cPunch: t('Soco curto', 'mt', 1, 'check', ['cPunch'], 'no clinch'),
+  hk: t('Chute alto', 'mt', 2, 'bk', ['hkL', 'hkR']), side: t('Chute lateral', 'mt', 2, 'bk', ['side']), thai: t('Clinch de muay thai', 'mt', 2, 'clinch', [], 'puxar a nuca do rival'), cKneeH: t('Joelhada na cabeça', 'mt', 2, 'cKnee', ['cKneeH'], 'com a nuca puxada'), elbows: t('Cotoveladas', 'mt', 2, 'cPunch', ['elbow', 'cElbow', 'gElbow'], 'em pé, no clinch e no chão'),
+  sprawl: t('Defender queda', 'wre', 0), getup: t('Levantar do chão', 'wre', 0, null, [], 'fugir de quadril e ficar em pé'), double: t('Queda', 'wre', 0, null, [], 'entrar nas duas pernas'),
+  trip: t('Queda com rasteira', 'wre', 1, 'double', [], 'no clinch'), cback: t('Pegar as costas em pé', 'wre', 1, 'sprawl', [], 'no clinch'), pass: t('Passar a guarda', 'wre', 1, 'double', [], 'por cima no chão'), gnp: t('Bater por cima', 'wre', 1, 'getup', ['gPunch', 'gHook', 'gBody'], 'socos no chão'),
+  throw: t('Arremesso', 'wre', 2, 'trip', [], 'do clinch de muay thai'), suplex: t('Queda pelas costas', 'wre', 2, 'cback', [], 'com as costas dele em pé'), single: t('Queda em uma perna', 'wre', 2, 'trip', [], 'mais rápida'), passd: t('Passe direto', 'wre', 2, 'pass', [], 'pula uma posição'),
+  regd: t('Repor a guarda', 'bjj', 0, null, [], 'por baixo no chão'), deny: t('Travar a passagem', 'bjj', 0, null, [], 'não deixar o rival trocar de posição'), subEsc: t('Escapar de finalização', 'bjj', 0), rnc: t('Mata-leão', 'bjj', 0, null, [], 'pelas costas'),
+  guil: t('Guilhotina', 'bjj', 1, 'subEsc', [], 'no clinch'), arm: t('Chave de braço', 'bjj', 1, 'regd', [], 'da guarda e da montada'), kim: t('Kimura', 'bjj', 1, 'deny', [], 'da meia-guarda e da lateral'), mount: t('Montar', 'bjj', 1, 'deny'), back: t('Pegar as costas', 'bjj', 1, 'rnc', [], 'no chão'), upa: t('Upa', 'bjj', 1, 'regd', [], 'sair de baixo da montada'),
+  tri: t('Triângulo', 'bjj', 2, 'arm', [], 'da guarda'), hand: t('Katagatame', 'bjj', 2, 'kim', [], 'da lateral e da montada'), sweep: t('Raspagens', 'bjj', 2, 'upa', [], 'virar o jogo por baixo'),
+};
+for (const k in TEC) TEC[k].id = k;
+/** golpe do motor -> técnica. O que não está aqui (soco de baixo) todo mundo sabe */
+export const TOF = {}; for (const k in TEC) for (const s of TEC[k].s) TOF[s] = k;
+/** troca de posição -> técnica: OPTT[posição][0 = quem manda, 1 = o outro][direção]. O que não está aqui (soltar, escapar, levantar por cima) todo mundo sabe */
+export const OPTT = {
+  clinch: [{ W: 'thai', A: 'cback', D: 'trip' }], thai: [{ A: 'cback', D: 'throw' }, {}], cback: [{ D: 'suplex' }, {}],
+  guard: [{ W: 'pass', A: 'passd' }, { W: 'sweep', A: 'getup', S: 'getup' }], half: [{ W: 'pass', A: 'passd' }, { W: 'sweep', A: 'regd', S: 'getup' }], side: [{ W: 'mount', A: 'back' }, { W: 'regd', A: 'getup', S: 'getup' }], mount: [{ W: 'back' }, { W: 'upa', A: 'getup' }], back: [{ A: 'mount' }, { A: 'regd', S: 'getup' }],
+};

@@ -15,7 +15,7 @@ export function blank(R, g = 'm', div) { div ||= g === 'm' ? 'mWel' : 'fFly'; co
 /** atributos a partir do estilo e do nível */
 export function base(f, lv) { for (const k of KEYS) f.attr[k] = Math.round(clamp(lv + (STYLES[f.style].a[k] || 0) * .8, 20, 97)); f.lv = lv; }
 /** ficha do estreante: nível baixo, estilo da origem e 3 de atributo para cada ponto usado */
-export function rookie(f) { const o = ORIG[f.org] || ORIG.box; f.style = o.s; f.pt ||= {}; for (const k of KEYS) f.attr[k] = Math.round(clamp(51 + (STYLES[o.s].a[k] || 0) * .8 + (o.a?.[k] || 0), 24, 70)) + 3 * (f.pt[k] || 0); f.plan = { ...PLAN0, ...STYLES[o.s].p }; delete f.lv; delete f.spot; Object.assign(f, { w: 0, l: 0, d: 0, fin: { ko: 0, sub: 0 }, hist: [] }); return f; }
+export function rookie(f) { const o = ORIG[f.org] || ORIG.box; f.style = o.s; f.pt ||= {}; for (const k of KEYS) f.attr[k] = Math.round(clamp(42 + (STYLES[o.s].a[k] || 0) * .8 + (o.a?.[k] || 0), 24, 70)) + 3 * (f.pt[k] || 0); f.plan = { ...PLAN0, ...STYLES[o.s].p }; delete f.lv; delete f.spot; Object.assign(f, { w: 0, l: 0, d: 0, fin: { ko: 0, sub: 0 }, hist: [] }); return f; }
 /** pontos altos e baixos de uma origem, para o cartão de escolha */
 const alt = k => { const o = ORIG[k], v = KEYS.map(q => [q, (STYLES[o.s].a[q] || 0) * .8 + (o.a?.[q] || 0)]).sort((a, b) => b[1] - a[1]), t = L => L.map(q => lc(ATTR[q[0]])).join(', '); return `<small>Forte: ${t(v.slice(0, 3))}. ${v.at(-1)[1] < -3 ? `Fraco: ${t(v.slice(-2).reverse())}.` : ''}</small>`; };
 export function maker(app) {
