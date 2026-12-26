@@ -128,3 +128,41 @@ export const WIN = {
     if (!st.s) { st.s = 1; s.x = bx; s.z = bz; const Q = yawQ(out), Of = V(s.x, 0, s.z); v.S = v.grab(Q, Of); v.Vv = null; } const b = Math.sin(t * 6); s.flip = 1; s.free({ hip: [0, H + .10, .0], pel: [0, 180, 0], sp: [4, 0, 0], nk: [-10, 0, 0], hl: [-.42 - .05 * b, H + 1.05 + .05 * b, -.02], hr: [.42 + .05 * b, H + 1.05 - .05 * b, -.02], el: [-.55, H + .75, 0], er: [.55, H + .75, 0], fl: [-.14, H - .62, -.24], fr: [.14, H - .62, -.24], kl: [-.18, H - .05, -.55], kr: [.18, H - .05, -.55] }, 8); v.rig.curl.l = v.rig.curl.r = 1; v.mood = { smile: .9, jaw: .55, brow: 0 };
   },
 };
+// ---------- cerimônia: parada antes do portão, apresentação, toque de luvas e recuo ----------
+// Poses novas usam s.limb (cotovelo dobra no eixo certo). Quem depende de outro corpo recebe em s.tgt.
+/** ponto no rosto de outro corpo (medidas de uma cabeça de raio 11 cm) e ponto em volta do peito dele */
+const faceP = (o, x, y, z) => V(x, y, z).multiplyScalar(o.px.headR / .11).applyQuaternion(o.rig.W[SI.head]).add(o.rig.P[SI.head]), bodyP = (o, x, y, z, seg = 'spine_03') => V(x, y, z).multiplyScalar(o.k).applyQuaternion(yawQ(o.show.yaw)).add(o.rig.P[SI[seg]]);
+/** árbitro solta a luta: braço estendido entre os dois e depois para baixo */
+const solta = (s, t) => { const a = sm(.45, .85, t), d = sm(1.5, 1.75, t); s.limb('r', s.at(-.10, lerp(.08, -.40, d), lerp(.54, .28, d)), a, s.at(-.5, -.32, .08)); s.v.rig.curl.r = .1; s.v.mood = { brow: .7, jaw: d > .1 && d < 1 ? .5 : .1 }; };
+Object.assign(POSE, {
+  /** abraço na equipe antes de subir: de frente, cada um um pouco para a sua direita. Braço direito por cima do ombro do outro e esquerdo por baixo; quem é bem mais alto vai com os dois por cima e o mais baixo com os dois por baixo */
+  abraco(s, t) {
+    s.clip('em_pe', t, { still: 1 }); s.put(); const o = s.tgt?.v, r = s.v.rig; if (!o) return; const k = sm(0, .45, t), my = (r.P[SI.upperarm_l].y + r.P[SI.upperarm_r].y) / 2, his = (o.rig.P[SI.upperarm_l].y + o.rig.P[SI.upperarm_r].y) / 2, h = my - his, pat = t > .65 && t < 1.25 ? Math.max(0, Math.sin((t - .65) * 15.7)) : 0; s.bend(.05 * k); s.gaze(.06, .22 * k, 0, 1);
+    for (const q of 'lr') { const g = q === 'l' ? 1 : -1, over = h > .10 || (h > -.10 && q === 'r'), p = over ? bodyP(o, -g * .11, .07, -.135 - pat * .035) : bodyP(o, -g * .10, -.17, -.135); s.limb(q, p, k, over ? s.at(g * .40, .22, .26) : s.at(g * .48, -.34, .10)); } r.curl.l = r.curl.r = .15; s.v.mood = { brow: .2, blink: .5 };
+  },
+  /** olhos fechados e queixo um pouco para cima, esperando a vaselina no rosto */
+  olhos(s, t) { s.clip('em_pe', t, { still: 1 }); s.put(); s.gaze(-.10, 0, 0, 1); s.v.rig.curl.l = s.v.rig.curl.r = .8; s.v.mood = { blink: 1, brow: 0 }; },
+  /** homem dos cortes: a ponta dos dedos passa na sobrancelha, na maçã e no nariz de s.tgt.v. Só o braço mexe */
+  passa(s, t) {
+    s.clip('em_pe', t, { still: 1 }); s.put(); const o = s.tgt?.v, r = s.v.rig; if (!o) return; const F = [[.045, .052, .124], [-.045, .052, .124], [-.068, -.008, .112], [0, -.004, .150]], u = clamp((t - .3) / .34, 0, 2.999), i = Math.floor(u), f = sm(.15, .85, u - i), a = faceP(o, ...F[i]).lerp(faceP(o, ...F[i + 1]), f), w = sm(0, .32, t) * (1 - sm(1.42, 1.7, t)), E = SI.lowerarm_r, K = s.v.k;
+    s.gaze(.04, 0, 0, 1); const U = SI.upperarm_r, pole = s.at(-.42, -.36, .22), keep = [0, 1, 2].map(j => r.W[U + j].clone()), wr = a.clone().addScaledVector(a.clone().sub(r.P[E]).normalize(), -.172 * K), tip = V(); for (let n = 0; n < 3; n++) { r.limb(U, wr, pole, 1); wr.add(a).sub(r.tip(SI.hand_r, tip)); } /* acha onde o pulso tem de ficar para a ponta da mão encostar no ponto do rosto; depois volta o braço e mistura */ keep.forEach((q, j) => r.W[U + j].copy(q)); r.fk(); s.limb('r', wr, w, pole); s.limb('l', s.at(.13, -.24, .25), 1, s.at(.46, -.42, 0)); r.curl.r = .08; r.curl.l = .7; s.v.mood = { brow: .5 };
+  },
+  /** mostra os dentes e vira as luvas para o fiscal: palmas para baixo, depois para cima */
+  dentes(s, t) {
+    s.clip('em_pe', t, { still: 1 }); s.put(); s.gaze(.03, 0, 0, 1); const r = s.v.rig, k = sm(.05, .45, t), a = lerp(-1, 1, sm(.75, 1.05, t)) * 1.2 * k; for (const q of 'lr') { const g = q === 'l' ? 1 : -1, i = SI['lowerarm_' + q]; s.limb(q, s.at(g * .15, -.17, .36), k, s.at(g * .44, -.5, .04)); const ax = r.P[i + 1].clone().sub(r.P[i]).normalize(); r.spin(i, new THREE.Quaternion().setFromAxisAngle(ax, -g * a)); }
+    r.curl.l = r.curl.r = .35; s.v.mood = { smile: .9 * sm(0, .3, t) * (1 - sm(.7, 1.0, t)), jaw: .16 * (1 - sm(.7, 1.0, t)), brow: .4 };
+  },
+  /** fiscal: olha as luvas e a boca, aprova com a cabeça */
+  confere(s, t) { s.clip('em_pe', t, { still: 1 }); s.put(); const n = sm(1.0, 1.15, t) * (1 - sm(1.2, 1.4, t)); s.bend(.05); s.gaze(lerp(.02, .26, sm(.3, .7, t)) + n * .12, 0, 0, 1); s.limb('r', s.at(-.12, -.20, .32), sm(.2, .6, t), s.at(-.46, -.42, .04)); s.v.rig.curl.r = .2; s.v.mood = { brow: .5 }; },
+  /** apresentação do humilde: mão no peito e um aceno de cabeça */
+  peito(s, t) { s.clip('em_pe', t); s.put(); const k = sm(0, .4, t) * (1 - sm(1.8, 2.3, t)); s.bend(.14 * k); s.gaze(.10 * k, 0); s.limb('r', s.at(.0, -.03, .17), k, s.at(-.5, -.3, .14)); s.v.rig.curl.r = .1; s.v.mood = { brow: 0, blink: .4 * k }; },
+  /** apresentação do frio: levanta a mão uma vez, sem sorrir */
+  aceno(s, t) { s.clip('em_pe', t); s.put(); const k = sm(0, .35, t) * (1 - sm(1.2, 1.7, t)); s.gaze(-.03, 0); s.limb('r', s.at(-.30, .30, .16), k, s.at(-.62, -.05, .02)); s.v.rig.curl.r = .9; s.v.mood = { brow: .7 }; },
+  /** toque de luvas: o punho direito vai até o meio (s.tgt.p é onde o pulso tem de chegar), encosta e volta. O cotovelo nunca estica de todo */
+  toque(s, t) { s.clip('em_pe', t, { still: 1 }); s.put(); const g = s.tgt || {}, u = t * (g.sp || 1), k = sm(.05, .5, u) * (1 - sm(.85, 1.3, u)), r = s.v.rig; s.bend(.03 + .05 * k); s.gaze(.05 + (s.tall || 0), g.look || 0, 0); if (g.p && k > 0) s.limb('r', g.p, k, s.at(-.38, -.52, .14)); r.curl.r = 1; r.curl.l = .9; s.v.mood = { brow: g.brow ?? .8 }; if (k > .96 && !s.st.hit) { s.st.hit = 1; g.hit?.(); } },
+  /** recuo de costas até (s.tgt.x, s.tgt.z): a caminhada calma tocada ao contrário, olhando para a frente, com a guarda subindo. s.tgt.ref: é o árbitro, que estende o braço e solta a luta */
+  recua(s, t) {
+    const v = s.v, r = v.rig, g = s.tgt || {}, c = clipOf('w_calmo'), T = (c.n - 1) / c.fps, nat = c.v * r.leg, dx = (g.x ?? s.x) - s.x, dz = (g.z ?? s.z) - s.z, d = Math.hypot(dx, dz), m = Math.min(d, nat * (g.sp || .62) * s.dt * sm(0, .3, t) * lerp(.4, 1, clamp(d / .3))); if (d > .005) { s.x += dx / d * m; s.z += dz / d * m; s.st.ph = (s.st.ph ?? T * .5) - m / nat; }
+    sample('w_calmo', (((s.st.ph ?? T * .5) % T + T) % T) * c.fps, v.p); r.set(v.p); r.xform(yawQ(s.yaw), V(s.x, s.y, s.z)); s.gaze(.05 + (s.tall || 0), 0, 0, .9); if (g.ref) return solta(s, t); const k = sm(.25, 1.2, t); for (const q of 'lr') s.limb(q, s.at(q === 'l' ? .15 : -.13, .10, .24), k, s.at(q === 'l' ? .40 : -.40, -.42, .10)); r.curl.l = r.curl.r = 1; v.mood = { brow: .9 };
+  },
+});

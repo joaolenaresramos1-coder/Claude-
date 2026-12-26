@@ -1,38 +1,131 @@
-// Entrada de um lutador: apaga a luz, toca a música, sai do túnel, faz a pose, desce a rampa e entra na grade.
-import * as THREE from 'three'; import { AP, LOW } from './arena.js'; import { SI } from './pose.js'; import { Music } from '../core/music.js'; import { SFX, crowdLevel } from '../core/audio.js';
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+// Cerimônia antes da luta. Entrance: a entrada de um lutador em batidas curtas (apagão, aparição, caminhada, parada de preparação, portão, ritual, córner), cada batida com tempo fixo e corte de câmera. Center: apresentação dos dois, fala do árbitro, toque de luvas e recuo.
+// Pular a qualquer momento cai num estado certo porque quem arruma o palco é sempre a etapa seguinte (o construtor da outra entrada, o Center ou o begin() do palco), nunca a batida que foi interrompida.
+import * as THREE from 'three'; import { AP, LOW, GATE } from './arena.js'; import { SI } from './pose.js'; import { Music } from '../core/music.js'; import { SFX, crowdLevel, crowdMuffle } from '../core/audio.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), PI = Math.PI, L0 = LOW + .03, left = y => V(Math.cos(y), 0, -Math.sin(y)) /* lado esquerdo de quem olha no rumo y */, WARM = '#fff1dc', EXPO = 1.05;
 const POSEB = { calmo: 'acena', marcha: 'grita', ginga: 'musculo', corrida: 'grita', danca: 'acena', sombra: 'musculo', oracao: 'acena', bracos: 'musculo', encarada: 'aponta', capuz: 'marra' }, INCAGE = { calmo: 'acena', marcha: 'bracos', ginga: 'acena', corrida: 'bracos', danca: 'danca', sombra: 'sombra', oracao: 'oracao', bracos: 'bracos', encarada: 'encarada', capuz: 'cabeca' };
+/** ritual dentro da grade e jeito de esperar o rival: saem do temperamento; sem ele, do jeito de andar */
+const RIT = { cool: 'volta', hum: 'reverencia', loud: 'bracos', wild: 'fera' }, RITG = { calmo: 'volta', marcha: 'volta', ginga: 'bracos', corrida: 'corre', danca: 'bracos', sombra: 'volta', oracao: 'reverencia', bracos: 'bracos', encarada: 'fera', capuz: 'volta' }, WAIT = { cool: 'parado', hum: 'aquece', loud: 'sombra', wild: 'fera' }, WAITG = { encarada: 'fera', corrida: 'fera', sombra: 'sombra', capuz: 'parado', calmo: 'parado' };
+/** gesto na apresentação, por temperamento ou pelo jeito de andar */
+const GEST = { cool: 'aceno', hum: 'peito', loud: 'musculo', wild: 'grita' }, GESTG = { danca: 'acena', bracos: 'acena', encarada: 'aponta', marcha: 'grita', sombra: 'luta', oracao: 'peito', capuz: 'marra', calmo: 'aceno', corrida: 'grita', ginga: 'musculo' };
+/** segundos de cada batida: 0 apagão e nome, 1 aparição, 2 caminhada de frente, 3 corte (rosto, ou o ombro de quem espera), 4 fim do corredor, 5 abraço, 6 vaselina, 7 dentes e luvas, 8 escada e portão, 9 ritual, 10 córner. big 25 s, mid 20 s, small 15 s, res (resumo do rival em luta comum) 10 s */
+const DUR = { big: [2, 3, 2.6, 1.3, 2.1, 1.4, 1.7, 1.4, 3, 4, 2.5], mid: [1.8, 2.6, 2.4, 0, 1.8, 1.3, 1.6, 1.3, 2.8, 2.6, 1.8], small: [1.4, 2, 2.2, 0, 0, 1.2, 1.5, 1.2, 2.4, 2.2, 1.6], res: [1.2, 2.3, 2.5, 0, 0, 0, 0, 0, 2.6, 0, 1.4] };
 export class Entrance {
-  constructor(st, i, sh) {
-    this.s = st; this.i = i; this.sh = sh; this.t = 0; this.v = st.walk[i]; this.ph = 0; this.pt = 0; this.shot = { p: V(0, 3, 0), t: V(), fov: 45, cut: 1 }; const A = this.A = st.arena, D = A.A, small = D.small; this.y0 = small ? LOW + .03 : A.sy; this.inside = false; this.fp = st.o.human === i; this.gait = sh.gait || 'calmo'; this.c1 = sh.light || D.c1; const d = st.F.f[i].def, s = d.look.wear?.shorts || {}; this.c2 = s.c1 && s.c1 !== '#17181b' ? s.c1 : D.c2; this.d = d; for (const v of st.views) v.b.root.visible = false; for (const v of st.walk) if (v) v.b.root.visible = false; if (i === 1) { const o = st.views[0], c = st.corner(0); o.show.start('pose', 'aquece', { x: c.x, z: c.z, y: 0, yaw: Math.PI, cut: 1 }); }
-    A.house = 0; A.beamK = 1; A.cheer = .5; A.gate = 1; A.mood(i ? 'b' : 'r'); A.show({ st: 0, l: ['NA GRADE', A.title], c1: '#22242c', c2: '#6b7280' }); A.spot(A.at(D.stage + 2, 0, this.y0), { f: 0, i: 0 }); crowdLevel(.55); Music.play(sh.song || { st: 'rap', seed: 3 }, { from: 'intro' }); this.r1 = D.stage + (small ? -.6 : .8); this.stops = small ? 0 : 1; this.foot = null; this.cuts = 2; this.scene(0, 0);
+  /** o: {full: entrada inteira (senão resumo), second: é a segunda da noite, o rival já espera lá dentro} */
+  constructor(st, i, sh, o = {}) {
+    this.s = st; this.i = i; this.sh = sh; this.full = o.full !== false; this.second = !!o.second; this.t = 0; this.ph = 0; this.pt = 0; this.shot = { p: V(0, 3, 0), t: V(), fov: 45, cut: 1 }; const A = this.A = st.arena, D = A.A, small = D.small; this.v = st.walk[i]; this.f = st.views[i]; this.w = st.views[1 - i]; this.y0 = small ? L0 : A.sy; this.inside = false; this.gait = sh.gait || 'calmo'; this.c1 = sh.light || D.c1; const d = this.d = st.F.f[i].def, sc = d.look.wear?.shorts || {}; this.c2 = sc.c1 && sc.c1 !== '#17181b' ? sc.c1 : D.c2;
+    this.face = Math.atan2(-A.D.x, -A.D.z); this.T = (this.full ? small ? DUR.small : D.stage < 22 ? DUR.mid : DUR.big : DUR.res).slice(); this.r1 = D.stage + (small ? -.6 : .8); this.stops = small ? 0 : 1; this.rit = RIT[d.temper] || RITG[this.gait] || 'volta'; if (this.gait === 'corrida' && this.rit === 'fera') this.rit = 'corre'; this.foot = null; this.cuts = 2; this.rs = this.rq = null; this.tk = 0; this.bt = 0;
+    for (const v of st.views) { v.b.root.visible = false; v.b.hideHead(false); } for (const v of st.walk) if (v) v.b.root.visible = false; st.coach.b.root.visible = false; if (this.second) this.wait();
+    A.house = 0; A.beamK = 0; A.cheer = .3; A.gate = 0; A.mood('off'); A.show({ st: 0, l: [], c1: '#000000', c2: '#000000' }); A.spot(null); st.fx.stop(); crowdLevel(.4); Music.stop(.5); this.ex = this.full ? .02 : EXPO; /* apagão de verdade: só os celulares da torcida ficam acesos */ this.tn = this.full ? (small ? .8 : 1) : .25;
   }
-  end() { const A = this.A; A.gate = 0; A.beamK = .5; A.spot(null); this.s.fx.stop(); this.s.fx.smoke.clear(); this.foot = null; }
-  /** troca de cena: corta a câmera neste quadro e no seguinte, quando o corpo já está na pose nova */
-  go(n) { this.ph = n; this.pt = 0; this.cuts = 2; }
-  walkTo(v, path, o = {}) { v.show.go(path.map(p => [p.x, p.y, p.z]), this.gait, o); }
-  step(dt) { this.t += dt; this.pt += dt; let n, d = dt; do { n = this.ph; this.scene(n, d); d = 0; if (this.over) return; } while (this.ph !== n); /* mudou de cena: já mostra a nova */ if (this.cuts > 0) { this.cuts--; this.shot.cut = 1; } this.lights(dt); }
-  scene(ph, dt) {
-    const { A, s, sh, i } = this, D = A.A, small = D.small, S = this.shot, v = ph < 5 ? this.v : s.views[i], w = v.show, t = this.pt, fx = s.fx; const pos = V(w.x, w.y, w.z), chest = () => t > 0 ? v.rig.P[SI.spine_03] : pos.clone().setY(pos.y + 1.22 * v.k), head = () => t > 0 ? v.rig.P[SI.head] : pos.clone().setY(pos.y + 1.62 * v.k);
-    if (this.ph === 0) { // escuro e telão
-      S.p.copy(A.at(D.stage - (small ? 5.4 : 8.6) + t * .5, small ? 1.0 : 1.7, LOW + 1.75)); S.t.copy(A.at(D.stage + 3, 0, LOW + (small ? 2.0 : 3.1))); S.fov = small ? 54 : 50; if (t > .7 && !this.a) { this.a = 1; const f = this.d, big = (f.nick || f.name).toUpperCase(); A.show({ st: { fogo: 3, fumaca: 6, faisca: 2, confete: 4, raio: 1, laser: 0, nada: 2 }[sh.fx] ?? 6, c1: this.c1, c2: this.c2, l: [big, f.nick ? f.name.toUpperCase() : (f.rec || ''), f.nick ? f.rec || '' : ''].filter(Boolean) }); fx.start(sh.fx || 'fumaca', this.c1, this.c2); SFX.roar(1); s.emit({ type: 'entr', i, k: 'name' }); } if (t > 2.1) { v.b.root.visible = true; const a = A.at(A.zz + .7, 0, this.y0); this.walkTo(v, [A.at(this.r1, 0, this.y0)], { x: a.x, y: a.y, z: a.z, yaw: Math.atan2(-A.D.x, -A.D.z), cut: 1, done: () => { this.ar = 1; } }); this.go(1); }
-    } else if (this.ph === 1) { // sai do túnel
-      S.p.copy(A.at(this.r1 - 2.5, small ? -.4 : -.95, this.y0 + .85)); S.t.copy(head()).add(V(0, -.05, 0)); S.fov = 40; if (this.ar && this.stops) { v.show.start('pose', POSEB[this.gait] || 'acena', { blend: .35 }); fx.burst(); fx.burst(); SFX.roar(1.4); A.cheer = 1; this.go(2); } else if (this.ar) this.down(v);
-    } else if (this.ph === 2) { // pose no palco
-      const a = .5 - t * .16; S.p.copy(pos).addScaledVector(A.D, -3.3 * Math.cos(a)).addScaledVector(A.S, 3.3 * Math.sin(a)); S.p.y = this.y0 + .55; S.t.copy(pos).setY(this.y0 + 1.22); S.fov = 44; if (t > .8 && !this.b2) { this.b2 = 1; fx.burst(); } if (t > 2.1) this.down(v);
-    } else if (this.ph === 3) { // corredor de frente
-      const lead = small ? 2.4 : 2.9; S.p.copy(pos).addScaledVector(A.D, -lead).addScaledVector(A.S, .75); S.p.y = pos.y + 1.12; S.t.copy(chest()); S.fov = 46; const r = pos.x * A.D.x + pos.z * A.D.z; if (r < (small ? 9.2 : D.stage - 5.2)) { if (!small) { const p = A.at(12.0, 0, LOW + .03); w.x = p.x; w.y = p.y; w.z = p.z; } this.go(4); }
-    } else if (this.ph === 4) { // última parte: visão do lutador ou de lado, na altura da torcida
-      const r = pos.x * A.D.x + pos.z * A.D.z; if (this.fp && s.camMode === 'fp') { const h = head(), k = v.px.headR / .11; S.p.copy(h).add(V(-A.D.x * .10 * k, .10 * k, -A.D.z * .10 * k)); S.t.copy(A.at(0, 0, .75)); S.fov = 74; S.k = 22; v.b.hideHead(true); } else { S.p.copy(A.at(r - 1.6, 2.15, LOW + 1.7)); S.t.copy(chest()); S.fov = 48; } if (r < AP + 3.35) { v.b.hideHead(false); S.k = 7; this.enter(); }
-    } else if (this.ph === 5) { // passa pela porta
-      const p = A.at(-2.7, 1.5, 1.15); S.p.copy(p); S.t.copy(chest()); S.fov = 40; if (this.in1) { this.in1 = 0; this.go(6); v.show.start('pose', POSEB[this.gait] || 'acena', { blend: .35 }); SFX.roar(1); A.cheer = 1; fx.confetti(V(0, 2.4, 0), sh.fx === 'confete' ? 120 : 0, [this.c1, this.c2, '#ffffff']); A.gate = 0; }
-    } else if (this.ph === 6) { const a = .7 + t * .22, y = v.show.yaw; S.p.set(pos.x + Math.sin(y + a) * 3.2, 1.0, pos.z + Math.cos(y + a) * 3.2); S.t.set(pos.x, 1.22, pos.z); S.fov = 40; if (t > 2.2) { const c = s.corner(i); this.walkTo(v, [c], { blend: .35, done: () => { this.done = 1; } }); this.go(7); } } else if (this.ph === 7) { const c = s.corner(i), g = i ? -1 : 1; S.p.set(1.9, 1.5, c.z - g * 3.0); S.t.copy(chest()); S.fov = 44; if (this.done) { v.show.start('pose', 'aquece', { yaw: i ? 0 : Math.PI, blend: .5 }); this.done = 0; this.fin = .9; } if (this.fin && (this.fin -= dt) <= 0) { this.fin = 0; this.over = 1; s.advance(); } }
-    if (dt > 0 && ph < 5 && this.v.b.root.visible) { this.v.update(dt, null, null); this.v.b.flushMarks(); }
+  fp() { return this.s.o.human === this.i && this.s.camMode === 'fp'; }
+  end() { const A = this.A, s = this.s, c = s.coach, R = s.ref; A.gate = 0; A.beamK = .5; A.spot(null); s.fx.stop(); s.fx.smoke.clear(); s.fx.tunnel(0); crowdMuffle(0); this.foot = null; this.v?.b.hideHead(false); s.r.toneMappingExposure = EXPO; c.b.root.visible = false; c.show.on = false; c.mode = ''; if (this.rq) { R.show.on = false; R.mode = ''; R.feet = null; R.snap = null; this.rq = null; } }
+  walkTo(v, path, o = {}) { v.show.go(path.map(p => [p.x, p.y, p.z]), o.gait || this.gait, o); }
+  /** quem já entrou espera com vida: anda de um lado para o outro, faz sombra, saltita ou fica parado olhando o portão */
+  wait() {
+    const { s, i, w, A } = this, d = s.F.f[1 - i].def, sh = s.o.shows?.[1 - i] || {}, c = s.corner(1 - i), g = Math.sign(c.z), k = WAIT[d.temper] || WAITG[sh.gait] || 'aquece', in0 = g > 0 ? PI : 0; w.b.root.visible = true;
+    if (k === 'fera' || k === 'sombra') { const sp = k === 'fera' ? 1.15 : .6, z = c.z - g * .4, P = [[-sp, 0, z], [sp, 0, z]]; let n = 0; const go = () => w.show.go([P[n++ % 2]], k === 'fera' ? 'encarada' : 'sombra', { blend: .3, done: go }); w.show.start('pose', 'parado', { x: P[1][0] * .5, y: 0, z, yaw: -PI / 2, cut: 1 }); go(); }
+    else w.show.start('pose', k, { x: c.x, y: 0, z: c.z, yaw: k === 'parado' ? Math.atan2(A.D.x * AP - c.x, A.D.z * AP - c.z) : in0, cut: 1 });
   }
+  /** a equipe (um treinador) anda atrás do lutador, no passo dele */
+  team(p, path) { const c = this.s.coach, A = this.A, q = p.clone().addScaledVector(A.D, 1.5); c.b.root.visible = true; this.walkTo(c, path, { gait: 'calmo', x: q.x, y: q.y, z: q.z, yaw: this.face, cut: 1 }); c.show.mul = cl(this.v.show.speed / c.show.speed, .7, 1.7); }
+  step(dt) {
+    this.t += dt; this.pt += dt; if (this.pt >= this.T[this.ph]) { let n = this.ph + 1; while (n < this.T.length && !(this.T[n] > 0)) n++; if (n >= this.T.length) { this.over = 1; this.s.advance(); return; } this.ph = n; this.pt = 0; this.cuts = 2; this.open(n); }
+    this.frame(this.ph, dt); const c = this.s.coach; for (const b of [this.v, c]) if (b && b.b.root.visible) { if (b.show.on && b.show.kind === 'walk' && !b.show.path) b.show.start('pose', 'parado', { blend: .3 }); /* chegou: para de andar no lugar */ b.update(dt, null, null); b.b.flushMarks?.(); } if (this.cuts > 0) { this.cuts--; this.shot.cut = 1; } this.lights(dt);
+  }
+  /** começo de cada batida: põe cada corpo no lugar (a troca de lugar e de roupa acontece no corte) */
+  open(n) {
+    const { A, s, sh, i, v, f } = this, D = A.A, small = D.small, y0 = this.y0, face = this.face, c = s.coach, at = (r, q = 0, y = L0) => A.at(r, q, y), place = (b, p, yaw, id, o = {}) => { b.b.root.visible = true; b.show.start('pose', id, { x: p.x, y: p.y, z: p.z, yaw, cut: 1, ...o }); };
+    if (n === 1) { const a = at(Math.min(A.zz + .7, this.r1 + 1.5), 0, y0); v.b.root.visible = true; this.walkTo(v, [at(this.r1, 0, y0), at(this.r1 - 3.2, 0, y0)], { x: a.x, y: a.y, z: a.z, yaw: face, cut: 1 }); }
+    else if (n === 2) { const p = small ? at(this.r1 - .2, 0, y0) : at(D.stage + .2, 0, y0), path = small ? [at(AP + 3.4)] : [at(D.stage - 2.6), at(AP + 3.4)]; v.b.root.visible = true; this.walkTo(v, path, { x: p.x, y: p.y, z: p.z, yaw: face, cut: 1 }); this.team(p, path); }
+    else if (n === 3) { if (this.second) A.house = .35; } /* um pouco de luz na grade para se ver quem espera */
+    else if (n === 4) { A.house = 0; const p = at(AP + 7.6); this.walkTo(v, [at(AP + 4.4)], { x: p.x, y: p.y, z: p.z, yaw: face, cut: 1 }); this.team(p, [at(AP + 5.9)]); }
+    else if (n === 5) { // parada antes do portão: já de roupa de luta, abraço na equipe. De frente um para o outro, cada um um pouco para a sua direita
+      this.swap(); const P = this.P = at(AP + 4.4), yS = Math.atan2(A.S.x, A.S.z), k = (f.k + c.k) / 2, d = .165 * k, e = .085 * k; place(f, P.clone().addScaledVector(A.S, -d).addScaledVector(left(yS), -e), yS, 'abraco', { tgt: { v: c } }); place(c, P.clone().addScaledVector(A.S, d).addScaledVector(left(yS + PI), -e), yS + PI, 'abraco', { tgt: { v: f } });
+    } else if (n === 6) { // vaselina só no rosto, passada pelo homem dos cortes (o corpo do árbitro, de quem só se vê o braço e o ombro)
+      const P = this.P, yc = face + PI; place(f, P, face, 'olhos'); place(c, P.clone().addScaledVector(A.D, 1.3).addScaledVector(A.S, .55), face, 'parado'); this.rs = { id: 'passa', p: P.clone().addScaledVector(A.D, -.60 * f.k).addScaledVector(left(yc), .13), yaw: yc, tgt: { v: f } };
+    } else if (n === 7) { const P = this.P; place(f, P, face, 'dentes'); this.rs = { id: 'confere', p: P.clone().addScaledVector(A.D, -.80), yaw: face + PI }; A.gate = 1; }
+    else if (n === 8) { // escada e portão: daqui em diante a luz é branca
+      this.rs = null; c.b.root.visible = false; if (!this.inside) this.swap(); this.inside = true; const p = at(AP + 2.2, 0, LOW * .5), path = [at(AP + 1.15, 0, 0), at(AP - .7, 0, 0), at(1.4, 0, 0)]; if (!(this.T[9] > 0)) path.push(s.corner(i)); f.b.root.visible = true; this.walkTo(f, path, { x: p.x, y: p.y, z: p.z, yaw: face, cut: 1, over: INCAGE[this.gait] }); A.gate = 1; A.mood('luta'); s.ref.feet = null; s.emit({ type: 'entr', i, k: 'cage' }); SFX.roar(1); A.cheer = 1; s.fx.confetti(V(0, 2.4, 0), sh.fx === 'confete' ? 120 : 0, [this.c1, this.c2, '#ffffff']);
+    } else if (n === 9) { A.gate = 0; this.ritual(); }
+    else if (n === 10) { A.gate = 0; place(f, s.corner(i), i ? PI : 0, 'aquece'); }
+  }
+  /** troca a roupa de entrada pela de luta, sempre num corte */
+  swap() { this.v.b.hideHead(false); this.v.b.root.visible = false; this.f.b.root.visible = true; this.s.fx.tunnel(0); }
+  /** ritual na grade, 4 s vistos do alto */
+  ritual() {
+    const { s, i, f } = this, c = s.corner(i), a1 = c.z > 0 ? PI / 2 : 3 * PI / 2, arc = (far, r, n) => { let da = Math.atan2(Math.sin(a1 - GATE), Math.cos(a1 - GATE)); if (far) da -= Math.sign(da) * 2 * PI; const L = []; for (let j = 1; j <= n; j++) L.push(V(Math.cos(GATE + da * j / n) * r, 0, Math.sin(GATE + da * j / n) * r)); return L; }, k = this.rit, go = (path, o) => this.walkTo(f, path, { blend: .3, ...o });
+    if (k === 'corre') go([...arc(1, 3.3, 8), c], { over: 'bracos' }); /* volta inteira correndo, rente à grade */ else if (k === 'reverencia') go([V(-.5, 0, 0)], { over: INCAGE[this.gait], done: () => f.show.start('win', 'reverencia', { blend: .35 }) }); else if (k === 'bracos') go([V(-.4, 0, 0)], { over: 'bracos', done: () => f.show.start('win', 'bracos', { blend: .35 }) });
+    else if (k === 'fera') go([V(.3, 0, -c.z * .15), V(1.3, 0, -c.z * .3), V(-1.3, 0, -c.z * .3), V(1.3, 0, -c.z * .3)], { gait: 'encarada' }); /* anda de um lado para o outro, virado para o córner do rival */ else go([...arc(0, 2.7, 3), c], { over: INCAGE[this.gait] });
+  }
+  /** câmera e gatilhos de cada batida */
+  frame(n, dt) {
+    const { A, s, sh, i, v, f } = this, D = A.A, small = D.small, S = this.shot, t = this.pt, y0 = this.y0, fx = s.fx, b = n < 5 ? v : f, w = b.show, pos = V(w.x, w.y, w.z), est = t < .05, chest = () => est ? pos.clone().setY(pos.y + 1.22 * b.k) : b.rig.P[SI.spine_03], head = () => est ? pos.clone().setY(pos.y + 1.62 * b.k) : b.rig.P[SI.head]; S.k = 7; this.fpn = 0;
+    if (n === 0) { // geral alta: escuro, celulares, e então o nome no telão, a música e a luz sobem juntos
+      S.p.copy(A.at(D.stage - (small ? 6.2 : 11) + t * .4, small ? 1.2 : 2.2, LOW + (small ? 2.3 : 4.6))); S.t.copy(A.at(D.stage + 3, 0, LOW + (small ? 2.0 : 3.4))); S.fov = small ? 56 : 52;
+      if (t >= this.tn && !this.named) { this.named = 1; this.ex = EXPO; const d = this.d, big = (d.nick || d.name).toUpperCase(); A.beamK = 1; A.cheer = .9; A.mood(i === s.red ? 'r' : 'b'); A.show({ st: { fogo: 3, fumaca: 6, faisca: 2, confete: 4, raio: 1, laser: 0, nada: 2 }[sh.fx] ?? 6, c1: this.c1, c2: this.c2, l: [big, d.nick ? d.name.toUpperCase() : (d.rec || ''), d.nick ? d.rec || '' : ''].filter(Boolean) }); fx.start(sh.fx || 'fumaca', this.c1, this.c2); SFX.roar(1); crowdLevel(.55); Music.play(sh.song || { st: 'rap', seed: 3 }, { from: 'intro' }); s.emit({ type: 'entr', i, k: 'name' }); }
+    } else if (n === 1) { // aparição na contraluz, de baixo; pose de 1 s no palco
+      S.p.copy(A.at(this.r1 - 2.6, small ? -.4 : -.9, y0 + .5)); S.t.copy(head()).add(V(0, -.08, 0)); S.fov = 40; if (this.stops && t > 1.15 && !this.posed) { this.posed = 1; v.show.start('pose', POSEB[this.gait] || 'acena', { blend: .3 }); fx.burst(); fx.burst(); SFX.roar(1.4); A.cheer = 1; }
+    } else if (n === 2) { // travelling de costas: a câmera recua baixa na frente dele, com leve balanço
+      S.p.copy(pos).addScaledVector(A.D, -(small ? 2.5 : 3.0)).addScaledVector(A.S, .72); S.p.y = pos.y + .82 + Math.sin(this.t * 5.4) * .018; S.t.copy(chest()).add(V(0, .12, 0)); S.fov = 46;
+    } else if (n === 3) {
+      if (this.second) { const o = this.w, h = o.rig.P[SI.head], gt = A.at(AP + 7, 0, L0 + 1.4), g = gt.clone().sub(h).setY(0).normalize(); S.p.copy(h).addScaledVector(g, -1.25).add(V(g.z * .46, .17, -g.x * .46)); S.t.copy(gt); S.fov = 42; S.k = 9; } /* por trás do ombro de quem espera, vendo o rival chegar */
+      else { S.p.copy(head()).addScaledVector(A.D, -.98).addScaledVector(A.S, .24); S.t.copy(head()).add(V(0, .015, 0)); S.fov = 25; S.k = 16; } // os olhos de quem entra
+    } else if (n === 4) { // fim do corredor: as costas dele e a grade acesa lá na frente. Quem joga em primeira pessoa vê pelos olhos, com visão de túnel
+      if (this.fp()) { const h = head(), k = v.px.headR / .11; S.p.copy(h).add(V(-A.D.x * .10 * k, .10 * k, -A.D.z * .10 * k)); S.t.copy(A.at(0, 0, .75)); S.fov = 74; S.k = 22; v.b.hideHead(true); this.fpn = 1; } else { S.p.copy(pos).addScaledVector(A.D, 1.15).addScaledVector(A.S, .58); S.p.y = pos.y + 1.52; S.t.copy(chest()).lerp(V(0, 1.0, 0), .5); S.fov = 46; } /* a equipe vem logo atrás da câmera */
+    } else if (n === 5) { const P = this.P; S.p.copy(P).addScaledVector(A.D, 2.15).addScaledVector(A.S, .2); S.p.y = L0 + 1.42 * f.k; S.t.copy(P).setY(L0 + 1.36 * f.k); S.fov = 30; }
+    else if (n === 6) { const P = this.P, h = head(), lc = left(this.face + PI); S.p.copy(P).addScaledVector(A.D, -1.02).addScaledVector(lc, -.78); S.p.y = h.y + .04; S.t.copy(h); S.fov = 25; S.k = 12; }
+    else if (n === 7) { const P = this.P; S.p.copy(P).addScaledVector(A.S, 1.9).addScaledVector(A.D, -.4); S.p.y = L0 + 1.40 * f.k; S.t.copy(P).addScaledVector(A.D, -.4).setY(L0 + 1.24 * f.k); S.fov = 33; }
+    else if (n === 8) { S.p.copy(A.at(-2.4, 1.3, 1.25)); S.t.copy(chest()); S.fov = 38; } // de dentro da grade, vendo ele subir e passar pelo portão
+    else if (n === 9) { S.p.set(pos.x * .3 + A.D.x * 3.5, 4.5, pos.z * .3 + A.D.z * 3.5); S.t.set(pos.x, .9, pos.z); S.fov = 44; } // do alto
+    else { const c = s.corner(i), g = Math.sign(c.z); S.p.set(c.x + .5, 1.60 * f.k, c.z + g * 1.02); S.t.set(-.3, 1.15, -c.z * .8); S.fov = 46; } // córner, por trás do ombro, com o rival ao fundo
+  }
+  /** luz em batidas: preto antes do nome, cor do lutador só até o portão, branco quente lá dentro */
   lights(dt) {
-    const { A, s, sh, i } = this, w = (this.ph < 5 ? this.v : s.views[i]).show, pos = V(w.x, w.y, w.z), fl = s.fx.flash(); if (this.ph > 0) { this.foot = pos; A.spot(pos, { c1: this.c1, c2: this.c2, i: this.ph < 5 ? 150 : 210, f: this.ph < 5 ? 560 : 620, fl: sh.fx === 'raio' ? .55 + fl * 1.3 : 1 }); } if (this.t % 4 < dt) A.cheer = Math.min(1, A.cheer + .45); A.cheer = Math.max(A.cheer, .42);
+    const { A, s, sh } = this, n = this.ph, w = (n < 5 ? this.v : this.f).show, pos = V(w.x, w.y, w.z), fl = s.fx.flash(), r = s.r; r.toneMappingExposure += (this.ex - r.toneMappingExposure) * Math.min(1, dt * (this.ex < .5 ? 12 : 3.2));
+    if (this.named && n > 0) { this.foot = n < 8 ? pos : null; if (n < 8) A.spot(pos, { c1: this.c1, c2: this.c2, i: 150, f: 560, fl: sh.fx === 'raio' ? .55 + fl * 1.3 : 1 }); else A.spot(pos, { c1: WARM, c2: WARM, i: 110, f: 640 }); } if (this.t % 4 < dt) A.cheer = Math.min(1, A.cheer + .45); if (this.named) A.cheer = Math.max(A.cheer, .42);
+    const tv = this.fpn ? 1 : 0; if (tv !== this.tv0) { this.tv0 = tv; crowdMuffle(tv); this.bt = .2; } this.tk += (tv - this.tk) * Math.min(1, dt * 5); s.fx.tunnel(this.tk * .9); if (tv && (this.bt -= dt) <= 0) { this.bt = 1.75; SFX.inhale(1); } // visão de túnel: bordas escuras, torcida abafada e a própria respiração
   }
-  down(v) { const A = this.A, D = A.A, L = LOW + .03, a = A.at(D.stage + .2, 0, this.y0), b = A.at(D.stage - 2.6, 0, L), c = A.at(AP + 3.2, 0, L); this.walkTo(v, D.small ? [c] : [a, b, c], { blend: .35 }); this.go(3); }
-  /** troca a roupa de entrada pela de luta num corte e passa pela porta */
-  enter() { const s = this.s, v = s.views[this.i], A = this.A; this.v.b.root.visible = false; v.b.root.visible = true; if (this.i === 1) s.views[0].b.root.visible = true; this.inside = true; const p = A.at(AP + .85, 0, 0); this.go(5); s.ref.feet = null; v.show.go([[...A.at(AP - .6).toArray()], [...A.at(.9).toArray()]], this.gait, { x: p.x, y: 0, z: p.z, yaw: Math.atan2(-A.D.x, -A.D.z), cut: 1, over: INCAGE[this.gait], done: () => { this.in1 = 1; } }); s.emit({ type: 'entr', i: this.i, k: 'cage' }); void cl; }
+  /** o árbitro durante a entrada: lá dentro esperando, ou do lado de fora fazendo o homem dos cortes e o fiscal na parada */
+  refs(R, dt) {
+    const q = this.rs, r = R.s; if (q) { R.b.root.visible = true; if (q !== this.rq) { this.rq = q; R.show.start('pose', q.id, { x: q.p.x, y: q.p.y, z: q.p.z, yaw: q.yaw, cut: 1, tgt: q.tgt }); R.feet = null; } R.update(dt, null, null); return; }
+    if (this.rq) { this.rq = null; R.show.on = false; R.mode = ''; R.feet = null; R.snap = null; } R.b.root.visible = this.inside; if (this.inside) { r.x = 2.6; r.z = .4; r.yaw = -PI / 2; R.update(dt, null, null, { relax: 1 }); }
+  }
+}
+/** distância do pulso até a frente da luva fechada, para corpo de 1,80 m */
+const FIST = .118;
+/** apresentação (azul primeiro, vermelho por último), fala do árbitro no centro, toque de luvas, recuo de costas e "lutem" */
+export class Center {
+  constructor(st) {
+    const s = this.s = st, A = s.arena, R = s.ref; this.shot = { p: V(0, 2, 4), t: V(0, 1.2, 0), fov: 40, cut: 1 }; this.k = -1; this.ord = [1 - s.red, s.red]; this.T = [3.6, 3.6, 2.6, 1.6, 2.0]; const tp = s.F.f.map(f => f.def.temper), h = s.o.heat; this.cold = h != null ? h >= 60 : tp.includes('wild') && (s.F.o.seed | 0) % 3 === 0; /* rivalidade alta (o.heat de 0 a 100) recusa o toque; sem esse dado, só às vezes e só com um explosivo na luta */
+    A.house = .82; A.mood('luta'); A.spot(null); A.gate = 0; A.beamK = .5; s.fx.stop(); s.fx.tunnel(0); crowdMuffle(0); Music.stop(.5); /* a música corta para o locutor */ crowdLevel(.42);
+    for (let i = 0; i < 2; i++) { const p = s.corner(i), v = s.views[i]; v.b.root.visible = true; v.b.hideHead(false); if (s.walk[i]) s.walk[i].b.root.visible = false; v.show.start('pose', 'aquece', { x: p.x, z: p.z, y: 0, yaw: i ? PI : 0, cut: 1 }); } s.coach.b.root.visible = false; R.b.root.visible = true; R.show.on = false; R.mode = ''; R.feet = null; Object.assign(R.s, { x: 1.9, z: 0, yaw: -PI / 2 });
+  }
+  end() { }
+  step() {
+    const s = this.s, t = s.pt, dt = Math.max(0, t - (this.lt ?? t)); this.lt = t; let k = 0, a = 0; while (k < this.T.length && t >= a + this.T[k]) a += this.T[k++]; if (k >= this.T.length) { this.soft = 1; s.seq = []; s.advance(); return; }
+    if (k !== this.k) { this.k = k; s.ist = k; s.first = true; this.open(k); this.c2 = 1; } else if (this.c2) { this.c2 = 0; this.shot.cut = 1; } this.frame(k, t - a, dt);
+  }
+  open(k) {
+    const s = this.s, A = s.arena, R = s.ref, vs = s.views; this.shot.cut = 1; this.g = 0;
+    if (k < 2) { const i = this.ord[k], d = s.F.f[i].def, red = i === s.red; A.show({ st: 5, c1: red ? '#c01a30' : '#1a4fc4', c2: '#f2efe8', l: [(d.nick || d.name).toUpperCase(), d.rec || ''].filter(Boolean) }); s.emit({ type: 'intro', k: i, n: k, red }); /* k é o lutador apresentado (a tela usa F.f[k]); n é a ordem */ return; }
+    if (k === 2) { // centro: a distância entre os dois é a que deixa as luvas se encontrarem no meio sem esticar o cotovelo, seja qual for o tamanho de cada um
+      const m = vs.map(v => { const r = v.rig, a = SI.upperarm_r; return { L: r.off[a + 1].length() + r.off[a + 2].length(), y: .818 * v.b.height, k: v.k }; }), lo = Math.min(m[0].y, m[1].y), hi = Math.max(m[0].y, m[1].y), my = cl((lo + hi) / 2 - .15, hi - .40, lo + .02); let half = 9; for (const q of m) half = Math.min(half, Math.sqrt(Math.max(.04, (.90 * q.L + FIST * q.k) ** 2 - (q.y - my) ** 2 - .19 ** 2))); this.half = half = cl(half, .40, .66); this.M = V(0, my, 0);
+      for (let i = 0; i < 2; i++) { const v = vs[i], o = vs[1 - i]; v.show.tall = cl((v.b.height - o.b.height) * .95, -.22, .22); v.show.start('pose', 'encara', { x: 0, z: i ? half : -half, y: 0, yaw: i ? PI : 0, cut: 1 }); } R.show.start('pose', 'instrui', { x: 1.14, z: 0, y: 0, yaw: -PI / 2, cut: 1 }); A.show({ st: 0, l: ['NA GRADE', s.o.title || ''] }); s.emit({ type: 'intro', k: 2 }); return;
+    }
+    if (k === 3) { // toque de luvas: os dois punhos direitos se encontram no meio. Recusa: um oferece a luva e o outro só encara
+      const tp = s.F.f.map(f => f.def.temper), no = this.cold ? (tp[0] === 'wild' ? 0 : tp[1] === 'wild' ? 1 : s.red) : -1; this.G = [0, 1].map(i => ({ p: V(), sp: { wild: 1.25, cool: 1.1, hum: .9, loud: .85 }[tp[i]] || 1, look: tp[i] === 'loud' ? (i ? -.3 : .3) : 0, brow: tp[i] === 'hum' ? .3 : tp[i] === 'loud' ? .4 : .9, hit: i || this.cold ? null : () => { SFX.tap(1); s.shake = Math.max(s.shake, .25); } })); if (this.cold) { this.G[1 - no].sp = .8; this.T[3] = 1.7; }
+      for (let i = 0; i < 2; i++) if (i !== no) vs[i].show.start('pose', 'toque', { tgt: this.G[i], blend: .2 }); return;
+    }
+    for (let i = 0; i < 2; i++) vs[i].show.start('pose', 'recua', { tgt: { x: 0, z: i ? 1.6 : -1.6 }, blend: .25 }); R.show.start('pose', 'recua', { tgt: { x: 1.92, z: .3, ref: 1, sp: .5 }, blend: .3 }); A.house = 1; crowdLevel(.25); // um instante de silêncio antes do "lutem"
+  }
+  frame(k, u, dt) {
+    const s = this.s, A = s.arena, S = this.shot, vs = s.views; void dt; S.k = 6;
+    if (k < 2) { // de baixo para cima, do lado de dentro da grade
+      const i = this.ord[k], v = vs[i], w = v.rig.P[SI.neck_01], g = Math.sign(s.corner(i).z), sd = k ? 1 : -1, K = v.b.height / 1.8; S.p.set(w.x + sd * (.9 + u * .05), 1.0 * K, w.z - g * (2.25 - u * .08)); S.t.set(w.x + sd * .12, 1.33 * K, w.z); S.fov = 37;
+      if (u > 1.1 && !this.g) { this.g = 1; const d = s.F.f[i].def, sh = s.o.shows?.[i] || {}; v.show.start('pose', GEST[d.temper] || GESTG[sh.gait] || 'aceno', { blend: .4 }); SFX.roar(.7); A.cheer = .8; } return;
+    }
+    if (k === 2) { const a = (u - 1.3) * .07; S.p.set(-Math.cos(a) * 2.75, 1.5, Math.sin(a) * 2.75); S.t.set(0, 1.34, 0); S.fov = 34; return; } // perfil dos dois, com o árbitro no vão
+    if (k === 3) { const M = this.M; for (let i = 0; i < 2; i++) { const v = vs[i], e = v.rig.P[SI.lowerarm_r], d = M.clone().sub(e); if (d.lengthSq() < 1e-6) continue; this.G[i].p.copy(M).addScaledVector(d.normalize(), -FIST * v.k); } S.p.set(-2.0, M.y + .2, .0); S.t.set(0, M.y + .09, 0); S.fov = 33; return; }
+    S.p.set(-3.75, 1.75, 2.0); S.t.set(.3, 1.12, 0); S.fov = 40; // recuo: os dois de costas para os córneres e o braço do árbitro descendo
+  }
 }
