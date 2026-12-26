@@ -21,6 +21,8 @@ export class FX {
   }
   /** suor e sangue */
   spray(p, dir, n, c, sp = 2.2, s = 1, blood = 0) { for (let i = 0; i < n; i++) { this.drop.put(p, dir.clone().multiplyScalar(sp * (.3 + Math.random())).add(V(rn(.5), Math.random() * .9, rn(.5)).multiplyScalar(sp * .55)), { L: .9, s: s * (.5 + Math.random()), c }); this.drop.q[(this.drop.i + this.drop.n - 1) % this.drop.n].b = blood; } }
+  /** poeira da pancada que para na luva, no antebraço ou na canela: poucas bolinhas claras que abrem e somem em um quarto de segundo */
+  puff(p, dir, n, c = '#d8d2c4') { for (let i = 0; i < n; i++) this.smoke.put(V(p.x + rn(.02), p.y + rn(.02), p.z + rn(.02)), dir.clone().multiplyScalar(-.25 - Math.random() * .3).add(V(rn(.35), .1 + Math.random() * .3, rn(.35))), { L: .22 + Math.random() * .1, s: .007 + Math.random() * .005, g: -.2, d: 6, gr: 2.6, a: .14, c, sp: 2 }); }
   /** efeito contínuo da entrada: kind de FXS, cores c1 c2 */
   start(kind, c1, c2) { this.kind = kind; this.c1 = c1; this.c2 = c2; this.t = 0; this.acc = 0; this.las.forEach((m, i) => { m.visible = kind === 'laser'; m.material.color.set(i % 2 ? c1 : c2); const A = this.a, s = i % 2 ? 1 : -1, j = i >> 1; m.position.copy(A.at(A.A.stage + .6, s * (A.A.small ? 1.4 : 2.4 + j * .9), LOWY(A))); }); }
   stop() { this.kind = null; this.las.forEach(m => m.visible = false); }
