@@ -4,6 +4,8 @@
 import { TEC, MODS } from '../sim/data.js';
 /** quanto rende: a aula escolhida (um golpe), o treino da semana (todos os da modalidade que ele está aprendendo), cada acerto em luta ou sparring e o teto por luta */
 export const AULA = 24, TREINO = 6, ACERTO = 3, TETO = 10;
+/** aula deixada com o treinador (sem jogar) rende menos que a jogada: 24 x 0,7. A jogada vai de 0,85 a 1,45 (20 a 35 num fundamento) */
+export const AUTO = .7;
 /** fundamento rende inteiro; intermediário e avançado demoram mais */
 const TM = [1, .6, .35], TL = [1, .8, .6];
 const A = 80, set = (L, v) => Object.fromEntries(L.split(' ').map(k => [k, v]));
@@ -47,6 +49,14 @@ export const Golpes = {
   add(f, k, v) { const d = f.dom, a = d[k] ?? 0, b = Math.min(100, r1(a + v)); d[k] = b; return { k, a, b }; },
   /** aula: um golpe escolhido. perf = desempenho na aula jogada (1 = automática); mult = origem, treinador, cansaço */
   aula(f, c, k, perf = 1, mult = 1) { if (!f.dom || this.falta(f, c, k) || !((f.dom[k] ?? 0) < 100)) return []; return [this.add(f, k, AULA * TM[TEC[k].t] * perf * mult)]; },
+  /** quanto uma aula do golpe k rende com a nota perf (sem contar origem, treinador e cansaço) */
+  ganho: (k, perf = 1) => AULA * TM[TEC[k].t] * perf,
+  /** aula que o treinador sugere: primeiro o que já está em andamento (o mais adiantado), depois um golpe novo da área dele, do degrau mais baixo */
+  sugere(f, c) { if (!f.dom) return null; const d = f.dom, L = Object.keys(TEC).filter(k => (d[k] ?? 0) < 70 && !this.falta(f, c, k)), m = CMOD[c.co], sc = k => (d[k] > 0 ? 100 + d[k] : 0) + (TEC[k].m === m ? 20 : 0) - TEC[k].t * 30; return L.length ? L.sort((a, b) => sc(b) - sc(a))[0] : null; },
+  /** nota da aula jogada no ringue: feito = quanto dos passos foi cumprido (0 a 1; quem sai no meio ganha só a parte que fez), limpo = quanto das tentativas saiu do jeito certo (0 a 1) */
+  nota: (feito, limpo) => Math.round(Math.max(0, Math.min(1, feito)) * (.85 + .6 * Math.max(0, Math.min(1, limpo * 1.2))) * 100) / 100,
+  /** nota do treino da modalidade jogado no ringue: quem faz tudo rende 50% a mais que o automático; quem faz pouco rende menos */
+  notaTreino: feito => Math.round((.7 + .8 * Math.max(0, Math.min(1, feito))) * 100) / 100,
   /** treino da semana: todos os golpes da modalidade que ele já começou a aprender e ainda não afiou */
   treino(f, c, m, mult = 1) { const out = []; if (!f.dom) return out; for (const k in TEC) { const T = TEC[k], v = f.dom[k] ?? 0; if (T.m !== m || !(v > 0) || v >= 70 || this.falta(f, c, k)) continue; out.push(this.add(f, k, TREINO * TM[T.t] * mult)); } return out; },
   /** luta e sparring: cada acerto de um golpe que ele já usa ensina um pouco (use = contagem que o motor devolve em F.f[i].use) */
