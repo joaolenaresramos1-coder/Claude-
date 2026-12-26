@@ -57,6 +57,7 @@ export function zip(M, A, B, tone, ref) { let i = 0, j = 0; const P = M.P, d = (
  *  o.T(a, v, p) = grossura (m) no ângulo a e na fileira v · o.D(a, v, p) = empurrão extra [x,y,z] · o.tone(a, v) = tom da faixa que começa na fileira v (v = -1 é a parede da linha do cabelo)
  *  o.edge(a) = grossura já na linha do cabelo: faz uma parede (franja, topete, cacho que passa da testa). Sem ela o cabelo nasce rente
  *  o.ln = linha do cabelo ('n','q','e','r') · o.both = 1 faz os dois lados (corte assimétrico) · o.top = colunas do alto · o.rings = anéis do alto (0..1) · o.lift = folga sobre a pele
+ *  o.crown = quantos graus o redemoinho fica para trás do topo (0 = no topo; 26 nos curtos, 46 no cabelo puxado para o rabo; não passar de uns 50, senão ele desce abaixo da fileira 4 na nuca)
  *  Com degradê o jogo cola na pele as fileiras até a linha escolhida e tira os triângulos colados: os degraus são desenhados pela camada da pele (scalpLayer em js/gfx/hair.js).
  *  devolve { R: fileiras [{a, i}] a partir da linha do cabelo (para pendurar mechas), at(a, v): ponto da pele num ângulo e fileira quaisquer } */
 export function cap(M, K, o) {
