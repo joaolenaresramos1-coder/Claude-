@@ -15,21 +15,21 @@ Jogo de MMA em primeira pessoa no navegador (three.js, sem instalar nem compilar
 - Nomes e marcas inventados: nada de UFC, "Octagon" ou lutador real.
 - Conversa em português, curta e simples. Ele costuma usar o celular e gosta de ver fotos do resultado.
 
-## Primeiro pedido dele, ainda por fazer
+## Primeiro pedido dele: feito
 
-**Tirar os avisos que pulam na tela a cada golpe**: "Acertou", "Em cheio!", "Contragolpe!", "Bloqueou", "Travou", "Errou", "Longe", "Esquivou", "Pegou no rosto", "Pegou no corpo", "Você bloqueou" e parecidos. Ele não quer nada disso.
+**Os avisos que pulavam na tela a cada golpe saíram**: "Acertou", "Em cheio!", "Contragolpe!", "Bloqueou", "Travou", "Errou", "Longe", "Esquivou", "Pegou no rosto", "Pegou no corpo", "Você bloqueou" e parecidos, e também as frases de golpe da legenda. Não volte com texto nenhum de resultado de golpe.
 
-- Saem de `on(e)` em `js/ui/hud.js`, na parte dos eventos `hit` e `miss` (as chamadas de `this.pop`).
-- A legenda no alto da tela repete a mesma coisa ("acertou em cheio!", "entrou limpo!"): são as frases de golpe em `js/ui/calls.js` (`big`, `cnt`, `leg`, `body`). Tire do texto também. As de queda, posição e corte dizem algo novo: confirme com ele se ficam.
-- Sem o texto, quem conta que o golpe pegou é o som, a tremida, o respingo e a reação do corpo. Reforce isso se a luta ficar sem resposta.
-- A seta vermelha que mostra de onde vem o golpe ele não citou: não mexa sem perguntar.
+- Quem conta o que aconteceu é o som (um para cada desfecho: limpo, bloqueio, canela, vento do erro), a tremida, a parada no impacto do golpe forte, o respingo, a poeira na guarda, a reação do corpo e a vibração. Fica em `handle()` e `whiff()` de `js/gfx/stage.js`, `js/core/audio.js`, `js/gfx/fx.js`, `js/gfx/stand.js` (`hit`, `miss`, `jar`) e `js/ui/pad.js`.
+- Ficaram, e desligam na opção "Avisos na tela": a seta vermelha de onde vem o golpe, o aviso "Queda! Segure..." e a régua de distância.
+- Ficaram as legendas que dizem algo novo: queda, posição, corte, knockdown, finalização, árbitro. **Falta ele dizer** se quer tirar também "X defendeu a queda." e "X não deixou passar." (listas `stuff` e `deny` em `js/ui/calls.js`).
+- Ninguém ouviu os sons novos nem sentiu a vibração num celular de verdade: o teste só confere que cada um toca na hora certa. Se ele reclamar de volume ou timbre, é em `js/core/audio.js`.
 
 ## Começar
 
-O jogo inteiro está no ramo `claude/elegant-cray-qbsz1h`. O `main` só tem o arquivo inicial.
+O jogo inteiro está no ramo `claude/blissful-cannon-oghzn6`, com pedido de envio aberto para o `main` (nº 1). Enquanto ele não entrar, o `main` só tem o arquivo inicial.
 
 ```bash
-git fetch origin claude/elegant-cray-qbsz1h && git merge FETCH_HEAD   # se a pasta js/ não existir
+git fetch origin claude/blissful-cannon-oghzn6 && git merge FETCH_HEAD   # se a pasta js/ não existir
 python3 -m http.server 8080                                           # joga em http://localhost:8080
 ```
 
@@ -41,6 +41,8 @@ python3 -m http.server 8080                                           # joga em 
 | `node tests/world.mjs 7 carreira` | anos de carreira sem erro (troque por `academia`) |
 | `node tests/ui.mjs tests/roteiros/telas.js pasta 1280 720` | todas as telas, com foto |
 | `node tests/ui.mjs tests/roteiros/clinch.js pasta 800 380 1` | botões de toque em cada posição |
+| `node tests/ui.mjs tests/roteiros/semavisos.js pasta 1280 720` | nenhuma palavra de resultado de golpe na tela |
+| `node tests/ui.mjs tests/roteiros/resposta.js pasta 1280 720` | cada desfecho de golpe responde por som, câmera, partícula, corpo e vibração |
 | `bash tools/lab/cz.sh nome "21\|7"` | filme quadro a quadro de uma luta em `tools/lab/saida/rm.jpg` |
 | `MT=40 bash tools/lab/mt.sh m 21 33` | mede braço atravessando, tranco e pé escorregando |
 
@@ -61,7 +63,7 @@ python3 -m http.server 8080                                           # joga em 
 
 ## Por onde continuar
 
-1. O primeiro pedido, ali em cima.
+1. Perguntar a ele sobre as duas legendas de defesa que ficaram (ali em cima).
 2. Terminar os golpes agarrados em pé que ainda são improvisados (lista e receita no complemento).
 3. Fazer a volta do golpe usar o mesmo caminho da ida, para a mão não raspar na cabeça.
 4. Corrigir as trocas de posição mais feias dos pesos-pesados.
