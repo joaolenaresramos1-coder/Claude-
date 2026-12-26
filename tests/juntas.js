@@ -16,17 +16,18 @@ const volta = a => { while (a > 180) a -= 360; while (a < -180) a += 360; return
 // ---------- TABELA DE LIMITES (fácil de ajustar). Cada valor já tem uma folga; entre parênteses, o que gente de verdade alcança ----------
 export const LIM = {
   // OMBRO: rumo do braço no referencial do peito (x para fora, y para cima, z para a frente)
-  ombro_tras: [62, 42],        // graus atrás da linha dos ombros: braço baixo, braço erguido (55 e 35)
+  ombro_tras: [72, 62],        // graus atrás da linha dos ombros, com a escápula junto: braço baixo, braço erguido (60 e 45)
   ombro_cruza: [48, 22],       // graus além do meio do corpo: pela frente do peito, de lado ou por trás (40 e 12)
   // torção do úmero: [rumo do braço], [para onde o antebraço dobra no meio do arco possível], meia-largura do arco (uns 95 de gente + 10 de folga)
   ombro_gira: [
-    [[0, -1, 0], [-.2, 0, .98], 110],         // braço solto para baixo: dobra para a frente; nunca para trás
-    [[1, 0, 0], [0, .17, .98], 105],          // braço aberto de lado: dobra para a frente, para cima ou para baixo
-    [[0, 0, 1], [-.30, .95, 0], 108],         // braço para a frente: dobra para cima ou para dentro; nunca para baixo e para fora
-    [[0, 1, 0], [-.7, 0, -.7], 100],          // braço para cima: dobra para trás ou por cima da cabeça
-    [[0, -.7, -.7], [-.5, -.61, .61], 110],   // braço para trás: dobra para a frente ou para as costas
-    [[-.7, 0, .7], [-.35, .87, -.35], 95],    // braço cruzando o peito: dobra para cima ou para o próprio corpo
-    [[.7, .7, 0], [-.68, .68, .26], 108],     // braço aberto e erguido: dobra para a cabeça
+    [[0, -1, 0], [-.2, 0, .98], 112],         // braço solto para baixo: dobra para a frente; nunca para trás
+    [[1, 0, 0], [0, .17, .98], 108],          // braço aberto de lado: dobra para a frente, para cima ou para baixo; nunca para trás
+    [[0, 0, 1], [-.6, .8, 0], 112],           // braço para a frente: dobra para cima ou para dentro; nunca para baixo e para fora
+    [[0, 1, 0], [-1, 0, 0], 125],             // braço para cima: dobra para a frente, por cima da cabeça ou para trás; nunca para fora
+    [[0, -.7, -.7], [-.2, -.69, .69], 118],   // braço para trás e para baixo: dobra para a frente (remada) ou para dentro; mão nas costas fica no limite
+    [[.7, 0, -.7], [.69, 0, .72], 115],       // cotovelo aberto e puxado para trás (armar o soco): dobra para a frente, para cima ou para baixo
+    [[-.7, 0, .7], [-.6, .6, -.5], 112],      // braço cruzando o peito: dobra para cima ou para o próprio corpo
+    [[.7, .7, 0], [-.68, .68, .26], 112],     // braço aberto e erguido: dobra para a cabeça ou para a frente
   ],
   clav_sobe: [-16, 44],        // clavícula: caída / encolhida (10 e 35)
   clav_frente: [-28, 38],      // clavícula: para trás / para a frente (20 e 30)
@@ -176,15 +177,15 @@ export function medir(v, lim = LIM) {
     // clavícula
     { const k = X.clone().applyQuaternion(rel(SI.spine_03, iC, mir)), up = asin(k.y), fr = atan2(k.z, k.x); val['clav_sobe_' + s] = up; val['clav_frente_' + s] = fr; put('clav_sobe', s, fora(up, ...lim.clav_sobe), up, iU); put('clav_frente', s, fora(fr, ...lim.clav_frente), fr, iU); }
     // cotovelo (dobradiça): dobra no plano certo, para o lado, torção
-    const qe = rel(iU, iF, mir), l = X.clone().applyQuaternion(qe), flex = atan2(l.z, l.x), lado = asin(l.y), te = tw(qe, X), nota = `cotovelo dobrado ${flex.toFixed(0)}`; val['cot_' + s] = flex; val['cot_lado_' + s] = lado; val['cot_torce_' + s] = te;
+    const qe = rel(iU, iF, mir), l = X.clone().applyQuaternion(qe), flex = atan2(l.z, l.x), lado = asin(l.y), te = tw(qe, X), nota = `cotovelo dobrado ${flex.toFixed(0)}`, n3 = v => `(${v.x.toFixed(1)},${v.y.toFixed(1)},${v.z.toFixed(1)})`; val['cot_' + s] = flex; val['cot_lado_' + s] = lado; val['cot_torce_' + s] = te;
     if (abs(lado) > lim.cot_lado) put('cot_lado', s, abs(lado) - lim.cot_lado, lado, iF, lim.cot_lado, nota); else if (flex < -120) put('cot_dobra', s, 360 + flex - lim.cot_dobra[1], 360 + flex, iF, lim.cot_dobra[1]); /* passou de 180: o antebraço atravessou o braço */
     else { put('cot_dobra', s, flex - lim.cot_dobra[1], flex, iF, lim.cot_dobra[1]); put('cot_avesso', s, lim.cot_dobra[0] - flex, flex, iF, lim.cot_dobra[0]); if (flex >= lim.cot_dobra[0]) put('cot_reto', s, lim.cot_reto - flex, flex, iF); }
     put('pele_cot', s, abs(te) - lim.pele_cot, te, iF, lim.pele_cot, nota);
     // ombro: u rumo do braço, p para onde o antebraço dobra (os dois no peito, com o lado direito espelhado)
     const qs = rel(SI.spine_03, iU, mir), u = X.clone().applyQuaternion(qs), p = Z.clone().applyQuaternion(qs), tras = asin(-u.z), cruza = asin(-u.x);
     const lt = mix(lim.ombro_tras[0], lim.ombro_tras[1], sm(-.3, .3, u.y)), lc = mix(lim.ombro_cruza[1], lim.ombro_cruza[0], sm(0, .25, u.z));
-    put('ombro_tras', s, tras - lt, tras, iU, lt); put('ombro_cruza', s, cruza - lc, cruza, iU, lc); val['ombro_tras_' + s] = tras; val['ombro_cruza_' + s] = cruza; val['ombro_sobe_' + s] = asin(u.y);
-    { const ar = arcoOmbro(u, A); if (ar) { const g = p.angleTo(ar[0]) * R2D; val['ombro_gira_' + s] = g - ar[1]; put('ombro_gira', s, g - ar[1], g, iF, ar[1], nota); } }
+    put('ombro_tras', s, tras - lt, tras, iU, lt, `braço ${n3(u)}`); put('ombro_cruza', s, cruza - lc, cruza, iU, lc, `braço ${n3(u)}`); val['ombro_tras_' + s] = tras; val['ombro_cruza_' + s] = cruza; val['ombro_sobe_' + s] = asin(u.y);
+    { const ar = arcoOmbro(u, A); if (ar) { const g = p.angleTo(ar[0]) * R2D; val['ombro_gira_' + s] = g - ar[1]; put('ombro_gira', s, g - ar[1], g, iF, ar[1], `${nota}, braço ${n3(u)} antebraço dobra para ${n3(p)} [fora,cima,frente]`); } }
     // antebraço e punho
     const qw = rel(iF, iH, mir), pr = tw(qw, X), hd = X.clone().applyQuaternion(semTw(qw, X)), [ext, dev] = balanco(hd.x, hd.y, hd.z), giro = volta(te + pr); val['ante_' + s] = giro; val['punho_dobra_' + s] = ext; val['punho_lado_' + s] = dev;
     put('ante_gira', s, abs(giro) - lim.ante_gira, giro, iH); put('punho_dobra', s, fora(ext, ...lim.punho_dobra), ext, iH); put('punho_lado', s, fora(dev, ...lim.punho_lado), dev, iH);
@@ -342,8 +343,8 @@ export async function rodar(o) {
   const corpos = c => { const L = []; st.views.forEach((v, i) => { if (v && v.b.root.visible) L.push([v, 'L' + i]); }); (st.walk || []).forEach((v, i) => { if (v && v.b.root.visible) L.push([v, 'E' + i]); }); if (c.juiz && st.ref?.b.root.visible) L.push([st.ref, 'juiz']); return L; };
   const acha = lab => lab === 'juiz' ? st.ref : lab[0] === 'E' ? st.walk[+lab[1]] : st.views[+lab[1]];
   const { cam, tira, olha, rumos, marca, rot, fp, R0, CAP } = ajuda(o, W, H);
-  if (fotos) { st.r.setSize(W, H, false); st.c.style.cssText = ''; for (const c of fotos) { c.qs = c.tira ? [c.n - 2, c.n - 1, c.n, c.n + 1, c.n + 2] : [c.n]; c.cv = document.createElement('canvas'); c.cv.width = W * (c.tira ? 8 : 4); c.cv.height = H; c.x = c.cv.getContext('2d'); c.x.fillStyle = '#333'; c.x.fillRect(0, 0, c.cv.width, H); } }
-  const fotografa = (ci, n, F) => { for (const c of fotos) { if ((c.c || 0) !== ci) continue; const k = c.qs.indexOf(n); if (k < 0) continue; const v = acha(c.i); if (!v) continue; const x = c.x, P = v.rig.P[c.j].clone(); if (!c.d) { c.d = rumos(v, c); c.P = P.clone(); }
+  if (fotos) { st.r.setSize(W, H, false); st.c.style.cssText = ''; for (const c of fotos) { c.qs = c.tira ? [c.n - 2, c.n - 1, c.n, c.n + 1, c.n + 2] : [c.n]; c.cv = document.createElement('canvas'); c.cv.width = W * (c.tira ? 8 : 4); c.cv.height = H; c.ct = c.cv.getContext('2d'); c.ct.fillStyle = '#333'; c.ct.fillRect(0, 0, c.cv.width, H); } }
+  const fotografa = (ci, n, F) => { for (const c of fotos) { if ((c.c || 0) !== ci) continue; const k = c.qs.indexOf(n); if (k < 0) continue; const v = acha(c.i); if (!v) continue; const x = c.ct, P = v.rig.P[c.j].clone(); if (!c.d) { c.d = rumos(v, c); c.P = P.clone(); }
     const um = (X0, alvo, d, R, so, t) => { olha(alvo, d, R); tira(cam, so); x.drawImage(st.c, X0, 0, W, H); marca(x, X0, 0, v, c); rot(x, X0, 0, t); };
     if (c.tira) um(k * W, c.P, c.d[0], R0(c), v, `quadro ${n}${n === c.n ? ' <<<' : ''}`);
     if (n === c.n) { const X0 = c.tira ? 5 * W : 0, me = medir(v, J.lim).L.find(q => q.m === c.m && q.s === c.s); c.agora = me ? +me.v.toFixed(2) : null; c.ctx = contexto(F, st); c.pronto = 1; const op = st.views.find(w => w && w !== v && w.b.root.visible), meio = op ? P.clone().lerp(v.rig.P[3].clone().lerp(op.rig.P[3], .5), .6) : P;
