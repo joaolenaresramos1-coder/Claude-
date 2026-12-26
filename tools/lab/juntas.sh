@@ -5,6 +5,7 @@
 #               FILME=1 cada caso ganha um filme de corpo inteiro dos dois lados (nome.pN_juntas_filme_K.jpg) ; VER='cena|quadro|corpo|lado|segmento|medida;...' fotografa instantes escolhidos à mão ; FW=420 lado de cada foto (padrão 250)
 #      ANTES=saida/outro_juntas.json compara com uma medição anterior ; JT=segundos de cada luta (padrão 60) ; EX=', "chave":valor' opções a mais do film.mjs ; TMO=limite de cada processo
 # sai em tools/lab/saida: nome.txt (tabela), nome_juntas.json (para o ANTES de depois), nome.pN_juntas_K.jpg (folhas de fotos), nome_fotos.json (índice das fotos)
+# cuidado: REFOTO=1 apaga as fotos e os filmes anteriores do mesmo nome (copie antes o que quiser guardar). Resumos do relatório: juntas_curto.py nome.txt [medidas] [n] (curto, por medida) e juntas_fino.py nome_juntas.json [filtro] (tabela por golpe, troca ou pose)
 . "$(dirname "$0")/base.sh"; . $LAB/pares.sh; o=$1; shift; [ $# = 0 ] && set -- lutas:21,33,7,3,12,48
 case "$PAR" in PES) PAR=$PES;; FEM) PAR=$FEM;; ALT) PAR=$ALT;; esac; export PAR
 if [ -z "$REFOTO" ]; then rm -f $S/$o.p*.json $S/$o.p*.jpg $S/$o.p*.txt; node $LAB/juntas_cenas.mjs "$@" > $S/$o.cenas.json || exit 1; else rm -f $S/$o.p*_juntas_*.jpg $S/$o.p*_juntas_fotos.json; fi; [ -n "$FW" ] && export FW
