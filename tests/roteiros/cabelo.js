@@ -1,16 +1,48 @@
-// aba Cabelo do criador: escolhe cortes, degradê, "na pele" e risco, e tira foto de cada passo (a lista e o boneco)
+// aba Cabelo do criador: grupos de cortes, degradê, "na pele", risco e cor; depois o mesmo caminho no controle de videogame
 // uso: node tests/ui.mjs tests/roteiros/cabelo.js pasta 1280 720     (no celular deitado: 800 380 1)
 let er = 0; p.on('pageerror', e => { er++; console.log('ERRO', e.message.slice(0, 300), (e.stack || '').split('\n').slice(1, 3).join(' | ')); }); await start();
-const tap = async a => { const ok = await ev(a => { const b = [...document.querySelectorAll('.scr [data-a]')].find(e => e.dataset.a === a); if (!b) return 0; b.scrollIntoView({ block: 'center' }); b.click(); return 1; }, a); if (!ok) { er++; console.log('NÃO ACHEI O BOTÃO', a); } await wait(350); }, look = () => ev(() => { const l = app.S.make.f.look; return `corte ${l.hair} · degradê ${l.fade || 0} · na pele ${l.fadeS ? 'sim' : 'não'} · risco ${l.razor || 0}`; });
-const see = async (n, a) => { if (a) await ev(a => { [...document.querySelectorAll('.scr [data-a]')].find(e => e.dataset.a === a)?.scrollIntoView({ block: 'center' }); }, a); await wait(350); await shot(n); console.log(n.padEnd(16), await look()); };
+const bad = m => { er++; console.log('DEFEITO', m); };
+const tap = async a => { const ok = await ev(a => { const b = [...document.querySelectorAll('.scr [data-a]')].find(e => e.dataset.a === a); if (!b) return 0; b.scrollIntoView({ block: 'center', inline: 'center' }); b.click(); return 1; }, a); if (!ok) bad('não achei o botão ' + a); await wait(300); }, look = () => ev(() => { const l = app.S.make.f.look; return `corte ${l.hair} · degradê ${l.fade || 0} · na pele ${l.fadeS ? 'sim' : 'não'} · risco ${l.razor || 0}`; });
+const see = async (n, a) => { if (a) await ev(a => { [...document.querySelectorAll('.scr [data-a]')].find(e => e.dataset.a === a)?.scrollIntoView({ block: 'center', inline: 'center' }); }, a); await wait(300); await shot(n); console.log(n.padEnd(26), await look()); };
+const G = await ev(async () => (await import('/js/gfx/looks.js')).hairGroups()), grp = k => G.find(g => g[2].includes(k))[0], cut = async k => { await tap('hg:' + grp(k)); await tap('hair:' + k); };
+/** botões do painel cortados de lado, um por cima do outro ou pequenos demais para o dedo (só os que estão à vista) */
+const fit = () => ev(() => { const pn = document.querySelector('.scr .panel').getBoundingClientRect(), sc = document.querySelector('.scr .sc'), out = [], B = [...sc.querySelectorAll('button,label.sw')].map(e => [e, e.getBoundingClientRect()]).filter(q => q[1].width > 0); for (const [e, r] of B) { const row = e.closest('.chips.row'), n = (e.dataset.a || 'cor') + ' "' + e.textContent.trim().slice(0, 18) + '"'; if (!row && (r.left < pn.left - 1 || r.right > pn.right + 1)) out.push('cortado de lado: ' + n); if (r.width < 34 || r.height < 34) out.push(`pequeno (${r.width | 0}x${r.height | 0}): ` + n); } for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) { const a = B[i][1], b = B[j][1], w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); if (w > 2 && h > 2) out.push('um por cima do outro: ' + (B[i][0].dataset.a || 'cor') + ' x ' + (B[j][0].dataset.a || 'cor')); } return out; });
 await ev(() => app.go('make')); await wait(500); await ev(() => { const t = [...document.querySelectorAll('.scr [data-a^="tab"]')].find(e => /Cabelo/.test(e.textContent)); t?.click(); }); await wait(400);
-await tap('hair:curto'); await tap('fade:0'); await tap('razor:0'); await see('cabelo1_curto', 'hair:curto');
-await tap('hair:midfade'); await see('cabelo2_midfade', 'fade:2');            // o corte traz o degradê médio
-await tap('pele'); await see('cabelo3_na_pele', 'pele');                      // degradê na pele
+await see('cabelo0_abre');                                                     // abre no grupo do corte que o lutador tem
+// 1) cada grupo abre, mostra todos os seus cortes e nenhum botão fica cortado; cada corte pega
+let n = 0; for (const [k, nome, L] of G) { await tap('hg:' + k); const have = await ev(() => [...document.querySelectorAll('.scr .ops [data-a^="hair:"]')].map(e => e.dataset.a.slice(5))); if (have.join() !== L.join()) bad(`grupo ${nome}: esperava ${L.join()} e veio ${have.join()}`); for (const m of await fit()) bad(`grupo ${nome}: ${m}`); await see('grupo_' + k); for (const c of L) { await ev(a => [...document.querySelectorAll('.scr [data-a]')].find(e => e.dataset.a === a)?.click(), 'hair:' + c); await wait(60); const h = await ev(() => app.S.make.f.look.hair); if (h !== c) bad(`o corte ${c} não pegou (ficou ${h})`); n++; } }
+console.log(`${G.length} grupos, ${n} cortes escolhidos um a um`);
+// 2) laterais, na pele, risco e cor
+await cut('curto'); await tap('fade:0'); await tap('razor:0'); await see('cabelo1_curto', 'hair:curto');
+await cut('midfade'); await see('cabelo2_midfade', 'fade:2');                  // o corte traz o degradê médio
+await tap('pele'); await see('cabelo3_na_pele', 'pele');                       // degradê na pele
 await tap('razor:1'); await see('cabelo4_risco', 'razor:1');
-await tap('fade:0'); await see('cabelo5_risco_sem_degrade', 'razor:1');       // aviso: o risco pede degradê
-await tap('hair:moicano'); await tap('razor:3'); await see('cabelo6_moicano_raio', 'razor:3');
-await tap('hair:cacheado'); await tap('fade:3'); await tap('razor:0'); await see('cabelo7_cacheado_alto', 'fade:3');
-await tap('hair:rabo'); await tap('fade:1'); await see('cabelo8_rabo', 'hair:rabo');
-await tap('hair:raspado'); await tap('fade:2'); await see('cabelo9_raspado', 'fade:2');
+await tap('fade:0'); await see('cabelo5_risco_sem_degrade', 'razor:1');        // aviso: o risco pede degradê
+for (const m of await fit()) bad('laterais: ' + m);
+await cut('moicano'); await tap('razor:3'); await see('cabelo6_moicano_raio', 'razor:3');
+await cut('cacheado'); await tap('fade:3'); await tap('razor:0'); await see('cabelo7_cacheado_alto', 'fade:3');
+await cut('raboAlto'); await tap('col:hairC:#cfae6b'); await tap('mecha'); await see('cabelo8_rabo_alto_loiro', 'mecha'); for (const m of await fit()) bad('cor: ' + m);
+await tap('mecha'); await cut('americano'); await see('cabelo9_americano', 'hair:americano');
+// 3) "Sortear tudo" 60 vezes: tem de sair corte novo também, e a aba abre sempre no grupo do corte sorteado
+const seen = new Set(); for (let i = 0; i < 60; i++) { await ev(() => document.querySelector('.scr [data-a="rand"]').click()); const [h, on] = await ev(() => [app.S.make.f.look.hair, document.querySelector('.scr .ops .op.on')?.dataset.a]); seen.add(h); if (h !== 'careca' && on !== 'hair:' + h) bad(`sorteou ${h} e a lista mostra ${on}`); }
+const novos = ['americano', 'midfade', 'lowfade', 'highfade', 'crop', 'burst', 'mullet', 'cortina', 'surfista', 'social', 'pompadour', 'cadete', 'entradas', 'punk', 'crista', 'afroFade', 'esponja', 'cachoFade', 'frohawk', 'dreadCurto', 'nagoFade', 'nagoCoque', 'trancasSoltas', 'coqueSamurai', 'coqueDuplo', 'puff', 'raboAlto', 'raboTranca', 'maria', 'chanelFranja', 'cachosSoltos'].filter(k => seen.has(k));
+console.log(`sortear tudo: ${seen.size} cortes diferentes em 60, ${novos.length} deles novos (${novos.slice(0, 8).join(', ')}...)`); if (novos.length < 4) bad('sortear tudo quase não dá corte novo');
+// 4) controle de videogame: cursor desce pela aba inteira, ombros trocam de aba, gatilhos trocam de grupo, A escolhe
+await cut('curto'); await tap('fade:0'); await gp.plug(); await gp.frames(4); await gp.b(13); await gp.frames(4);
+const where = () => ev(() => { const e = app.nav.el; if (!e) return null; const r = e.getBoundingClientRect(), s = e.closest('.sc')?.getBoundingClientRect(), pn = document.querySelector('.scr .panel').getBoundingClientRect(); return { a: e.dataset.a || e.dataset.i || e.id || e.tagName, in: !s || (r.top >= s.top - 2 && r.bottom <= s.bottom + 2 && r.left >= pn.left - 2 && r.right <= pn.right + 2), sc: !!s }; });
+const focus = a => ev(a => { const e = [...document.querySelectorAll('.scr [data-a]')].find(e => e.dataset.a === a); if (e) app.nav.set(e); return !!e; }, a);
+if (!await focus('hg:cur')) bad('controle: não achei o grupo Curtos'); await gp.frames(6);
+const path = []; for (let i = 0; i < 40; i++) { const w = await where(); if (!w) { bad('controle: cursor sumiu'); break; } if (path.length && path[path.length - 1] === w.a) break; path.push(w.a); if (w.sc && !w.in) bad('controle: o cursor parou num botão fora da vista: ' + w.a); await gp.b(13); await gp.frames(8); }
+console.log('controle, descendo:', path.join(' > ')); for (const need of ['hg:', 'hair:', 'fade:', 'razor:', 'col:hairC', 'mecha']) if (!path.some(a => a.startsWith(need))) bad('controle: descendo não passei por ' + need);
+await shot('controle1_fim_da_aba');
+await focus('hg:cur'); await gp.frames(4); await gp.b(15, 2); await gp.frames(6); let w = await where(); console.log('controle, dois para a direita nos grupos:', w?.a); if (!/^hg:/.test(w?.a || '') || w.a === 'hg:cur') bad('controle: direita não andou nos grupos'); await gp.b(0); await gp.frames(8);
+let g0 = await ev(() => document.querySelector('.scr .chips.row .chip.on')?.dataset.a); if (g0 !== w?.a) bad(`controle: A no grupo ${w?.a} não abriu (aberto: ${g0})`);
+await gp.b(13); await gp.frames(8); w = await where(); await gp.b(0); await gp.frames(8); const h1 = await ev(() => app.S.make.f.look.hair); console.log('controle, desce e aperta A:', w?.a, '→ corte', h1); if (w?.a !== 'hair:' + h1) bad('controle: A no corte não escolheu');
+await gp.b(7); await gp.frames(10); const g1 = await ev(() => document.querySelector('.scr .chips.row .chip.on')?.dataset.a); await gp.b(6, 2); await gp.frames(10); const g2 = await ev(() => document.querySelector('.scr .chips.row .chip.on')?.dataset.a); console.log('controle, gatilhos trocam de grupo:', g0, '→', g1, '→', g2); if (g1 === g0 || g2 === g1) bad('controle: gatilho não trocou de grupo');
+await focus('fade:2'); await gp.frames(4); await gp.b(0); await gp.frames(8); await focus('razor:2'); await gp.frames(4); await gp.b(0); await gp.frames(8); await see('controle2_degrade_risco', 'razor:2'); const l2 = await ev(() => { const l = app.S.make.f.look; return [l.fade, l.razor]; }); if (l2[0] !== 2 || l2[1] !== 2) bad('controle: degradê e risco não pegaram: ' + l2);
+await gp.b(5); await gp.frames(10); const t1 = await ev(() => document.querySelector('.scr nav .on,.scr .tabs .on')?.textContent.trim()); await gp.b(4); await gp.frames(10); const t2 = await ev(() => document.querySelector('.scr nav .on,.scr .tabs .on')?.textContent.trim()); console.log('controle, ombros trocam de aba:', t1, '→', t2); if (t2 !== 'Cabelo') bad('controle: os ombros não voltaram para a aba Cabelo');
+await gp.off();
+// 5) teclado: setas andam no cursor do mesmo jeito
+await p.keyboard.press('Tab'); await wait(100); const k0 = await ev(() => document.activeElement?.dataset?.a || document.activeElement?.tagName); await p.keyboard.press('Tab'); await wait(100); const k1 = await ev(() => document.activeElement?.dataset?.a || document.activeElement?.tagName); console.log('teclado, Tab:', k0, '→', k1); if (k0 === k1) bad('teclado: Tab não andou');
+await ev(() => [...document.querySelectorAll('.scr [data-a]')].find(e => e.dataset.a === 'fade:1')?.focus()); await p.keyboard.press('Enter'); await wait(200); const f3 = await ev(() => app.S.make.f.look.fade); console.log('teclado, Enter no degradê baixo:', f3); if (f3 !== 1) bad('teclado: Enter não escolheu o degradê');
 console.log(er ? `${er} erros` : 'nenhum erro');
