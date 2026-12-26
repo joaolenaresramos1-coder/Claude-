@@ -71,7 +71,7 @@ const t = (n, m, t, req, s = [], d = '') => ({ n, m, t, req, s, d });
 export const MODS = { box: 'Boxe', mt: 'Chutes e clinch', wre: 'Quedas', bjj: 'Jiu-jitsu' }, TIERS = ['Fundamento', 'Intermediário', 'Avançado'];
 /** técnica: n nome, m modalidade, t degrau (0 fundamento, 1 intermediário, 2 avançado), req o que precisa estar afiado antes, s golpes do motor (STR), d onde se usa */
 export const TEC = {
-  jab: t('Jab', 'box', 0, null, ['jab']), cross: t('Direto', 'box', 0, null, ['cross']), guard: t('Bloquear', 'box', 0, null, [], 'cru, o golpe passa mais pela guarda'), onetwo: t('Um-dois', 'box', 0, null, [], 'o segundo golpe emendado'), bJab: t('Jab no corpo', 'box', 0, null, ['bJab']),
+  jab: t('Jab', 'box', 0, null, ['jab']), cross: t('Direto', 'box', 0, null, ['cross']), guard: t('Bloquear', 'box', 0, null, [], 'segurar o golpe na guarda'), onetwo: t('Um-dois', 'box', 0, null, [], 'o segundo golpe emendado'), bJab: t('Jab no corpo', 'box', 0, null, ['bJab']),
   hookL: t('Gancho da frente', 'box', 1, 'jab', ['hookL']), upper: t('Uppercuts', 'box', 1, 'cross', ['upL', 'upR']), bodyp: t('Direto e ganchos no corpo', 'box', 1, 'bJab', ['bCross', 'bHookL', 'bHookR']), slip: t('Esquivas', 'box', 1, 'guard', [], 'tirar a cabeça do golpe'),
   hookR: t('Overhand', 'box', 2, 'hookL', ['hookR']), counter: t('Contragolpe', 'box', 2, 'slip', [], 'bate mais forte em quem está batendo'), combo: t('Sequência de 3 ou 4', 'box', 2, 'onetwo', [], 'do terceiro golpe emendado em diante'),
   lk: t('Chute baixo', 'mt', 0, null, ['lkL', 'lkR']), teep: t('Chute frontal', 'mt', 0, null, ['teep', 'teepL']), check: t('Bloquear chute', 'mt', 0, null, [], 'a canela para o chute baixo'),

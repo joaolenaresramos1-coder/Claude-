@@ -8,8 +8,8 @@ export const AULA = 24, TREINO = 6, ACERTO = 3, TETO = 10;
 const TM = [1, .6, .35], TL = [1, .8, .6];
 const A = 80, set = (L, v) => Object.fromEntries(L.split(' ').map(k => [k, v]));
 /** aula zero: todo mundo solta jab e direto, bloqueia, levanta e tenta escapar de finalização (os dois últimos crus).
- *  O resto do piso é o mínimo para ninguém ficar sem resposta: defesa de queda crua, um soco por cima no chão e o soco curto de quem é agarrado. */
-const ZERO = { jab: 70, cross: 70, guard: 70, getup: 50, subEsc: 50, sprawl: 45, gnp: 40, cPunch: 40 };
+ *  O resto do piso é o mínimo para ninguém ficar sem resposta: um-dois cru (sem ele todo golpe sai sozinho), defesa de queda crua, um soco por cima no chão e o soco curto de quem é agarrado. */
+const ZERO = { jab: 70, cross: 70, guard: 70, onetwo: 45, getup: 50, subEsc: 50, sprawl: 45, gnp: 40, cPunch: 40 };
 /** o que cada origem já traz (e os buracos de quem veio de um esporte só) */
 const START = {
   box: { ...set('jab cross guard onetwo bJab hookL upper bodyp slip', A), sprawl: 40 }, // sem bloquear chute, defesa de queda crua
@@ -19,7 +19,7 @@ const START = {
   bjj: { ...set('regd deny subEsc rnc guil arm kim mount back upa', A), getup: 70, double: 45, sprawl: 40 }, // a queda é crua e o soco no chão é novidade
   sam: { ...set('trip throw hand arm hookR', A), clinch: 50, thai: 45, getup: 60, gnp: 60, sprawl: 60 }, // as pegadas eram no kimono: agarra cru
   rua: { hookL: 50, hookR: 50, guard: 50 }, // gancho e overhand crus, guarda aberta
-  atl: {}, // só a aula zero (aprende mais rápido)
+  atl: { sprawl: 70, getup: 70 }, // só a aula zero (aprende mais rápido); o corpo de atleta já dá defesa de queda e levantar afiados
   cria: set('jab cross guard onetwo bJab lk teep check sprawl getup double regd deny subEsc rnc', 75), // fundamento das quatro modalidades
 };
 /** estilo do rival gerado -> origem parecida */
@@ -52,8 +52,8 @@ export const Golpes = {
   /** luta e sparring: cada acerto de um golpe que ele já usa ensina um pouco (use = contagem que o motor devolve em F.f[i].use) */
   luta(f, use = {}, mult = 1) { const out = []; if (!f.dom) return out; for (const k in use) { const v = f.dom[k] ?? 0; if (!TEC[k] || v < 40 || v >= 100) continue; out.push(this.add(f, k, Math.min(TETO, ACERTO * use[k]) * TL[TEC[k].t] * mult)); } return out; },
   /** frase curta do que mudou: o que aprendeu (passou de 40), o que afiou (passou de 70) e o que só subiu */
-  txt(L, n = 4) { if (!L?.length) return ''; const nv = L.filter(x => x.a < 40 && x.b >= 40), af = L.filter(x => x.a < 70 && x.b >= 70 && !nv.includes(x)), up = L.filter(x => !nv.includes(x) && !af.includes(x) && Math.floor(x.b) > Math.floor(x.a)).sort((p, q) => (q.b - q.a) - (p.b - p.a)), N = x => TEC[x.k].n.toLowerCase(), P = [];
-    if (nv.length) P.push(`aprendeu ${nv.map(N).join(', ')}`); if (af.length) P.push(`afiou ${af.map(N).join(', ')}`); if (up.length) P.push(up.slice(0, n).map(x => `${N(x)} ${Math.floor(x.b)}`).join(', ') + (up.length > n ? ` e mais ${up.length - n}` : '')); return P.length ? `Golpes: ${P.join('; ')}.` : ''; },
+  txt(L, n = 3) { if (!L?.length) return ''; const nv = L.filter(x => x.a < 40 && x.b >= 40), af = L.filter(x => x.a < 70 && x.b >= 70 && !nv.includes(x)), up = L.filter(x => !nv.includes(x) && x.b < 70 && Math.floor(x.b) > Math.floor(x.a)).sort((p, q) => (q.b - q.a) - (p.b - p.a)), fi = L.filter(x => x.a >= 70 && Math.floor(x.b) > Math.floor(x.a)).length /* o que já era afiado não entra na lista: só conta se não houver mais nada a dizer */, N = x => TEC[x.k].n.toLowerCase(), P = [];
+    if (nv.length) P.push(`aprendeu ${nv.map(N).join(', ')}`); if (af.length) P.push(`afiou ${af.map(N).join(', ')}`); if (up.length) P.push(up.slice(0, n).map(x => `${N(x)} ${Math.floor(x.b)}`).join(', ') + (up.length > n ? ` e mais ${up.length - n}` : '')); return P.length ? `Golpes: ${P.join('; ')}.` : fi ? `Golpes: ${fi === 1 ? 'um golpe afiado ficou mais firme' : fi + ' golpes afiados ficaram mais firmes'}.` : ''; },
   /** árvore para a tela: por modalidade, três degraus, cada técnica com valor, estado e o que falta */
   arvore(f, c) { const out = {}; for (const m in MODS) out[m] = [[], [], []]; for (const k in TEC) { const T = TEC[k], v = f.dom ? f.dom[k] ?? 0 : 100; out[T.m][T.t].push({ k, n: T.n, d: T.d, v, e: this.est(v), falta: this.falta(f, c, k) }); } return out; },
   /** quantos golpes ele usa em luta (crus e afiados) e quantos estão afiados */

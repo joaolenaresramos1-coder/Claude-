@@ -116,3 +116,13 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 ## 7. Sobras para limpar
 
 `key()` e `closest`/`cp` em `duo.js`; em `holds.js`, `HUG`, parte de `WAY`, `DROP.k`, `SUB.k`, `LIMP` e os golpes de `BLOW` que já têm caminho calculado; `tools/pose/guides.mjs`. Confira o uso antes de apagar: `Solo` ainda usa `KNEELUP`, `GETUP`, `STANCE` e `DOWN`, e `gUp` ainda usa `BLOW`.
+
+## 8. Carreira: o lutador novo sabe poucos golpes e aprende
+
+- **Onde fica.** Cada lutador da carreira tem `dom = { técnica: 0 a 100 }` na ficha (vai no save). Abaixo de 40 o golpe não sai e o botão de toque some; de 40 a 69 sai cru (10% a 25% mais lento, gasta mais fôlego, piora cansado); com 70 está afiado. **Sem `dom` o lutador sabe tudo afiado**: elenco, lutar agora, academia, treino dos botões e carreira salva antes disso continuam iguais.
+- **A lista.** `TEC`, `TOF` e `OPTT` no fim de `js/sim/data.js`: 48 técnicas em boxe, chutes e clinch, quedas e jiu-jitsu, três degraus. Intermediário pede o fundamento afiado; avançado pede o intermediário afiado e o treinador da área ou um camp.
+- **Aprender.** `js/world/golpes.js`: começo por origem, aula (ação da semana, um golpe escolhido na aba Golpes), treino da modalidade (leva junto o que está em andamento), sparring e luta (pelo que deu certo). Fundamento afia em 5 a 6 semanas, avançado leva meses.
+- **Na luta.** `Fighter.can()` e `raw()` em `js/sim/fight.js`; a IA escolhe só entre o que sabe (`pickKnown` em `js/sim/ai.js`). O rival novato também tem ficha. Ninguém fica sem resposta: jab, direto, bloquear, levantar, escapar de finalização e defender queda existem desde o começo.
+- **Conferir.** `node tests/golpes.mjs 40` (regras e equilíbrio de cada origem contra os primeiros rivais), `node tests/world.mjs 7 carreira` (ritmo em 3 anos; `antiga` = carreira sem ficha) e `node tests/ui.mjs tests/roteiros/golpes.js pasta 1280 720` (tela, toque com `800 380 1`, luta jogada e save antigo).
+- **Falta.** A aula ainda é automática (ganho fixo): a aula jogada no ringue entra em `on.aula` de `js/ui/career.js` passando o desempenho para `Career.do(w, 'aula', perf, tecnica)`. O novato ainda enfrenta 4 novatos e depois já pega ranqueado: falta a liga de base. Os rivais novatos não aprendem com o tempo.
+
