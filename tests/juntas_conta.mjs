@@ -6,7 +6,7 @@ const D = Math.PI / 180, Q = (x, y, z, a) => new THREE.Quaternion().setFromAxisA
 const OFF = SEG.map(s => { const d = s.endsWith('_l') ? 1 : -1; if (/clav/.test(s)) return V(d * .03, .15, 0); if (/upperarm/.test(s)) return V(d * .15, 0, 0); if (/lowerarm/.test(s)) return V(d * .28, 0, 0); if (/hand/.test(s)) return V(d * .26, 0, 0); if (/thigh/.test(s)) return V(d * .1, -.03, 0); if (/calf/.test(s)) return V(0, -.42, 0); if (/foot/.test(s)) return V(0, -.42, 0); return s === 'pelvis' ? V(0, .95, 0) : V(0, .13, 0); });
 const CD = SEG.map(s => { const d = s.endsWith('_l') ? 1 : -1; if (/clav|arm|hand/.test(s)) return V(d, 0, 0); if (/thigh|calf/.test(s)) return V(0, -1, 0); if (/foot/.test(s)) return V(0, 0, 1); return V(0, 1, 0); });
 function boneco(loc = {}) { const W = [], P = []; for (let i = 0; i < SEG.length; i++) { const p = PARENT[i], l = loc[SEG[i]] || new THREE.Quaternion(); W[i] = p < 0 ? l.clone() : W[p].clone().multiply(l); P[i] = p < 0 ? OFF[i].clone() : OFF[i].clone().applyQuaternion(W[p]).add(P[p]); } return { rig: { W, P, fix: SEG.map(() => new THREE.Quaternion()), off: OFF, restDir: CD } }; }
-let erros = 0; const prova = (nome, loc, quer, nao = []) => { const R = medir(boneco(loc)), L = R.L.filter(c => c.m !== 'cot_reto'), tem = L.map(c => c.m + (c.s ? '_' + c.s : '')), ok = quer.every(q => tem.includes(q)) && nao.every(q => !tem.includes(q)) && (quer.length || !tem.length); if (!ok) erros++; console.log(`${ok ? 'OK  ' : 'ERRO'} ${nome.padEnd(46)} acusou: ${L.map(c => `${c.m}${c.s ? '_' + c.s : ''} +${c.e.toFixed(0)} (${c.v.toFixed(0)})`).join(', ') || 'nada'}`); };
+let erros = 0; const prova = (nome, loc, quer, nao = []) => { const R = medir(boneco(loc)), L = R.L.filter(c => c.m !== 'cot_reto' && c.m !== 'quad_alto'), /* avisos não contam */ tem = L.map(c => c.m + (c.s ? '_' + c.s : '')), ok = quer.every(q => tem.includes(q)) && nao.every(q => !tem.includes(q)) && (quer.length || !tem.length); if (!ok) erros++; console.log(`${ok ? 'OK  ' : 'ERRO'} ${nome.padEnd(46)} acusou: ${L.map(c => `${c.m}${c.s ? '_' + c.s : ''} +${c.e.toFixed(0)} (${c.v.toFixed(0)})`).join(', ') || 'nada'}`); };
 // braço esquerdo solto para baixo: gira o braço em z -90; direito: +90. Guarda: braço para baixo e para a frente, cotovelo dobrado 110 graus
 const baixo = s => Q(0, 0, 1, s === 'l' ? -90 : 90), dobra = (s, a) => Q(0, 1, 0, s === 'l' ? -a : a), torce = (s, a) => Q(1, 0, 0, s === 'l' ? a : -a);
 prova('corpo em T (canônico)', {}, []);
@@ -34,7 +34,11 @@ for (const s of 'lr') {
   prova(`${s}: coxa girada 90 para fora`, { [T]: Q(0, 1, 0, g * 90) }, ['quad_gira_' + s]);
   prova(`${s}: coxa girada 80 para dentro`, { [T]: Q(0, 1, 0, -g * 80) }, ['quad_gira_' + s]);
   prova(`${s}: coxa 60 para trás`, { [T]: Q(1, 0, 0, 60) }, ['quad_ext_' + s]);
-  prova(`${s}: perna aberta 110 de lado`, { [T]: Q(0, 0, 1, g * 110) }, ['quad_abre_' + s]);
+  prova(`${s}: perna aberta 165 de lado`, { [T]: Q(0, 0, 1, g * 165) }, ['quad_abre_' + s]);
+  prova(`${s}: perna aberta 140 de lado (chute alto do jogo: passa, vira só aviso)`, { [T]: Q(0, 0, 1, g * 140) }, []);
+  prova(`${s}: coxa 110 para trás e para fora (rumo 160)`, { [T]: Q(0, 1, 0, -g * 20).multiply(Q(1, 0, 0, 110)) }, ['quad_ext_' + s]);
+  prova(`${s}: chute lateral, perna aberta 100 e joelho para cima (coxa girada 120 para fora, normal)`, { [T]: Q(0, 0, 1, g * 100).multiply(Q(0, 1, 0, g * 120)) }, []);
+  prova(`${s}: perna aberta 100 e coxa girada 80 para dentro`, { [T]: Q(0, 0, 1, g * 100).multiply(Q(0, 1, 0, -g * 80)) }, ['quad_gira_' + s]);
   prova(`${s}: chute alto de lado (coxa a 80, normal)`, { [T]: Q(0, 0, 1, g * 80), [C]: Q(1, 0, 0, 40) }, []);
   prova(`${s}: perna cruzada 60 por dentro`, { [T]: Q(0, 0, 1, -g * 60) }, ['quad_fecha_' + s]);
   prova(`${s}: coxa no peito (150)`, { [T]: Q(1, 0, 0, -150), [C]: Q(1, 0, 0, 120) }, ['quad_flex_' + s]);
