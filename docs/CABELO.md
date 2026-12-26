@@ -218,3 +218,27 @@ E olhar as folhas: o julgamento é pelo olho.
 - `prof()` devolve metros: não divida por 1000 de novo.
 - Linha do cabelo `a` = natural com a nuca comprida (americano). Família `m` cai atrás da orelha; `b` abre mais para trás.
 - Ferramenta: `bash tools/lab/cabelo_ver.sh corte m @128:12,@90:4,@180:6` refaz, empacota e fotografa de uma vez.
+
+## Turma B: crespos, tranças, dreads, presos e compridos
+
+Receitas nos blocos "ferramentas da turma B", "cacheados" e "presos" de `tools/sculpt/hair.mjs`. Nomes e dados em linhas próprias no fim de `HAIRS`/`HAIRX` (`Object.assign` em `js/gfx/looks.js`) e pesos do elenco em `HB`/`HFB` (`js/world/look.js`).
+
+| Peça | Para que serve |
+| --- | --- |
+| `rope(M, estações, o)` | corda de n lados: trança, dread, twist, rabo fora do meio. Cada estação pode ter pele própria (`sk`, `lv`) e balanço (`tw`). `flat: 1` = só a metade de cima (trança rente à cabeça) |
+| `beads(caminho, gomos, w, h)` + `BTONE` | estações de trança: gomo largo, emenda apertada, um claro e um de base. É o que se lê de longe |
+| `cornrows(M, ln, aberturas)` | tranças nagô da testa à nuca; o couro aparece entre elas porque a peça não tem casca (`lat: .5` = camada da pele raspada) |
+| `strands(M, C, fileiras, o)` | cordas que nascem no alto, deitam sobre a cabeça e caem (dreads, box braids). As dos lados acabam acima do ombro e seguem só a cabeça; as de trás são mais compridas e balançam |
+| `fall(p0, d0, L)` e `clear(p, folga)` | caminho que cai com o peso e ponto afastado do corpo: usam o campo do corpo esculpido, então nada entra no pescoço, no trapézio nem nas costas em repouso |
+| `veil(M, colunas, col, o)` e `long(nome, o)` | cortina do cabelo comprido (chanel, ondulado, comprido, cacheado comprido). Tem face de dentro: o jogo só desenha a face de fora e, sem ela, se vê através do cabelo ao lado do pescoço |
+| `pulled(M, elástico, o)` | casca de cabelo puxado com marcas de pente (rabo, coque, trança); `part: 1` = risca no meio |
+| `knot`, `midKnot`, `band`, `midBraid` | coque e pompom, elástico e trança grossa pelo meio das costas |
+| `fro(nome, o)` | crespo em volume: casca grossa de relevo irregular e pedras baixas e largas. `ball` = cresce em raio (bola do black power); `front` = mais fino sobre a testa |
+| `nubs(nome, fileiras, o)` | gomos em pé no alto (twists, dreads curtos) sobre base escura, lateral na máquina |
+| `loosen(M)` | solta do degradê os pontos a mais de 6 cm da pele (limite do formato) |
+
+O que deu certo: trança em gomos alternando claro e base · nagô sem casca · dread de 4 lados com a face de dentro escura · pontas (`ponta`) no fim de dread, trança e twist (segunda cor) · nó no alto da cabeça sem `fica` (debaixo de boné e gorro ele some; com `fica` atravessava o chapéu) · o que fica na nuca ou cai pelas costas tem `fica`.
+
+O que deu errado (não repita): twist de 3 lados torcido (vira folha pontuda: use 4 lados, ponta rombuda) · twists espalhados sobre a cabeça raspada (parece doença: base escura no alto e lateral em degradê) · black power crescendo de lado na linha do cabelo (vira aba; use `ball`) e com pedras altas de 4 lados (viram penas na silhueta; use platôs de 6 lados bem afundados) · rabo alto fino e arqueado (vira cano; use gota larga) · maria-chiquinha saindo para os lados (vira chifre; comece já caindo) · mecha do alto correndo para a frente em cabelo comprido (vira dente na testa; corra para os lados a partir da risca) · tom escuro em xadrez no loiro (arlequim) · segunda cor em pedras sorteadas do black power (remendo).
+
+Limites: uma fila só de ossos de balanço (duas tranças e a maria-chiquinha balançam juntas) · o cabelo comprido não bate no ombro: a folga é conferida só em repouso · peças com mais de 1.300 triângulos: dreads, box braids, twists, dreads curtos, chanel com franja.
