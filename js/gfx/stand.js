@@ -58,11 +58,17 @@ export class Stand {
   glue(c, L, cut, dt, w = 17) { const e = Math.exp(-w * dt), d = Math.max(dt, .001); for (const n of L) { const l = this.last[n]; if (l !== undefined) { if (cut) { this.o[n] = l - c[n]; this.w[n] = clamp(this.lv[n] || 0, -900, 900) * .6; } const x = this.o[n], v = this.w[n], b = (v + w * x) * dt; this.o[n] = (x + b) * e; this.w[n] = (v - w * b) * e; } const y = c[n] + this.o[n]; this.lv[n] = l === undefined ? 0 : (y - l) / d; this.last[n] = y; const x = this.m[n], v = this.n[n], W = 10.5, q = Math.exp(-W * dt), b = (v + W * x) * dt; this.m[n] = (x + b) * q; this.n[n] = (v - W * b) * q; c[n] = y + this.m[n]; } }
   /** pancada: empurra cabeça, peito, quadril e guarda; from: lado de onde veio (1 esquerda do corpo, -1 direita) */
   hit(e, from) {
-    const m = this.v.s.south ? -1 : 1, s = from * m, g = clamp(e.dm / 6, .18, 1.9) * (e.why === 'hit' ? 1 : .34), n = this.n, id = e.s || ''; if (e.why !== 'hit') { n.lz -= 1.3 * g; n.rz -= 1.3 * g; n.hz -= .9 * g; n.sp -= 90 * g; n.np -= 60 * g; return; }
+    const m = this.v.s.south ? -1 : 1, s = from * m, g = clamp(e.dm / 6, .18, 1.9) * (e.why === 'hit' ? 1 : .34), n = this.n, id = e.s || ''; 
+    if (e.why === 'check') { /* canela na canela: quem trava balança pouco, para o lado de onde veio o chute */ const q = clamp(e.dm / 2, .3, 1.2); n.hx -= .55 * q * s; n.sr += 70 * q * s; n.hy -= .3 * q; return; }
+    if (e.why !== 'hit') { /* na defesa o dano já chega cortado: a guarda cede pela força de quem bateu e volta. q 1 = direto forte */ const q = clamp(e.dm / 2.4, .25, 1.5); if (e.tgt === 'head') { n.lz -= .75 * q; n.rz -= .75 * q; n.np -= 75 * q; n.sp -= 55 * q; n.hz -= .35 * q; } else { n.hz -= .6 * q; n.hx -= .4 * q * s; n.sp += 45 * q; n.sr += 50 * q * s; n.lz -= .3 * q; n.rz -= .3 * q; } return; }
     if (e.tgt === 'head') { const up = /^up/.test(id), hk = /hook|^hk|lbow/i.test(id); n.np -= (up ? 560 : hk ? 120 : 400) * g; n.ny -= (hk ? 760 : 200) * g * s; n.nr += (hk ? 330 : 80) * g * s; n.sp -= (up ? 230 : hk ? 60 : 210) * g; n.sy -= (hk ? 240 : 90) * g * s; n.sr += (hk ? 210 : 50) * g * s; n.hz -= (hk ? .25 : .7) * g; n.hx += (hk ? -.5 : 0) * g * s; n.ly -= 1.1 * g; n.ry -= .9 * g; n.lx += .7 * g; n.rx -= .7 * g; n.hy -= .25 * g; }
     else if (e.tgt === 'body') { n.sp += 330 * g; n.np += 120 * g; n.hz -= 1.1 * g; n.hy -= .75 * g; n.sr -= 150 * g * s; n.ly -= 1.5 * g; n.ry -= 1.5 * g; n.lz -= .7 * g; }
     else { n.hy -= 1.05 * g; n.hx -= .8 * g * s; n.sr += 130 * g * s; n.sp += 120 * g; this.wob = Math.min(1, this.wob + .35 * g); }
   }
+  /** errou: o golpe não achou onde parar e o corpo passa um pouco do ponto (uns 3 graus de tronco e 2 cm de quadril) antes de voltar */
+  miss(e) { const n = this.n, k = /k[LR]|teep|side/.test(e.s || '') ? .6 : 1; n.sp += 95 * k; n.hz += .55 * k; n.np += 30 * k; }
+  /** chute travado na canela: dói em quem chutou, que volta pisando torto por um instante */
+  jar() { this.wob = Math.min(1, this.wob + .3); this.n.hy -= .25; }
   /** centro da cabeça do lutador v no mundo */
   static head(v, o = V()) { return o.set(0, .134, .008).multiplyScalar(v.px.headR / .115).applyQuaternion(v.rig.W[SI.head]).add(v.rig.P[SI.head]); }
   /** onde o golpe encosta: centro do punho (ou da canela) e sentido da pancada */
