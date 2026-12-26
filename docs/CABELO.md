@@ -1,0 +1,244 @@
+# Cabelos: guia para quem vai continuar
+
+O cabelo antigo era um volume liso reduzido às cegas: touca com faixa preta na testa, nuca em dentes e nenhum degradê de verdade. O sistema novo monta cada corte triângulo por triângulo, com a linha do cabelo desenhada, tom por faixa e degradê que raspa a lateral de fato.
+
+Prontos no sistema novo (homem e mulher): **raspado, curto, midfade, moicano, cacheado, rabo**. Os outros 24 (fora o careca, que é só a pele) ainda usam o sistema antigo e continuam funcionando; o jogo escolhe sozinho (peça com `v: 2` = sistema novo).
+
+## Como funciona
+
+O cabelo de um lutador é a soma de duas partes, montadas em `drawHairNew` (`js/gfx/gear.js`):
+
+1. **Camada da pele** (`scalpLayer` em `js/gfx/hair.js`). São os próprios triângulos da cabeça e da nuca, recortados na linha do cabelo, fatiados nos degraus do degradê e levantados 1,2 mm. Ela desenha a linha do cabelo, o raspado, os degraus do degradê e o risco de navalha (uma fenda na camada). Nunca fura, porque é a própria pele.
+2. **Malha do corte** (peça `p.NOME.m` e `p.NOME.f` em `assets/`). Feita pela receita do corte em `tools/sculpt/hair.mjs`, com as ferramentas de `tools/sculpt/hairkit.mjs`.
+
+O que cada ponto e cada face da malha guardam:
+
+| Dado | Para que serve |
+| --- | --- |
+| `.pos` | posição do ponto |
+| `.sk` | o ponto da pele debaixo dele: é para lá que ele vai quando o degradê passa |
+| `.lv` | a partir de qual degradê ele cola na pele (1 baixo, 2 médio, 3 alto; 0 nunca; 4 = preso à pele mas nunca some, como a base da crista) |
+| `.tw` | quanto ele balança com os ossos do rabo (0 = cabeça, até 3 = ponta) |
+| `.col` (por face) | tom: 0 base, 1 claro, 2 escuro, 3 sombra · +4 = ponta ou mecha (pega a segunda cor) · +8 = elástico · +16 = fica debaixo de boné e gorro |
+
+- **Degradê** (`look.fade` 0 a 3; `look.fadeS` = na pele): as fileiras até a linha escolhida colam na pele e as faces coladas somem. Os degraus quem desenha é a camada.
+- **Pontos presos** (`lv > 0`) são colados no triângulo da pele debaixo deles (`hairFit`) e herdam os ossos dele. Sem isso a nuca fura: a cabeça cresce 27% na proporção do jogo e o pescoço não.
+- **Chapéu**: boné, gorro e capuz deixam só as faces marcadas `fica` e a camada cobre a cabeça toda. A faixa aperta o cabelo contra a cabeça.
+- **Barba**: com degradê, a costeleta volta a escurecer para baixo até encontrar a barba.
+- **Balanço**: os ossos `tail1`, `tail2` e `tail3` (uma fila só, atrás da cabeça) balançam na luta se o corte tiver `tail: 1` na tabela `HAIRX` (ou se o id casar com a regra antiga em `setTails`, `js/gfx/fighter.js`).
+- **Primeira pessoa**: a cabeça de quem joga some inteira, com cabelo, barba e chapéu. Cabelo comprido não tampa a visão.
+
+## Arquivos
+
+| Arquivo | O que tem |
+| --- | --- |
+| `tools/sculpt/hair.mjs` | a receita de cada corte e as peças compostas (`crest`, `curls`, `tail`) |
+| `tools/sculpt/hairkit.mjs` | o kit: crânio, casca (`cap`), tubo, espeto, pedra, folga sobre a pele, gravação da peça |
+| `tools/sculpt/troca.mjs` | põe as peças refeitas no pacote sem tocar nas outras; `--confere` compara com o git |
+| `js/gfx/hair.js` | linhas do cabelo e do degradê (`HL`, `FD`), camada da pele, montagem da peça no jogo |
+| `js/gfx/gear.js` | `drawHairNew`: junta camada e malha, tons e cores |
+| `js/gfx/looks.js` | `HAIRS` (nome na tela) e `HAIRX` (dados de cada corte novo) |
+| `js/world/look.js` | `hairPlus` e a tabela `HNEW`: sorteio do cabelo novo no elenco |
+| `js/ui/maker.js` | aba Cabelo do criador (corte, cor, mechas, degradê, na pele, risco) |
+| `tools/lab/cabelos.mjs` | folha de fotos dos cortes |
+| `tools/lab/antes_depois.py` | folha de antes e depois |
+| `tools/lab/elenco_cabelo.mjs` | prova de que o sorteio só mudou o cabelo |
+| `tests/roteiros/cabelo.js` | roteiro da aba Cabelo |
+
+## Ferramentas (comandos exatos)
+
+Rode da pasta do jogo. `T` é uma pasta de rascunho qualquer.
+
+```bash
+# 1. refazer as peças e pôr no pacote (1 s cada)
+node tools/sculpt/hair.mjs m $T/n1 && node tools/sculpt/hair.mjs f $T/n1 && node tools/sculpt/troca.mjs $T/n1
+node tools/sculpt/hair.mjs m $T/n1 curto,rabo            # só alguns cortes (o arquivo da pasta passa a ter só esses)
+
+# 2. folha de fotos (3 a 12 s). Sai em SAIDA_1.jpg, SAIDA_2.jpg...
+# sem fade=, a folha usa o degradê que o corte traz (HAIRX); cor2 aceita uma cor só; vistas=@giro:altura (graus) = vista qualquer
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto,midfade fade=0 w=250 h=320 vistas=frente,quina,lado,quina2,costas,cima lado=1 por=6
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto fade=0,1,2,3 vistas=quina,costas lado=4 por=16     # os quatro degradês
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto fade=1,2,3 'extra={"fadeS":1}'                      # degradê na pele
+node tools/lab/cabelos.mjs SAIDA g=m cortes=midfade fade=2 risco=1,2,3 zoom=1.7 dy=.02 vistas=quina,lado,lado2
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto pele=0,9 cor=0,7,10 fade=2 vistas=quina,lado       # pele clara e escura, preto, loiro, grisalho
+node tools/lab/cabelos.mjs SAIDA g=f cortes=rabo cor=1 cor2=14 vistas=quina,quina2                    # segunda cor (cor2 aceita um valor só)
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto extremos=1 fade=2                                   # medidas da cabeça no máximo e no mínimo
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto chapeu=bone,gorro,faixaH,capuz vistas=quina,lado,costas
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto barba=cheia fade=0,2 zoom=1.25 vistas=quina,lado
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto 'f={"headW":1}'                                     # uma medida do rosto de cada vez
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto,rabo modo=jogo por=6                               # dentro da luta: olhos de quem joga, de perto e câmera de TV
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto,rabo fade=0,2 modo=elenco                          # foto pequena do elenco
+node tools/lab/cabelos.mjs SAIDA g=f cortes=rabo modo=balanco quadros=6 passo=5 olho=lado lado2=320 espera=420   # rabo balançando na luta
+node tools/lab/cabelos.mjs SAIDA g=m cortes=curto fade=0 zoom=3.4 dy=-.082 w=640 h=400 vistas=costas,quina2 cor=7 ss=2 'extra={"hdbg":2}'   # de perto, só a camada
+
+# 3. antes e depois (as folhas de depois têm de ser lado=1, com as 4 vistas padrão)
+node tools/lab/cabelos.mjs $T/d g=m cortes=curto,moicano fade=1 lado=1 por=2
+python3 tools/lab/antes_depois.py PASTA_DAS_FOTOS m SAIDA.jpg $T/d_1.jpg curto,moicano
+
+# 4. provas
+node tools/sculpt/troca.mjs --confere 816ebb0 '^p\.(curto|midfade|moicano|cacheado|rabo|raspado)\.'   # nada mudou no pacote fora dessas peças
+node tools/lab/elenco_cabelo.mjs grava DEPOIS.json && node tools/lab/elenco_cabelo.mjs compara ANTES.json DEPOIS.json     # os 176 do elenco de World.create(2026)
+node tools/lab/elenco_cabelo.mjs conta                                                                               # quantos lutadores com cada corte, agora
+node tests/ui.mjs tests/roteiros/cabelo.js PASTA 1280 720      # aba Cabelo (também com 800 380 1)
+```
+
+Opções da folha de fotos: `g` m ou f · `cortes` ids com vírgula ou `todos` · `modo` folha, jogo, elenco ou balanco · `pele`, `cor`, `fade`, `risco`, `barba`, `chapeu` aceitam vários valores com vírgula (uma linha para cada) · `vistas` frente, quina, lado, costas, lado2, quina2, cima, baixo · `zoom`, `dy` (sobe ou desce o quadro) · `w`, `h` tamanho de cada vista · `por` cortes por folha · `lado` colunas · `ss` nitidez · `extra` qualquer campo do visual em JSON.
+
+`hdbg` (só para conferir): `1` tira a camada da pele e mostra só a malha; `2` tira a malha e mostra só a camada. Serve para saber de qual das duas vem um defeito.
+
+O "antes" do elenco (`ANTES.json`) se faz no código de antes da frente: `git archive 816ebb0 js tools/lab assets/human.json | tar -x -C PASTA`, copiar `tools/lab/elenco_cabelo.mjs` para lá e rodar `grava` dentro dela.
+
+## Criar um corte, do começo ao fim
+
+1. **Receita** em `tools/sculpt/hair.mjs`, no bloco do tipo do corte:
+
+   ```js
+   // militar: máquina 3 em cima e 1 dos lados, linha feita na máquina
+   cut('militar', M => { const T = prof([0, 1.5, 2, 3, 5, 5.5, 5.5, 5]); cap(M, K, { ln: 'q', crown: 26, T: (a, v) => T(v), tone: (a, v) => v === 4 && a < 80 ? claro | ponta : base }); }, { ln: 'q' });
+   ```
+
+   Esse exemplo foi testado (330 triângulos, funciona com degradê), mas não está no jogo: o militar de verdade ainda é o antigo. `prof([...])` são as grossuras em milímetros, da linha do cabelo ao topo. O último argumento são os dados da peça: `ln` (linha do cabelo), `lat` (0 a 1: a cabeça fica raspada nessa força por baixo, como no moicano).
+2. **Gerar e empacotar**: `node tools/sculpt/hair.mjs m $T/n1 && node tools/sculpt/hair.mjs f $T/n1 && node tools/sculpt/troca.mjs $T/n1`. A troca avisa quantas peças ficaram iguais byte a byte e confere que não mexeu em mais nada.
+3. **Catálogo** em `js/gfx/looks.js`: o nome em `HAIRS` (corte novo) e uma entrada em `HAIRX`, mesmo vazia: `militar: { fade: 1 }`. Campos: `p` (usa a peça de outro corte), `fade` (o degradê que o corte traz), `fadeS: 1` (traz na pele), `razor` (chance de risco no sorteio), `lat: 1` (lateral raspada: o risco aparece sem degradê), `tail: 1` (tem parte que balança).
+4. **Sorteio** (só corte novo): peso na tabela `HNEW` de `js/world/look.js`, por grupo (`afr`, `asi`, `eur`, `lat`) e sexo (`h`, `f`). Não mexa em mais nada de `genLook`: a ordem do sorteio não pode mudar. Corte comprido ou preso: ponha `fade: 0` no `HAIRX` ou acrescente o id em `LONGH`, para não sair com a lateral na máquina.
+5. **Olhar**: folha de perto (homem e mulher), degradês, loiro, extremos, chapéu, barba, dentro da luta e foto do elenco. Comparar com `antes_*.jpg`.
+6. **Provar**: `elenco_cabelo.mjs compara`, `troca.mjs --confere`, os dois `tests/ui.mjs tests/roteiros/telas.js`, `tests/world.mjs 7 carreira`.
+7. Se o arquivo `assets/human.b64.json` crescer, ajuste `TOTAL` em `js/main.js`: é a soma em bytes dos arquivos de `assets/` que o jogo baixa (`ls -l assets`), arredondada. Hoje 1,85 milhão.
+
+## O kit
+
+Ângulo `a` em volta da cabeça: 0 = meio da testa, 90 = orelha, 180 = meio da nuca. A peça é só a metade direita e o jogo espelha.
+
+Corte assimétrico (risca de lado, franja varrida): `both: 1` na casca e `sym: 0` nos dados da peça. Aí `a` vai de -180 a 180 (negativo = o outro lado) e as contas que usam o ângulo precisam de `Math.abs(a)`. Testado com degradê:
+
+```js
+cut('lado', M => { const T = prof([0, 3, 4.5, 6.5, 12, 14, 13, 11]); cap(M, K, { both: 1, crown: 26, T: (a, v) => T(v) + (v >= 4 && a < 0 ? .014 : 0), edge: a => .005 * ss(54, 30, Math.abs(a)), tone: (a, v) => v < 0 ? escuro : a < 0 && v >= 4 ? claro | ponta : base }); }, { sym: 0 });
+```
+
+Esse é só o esqueleto (um lado mais alto que o outro): a risca e a onda ainda têm de ser desenhadas.
+
+Fileiras `v` da casca: 0 = linha do cabelo · 1, 2, 3 = linhas do degradê baixo, médio e alto (com 0.5, 1.5 e 2.5 no meio) · 4 = onde a cabeça arredonda · 5 e 6 = anéis do alto · 7 = redemoinho.
+
+| Ferramenta | Faz | Opções principais |
+| --- | --- | --- |
+| `cap(M, K, o)` | casca que segue o crânio | `T(a, v)` grossura · `D(a, v)` empurrão · `tone(a, v)` tom da faixa que começa em `v` (`-1` = parede da linha do cabelo) · `edge(a)` parede na linha do cabelo (franja, topete) · `ln` linha (`n` natural, `q` na máquina, `e` entradas, `r` redonda) · `crown` redemoinho para trás · `both: 1` os dois lados |
+| `crest(M, o)` | crista do meio em gomos (moicano) | `t0`, `t1` de onde até onde · `n` gomos · `h(u)` altura · `wd(u)` meia largura · `saw` vale entre gomos · `lean` deita para trás |
+| `curls(M, C, L, T, o)` | pedras de cacho sobre a casca | `L` = lista `[ângulo, fileira, raio, altura, giro]` · `tones` tom de cada pedra · `FLAT` no giro deixa uma aresta para baixo (franja) |
+| `gem(M, c, up, r, h, o)` | uma pedra facetada (cacho, coque) | `n` lados · `k` tamanho do topo chato |
+| `tube(M, caminho, sec, o)` | tubo facetado (rabo, trança, dread, elástico) | `sec(i)` = `[largura, altura]` · `n` lados · `half: 1` só a metade · `shape` `tri`, `dia`, `ngon` · `tw(i)` balanço · `cap0`, `cap1` tampas |
+| `tail(M, S, pts, tone)` | rabo de seis lados pelo meio de trás | `pts` = `[desce, vai para trás, largura, fundura]` |
+| `spike(M, c, ponta, r, n)` | espeto (pirâmide) | |
+| `M.held(lv, sk, fn)` | tudo o que `fn` criar some junto quando o degradê chega em `lv` | cachos e mechas das laterais |
+| `C.at(a, v)` | ponto da pele num ângulo e fileira quaisquer | para pousar peças |
+| `skin(t, b)` | ponto da pele pela volta do meio (`t`: 0 frente, 90 topo, 180 nuca; `b` abre para o lado) | |
+| `wrap` | sobe a casca até a pele não furar (roda sozinho no fim de `cap`) | |
+
+Linhas do cabelo e do degradê: tabelas `HL` e `FD` em `js/gfx/hair.js`, uma altura por coluna de `COLS`. O escultor e o jogo leem as mesmas tabelas. **Quem mexer numa linha tem de refazer todas as peças** (`hair.mjs m` e `f`).
+
+### Mechas, tufos e famílias de degradê (etapa 2: "mais detalhes")
+
+O detalhe de um corte vem de **mechas de verdade na malha**, postas em fileiras por cima da casca, como telha: cada fileira cobre a raiz da seguinte. A casca do alto fica no tom `escuro` (aparece nos vãos), as mechas em `base`, e algumas pontas em `claro | ponta` (é o que a segunda cor pinta).
+
+| Peça | Onde | Para que serve |
+| --- | --- | --- |
+| `lock(M, K, s, d, o)` | hairkit.mjs | uma mecha: lâmina de duas águas presa na casca, ponta solta. `seg: 3` = mais comprida e curva · `free: 1` = reta no ar (franja que sai para a frente) em vez de deitada no crânio |
+| `thatch(M, C, T, rows, o)` | hair.mjs | fileiras de mechas. `rows = [[fileira v, quantas, ângulo de, até, comprimento mm, largura mm, levanta mm, giro°, quilha mm], ...]` · `flow(a, v, p)` = para onde o cabelo corre · `mess` = bagunça em graus |
+| `tufts(M, C, T, rows, o)` | hair.mjs | tufos em pé (pirâmides): espetado e high fade. `rows = [[v, quantos, de, até, comprimento mm, largura mm], ...]` |
+| `radial(crown, sweep)`, `forward(...)`, `combed(up, dn)` | hair.mjs | os três jeitos de o cabelo correr: saindo do redemoinho, para a frente, penteado para trás |
+| `TOP(len, w, lift, k)`, `SIDE(len, w)`, `BOTH(rows)` | hair.mjs | fileiras de costume: as quatro do alto, as duas das laterais (somem com o degradê), e as mesmas nos dois lados (corte assimétrico) |
+| `quiff`, `parted`, `hawk`, `box` | hair.mjs | fábricas: topete (topete, lowfade, pompadour), risca de lado (lado; o Social é o `lado` com degradê, por `HAIRX.social.p`), crista baixa de mechas cruzadas (faux, burst), tampo reto (flat, hightop) |
+| `cap(..., { mid: n })` | hairkit.mjs | fileiras a mais entre a linha do degradê alto e onde a cabeça arredonda. Obrigatório nas famílias `t` e `b` |
+
+**Famílias de degradê** (`FDS` em js/gfx/hair.js, a mesma tabela para o escultor e para o jogo): a linha do cabelo aceita `:letra`, por exemplo `ln: 'n:t'`. Sem letra = o degradê de sempre (três linhas em volta da cabeça). `t` = americano (só costeleta, volta da orelha e pé da nuca) · `m` = mid fade de barbearia (linhas mais altas, descendo atrás da orelha) · `b` = meia-lua em volta da orelha (moicano, mullet, moicano degradê).
+
+Ponto de mecha solta não guarda a pele debaixo (`.sk` e `.lv` só cobrem os primeiros pontos da peça, os presos): foi o que fez o pacote caber. Peça simétrica pode ter mecha cruzando o meio até 5 cm.
+
+O que deu errado nesta etapa (não repita): mecha da borda caindo reta para baixo (vira tigela) · três mechas soltas lado a lado na mesma altura na testa (vira aba de boné) · faixa de trás do moicano com a mesma grossura até embaixo (vira bloco) · parede da frente do topete reta para a frente (fica preta por baixo, parece viseira: suba em rampa, `D` na fileira 0) · mecha deitada como tufo em pé (some: use `tufts`) · peça assimétrica custa o dobro (americano, lado e joãozinho têm 11 KB cada; só use `both: 1` quando o corte pede).
+
+Folha da foto do dono ao lado do jogo: `python3 tools/lab/ref_lado.py FOTO.jpg JOGO.jpg[,JOGO2.jpg] SAIDA.jpg [altura] [corte_de_cima] [corte_de_baixo]`, com a vista feita por `vistas=@giro:altura` (graus) em cabelos.mjs. As fotos do dono não entram no repositório.
+
+## O que funciona
+
+- **Redemoinho para trás** (`crown: 26`; `46` no cabelo puxado). Com o centro no topo, o alto vira guarda-chuva ou pizza e a cabeça fica pontuda.
+- **Tom por lugar, não por sorteio.** Base em quase tudo. Claro em poucas facetas grandes (faixa da franja, um gomo sim e um não). Escuro só em parede, vão e face de dentro. A faixa junto à linha do cabelo fica em `base`, para casar com a camada.
+- **Costeleta em ponta** e canto da têmpora na linha do homem: dá cara de corte feito.
+- **Franja como parede** (`edge`) em vez de aba: nasce na pele e sobe.
+- **Pedras de cacho grandes e desencontradas** (a de cima cai no vão das de baixo), com a casca escura só no alto. Na franja, pedra com `FLAT`.
+- **Rabo em gota com a ponta cortada** e a face de dentro escura.
+- **Conferir com cabelo loiro (`cor=7`) e de perto.** No castanho quase todo defeito some.
+- **`hdbg`** para saber se o defeito é da malha ou da camada.
+
+## O que não funciona (já tentado)
+
+- Painel grande em tom escuro (atrás da cabeça, em leque no redemoinho): no loiro vira buraco ou mancha verde.
+- Alternar claro e base em todas as colunas: vira guarda-sol listrado.
+- Picote (`chop`) até o redemoinho: vira estrela. Ele some perto do centro (`CW`).
+- Pedras de cacho pequenas e espalhadas sobre casca escura: vira pipoca.
+- Pedras soltas na borda da nuca: bolas penduradas.
+- Rabo afinando até virar agulha; crista fina em lâmina (de frente parece prego).
+- Conferir só os pontos da pele na folga: a pele fura no meio do triângulo. A folga (`wrap`) confere pontos, meios de aresta e centros.
+- `crown` acima de uns 50: o redemoinho desce abaixo da fileira 4 na nuca e a casca dobra.
+- Peso de balanço fora da altura dos ossos do rabo: ele gira em volta de um ponto longe e levanta feito tábua (use `twY`).
+- Pintar o cabelo no mapa da pele da nuca: abaixo de 1,667 m parte dos triângulos é do mapa do tronco e a tinta vira dente. Por isso a camada é malha.
+
+## Limites conhecidos
+
+- O rabo balança pouco com o lutador parado em guarda.
+- Só existe uma fila de ossos de balanço: duas tranças balançam juntas.
+- Cabelo comprido solto não bate no ombro nem nas costas.
+- De frente, o rabo de cavalo parece um corte curto (o rabo fica atrás da cabeça). Um rabo alto resolve: está no plano.
+- Ponto a mais de 63 mm da pele não pode entrar no degradê (limite do formato): parte alta fica com `lv: 0`.
+
+## Conferir antes de entregar
+
+| Comando | Tem de dar |
+| --- | --- |
+| `node tools/sculpt/troca.mjs --confere 816ebb0 'REGEX_DOS_SEUS_CORTES'` | "nada mudou fora de ..." |
+| `node tools/lab/elenco_cabelo.mjs compara ANTES.json DEPOIS.json` | "só cabelo, degradê, risco e cor do cabelo mudaram" |
+| `node tests/ui.mjs tests/roteiros/telas.js PASTA 1280 720` e `... 800 380 1` | "nenhum erro" |
+| `node tests/ui.mjs tests/roteiros/cabelo.js PASTA 1280 720` | "nenhum erro" |
+| `node tests/world.mjs 7 carreira` | "tudo certo" |
+| `node tests/sim.mjs 30` | tudo OK |
+
+E olhar as folhas: o julgamento é pelo olho.
+
+## Mexidas fora dos arquivos do cabelo
+
+- `js/gfx/fighter.js`: uma linha nova de `import` e a condição de `setTails`, que agora também aceita `tail: 1` da tabela `HAIRX`.
+- `js/gfx/gear.js`, `js/world/look.js`, `js/ui/maker.js`: uma linha de `import` do cabelo novo em cada um.
+- `js/main.js`: só o número `TOTAL` da barra de carregamento.
+
+## Mecha que afina, tufo grosso e o que as fotos do dono ensinaram
+
+- `lock` (tools/sculpt/hairkit.mjs) faz um gomo que afina da raiz à ponta, com quilha (`h`, ou `kf` em fração da largura no `thatch`), barriga (`arc`), ponta rombuda (`blunt`), ponta que foge de lado (`curl`) e quilha fora do meio (`ko`). Mecha solta (`free`) vem fechada por baixo: o jogo só desenha a face de fora.
+- `thatch` nunca faz duas mechas iguais (`jl`, `jw`, `jv`, `mess`); `lk(a, v)` encurta por lugar (lados, frente). `tufts` faz tufos curtos e grossos (topo texturizado, militar, high fade).
+- Volume: a casca do alto tem de ter 3 a 4,5 cm (americano 37 mm, mid fade 44, moicano 47). Com 2 cm o corte fica colado na cabeça.
+- Degradê: desenhe as linhas da família pensando no que a massa deixa ver; confira com `'extra={"hdbg":2}'`. Três faixas visíveis pedem degraus altos (a cor mistura em luz).
+- Frente: faixa da testa em tom de base e com pouco avanço; escura e avançada vira viseira. Franja que avança = gomos soltos, não mecha deitada (deitada desce pela testa e vira dente).
+- `prof()` devolve metros: não divida por 1000 de novo.
+- Linha do cabelo `a` = natural com a nuca comprida (americano). Família `m` cai atrás da orelha; `b` abre mais para trás.
+- Ferramenta: `bash tools/lab/cabelo_ver.sh corte m @128:12,@90:4,@180:6` refaz, empacota e fotografa de uma vez.
+
+## Turma B: crespos, tranças, dreads, presos e compridos
+
+Receitas nos blocos "ferramentas da turma B", "cacheados" e "presos" de `tools/sculpt/hair.mjs`. Nomes e dados em linhas próprias no fim de `HAIRS`/`HAIRX` (`Object.assign` em `js/gfx/looks.js`) e pesos do elenco em `HB`/`HFB` (`js/world/look.js`).
+
+| Peça | Para que serve |
+| --- | --- |
+| `rope(M, estações, o)` | corda de n lados: trança, dread, twist, rabo fora do meio. Cada estação pode ter pele própria (`sk`, `lv`) e balanço (`tw`). `flat: 1` = só a metade de cima (trança rente à cabeça) |
+| `beads(caminho, gomos, w, h)` + `BTONE` | estações de trança: gomo largo, emenda apertada, um claro e um de base. É o que se lê de longe |
+| `cornrows(M, ln, aberturas)` | tranças nagô da testa à nuca; o couro aparece entre elas porque a peça não tem casca (`lat: .5` = camada da pele raspada) |
+| `strands(M, C, fileiras, o)` | cordas que nascem no alto, deitam sobre a cabeça e caem (dreads, box braids). As dos lados acabam acima do ombro e seguem só a cabeça; as de trás são mais compridas e balançam |
+| `fall(p0, d0, L)` e `clear(p, folga)` | caminho que cai com o peso e ponto afastado do corpo: usam o campo do corpo esculpido, então nada entra no pescoço, no trapézio nem nas costas em repouso |
+| `veil(M, colunas, col, o)` e `long(nome, o)` | cortina do cabelo comprido (chanel, ondulado, comprido, cacheado comprido). Tem face de dentro: o jogo só desenha a face de fora e, sem ela, se vê através do cabelo ao lado do pescoço |
+| `pulled(M, elástico, o)` | casca de cabelo puxado com marcas de pente (rabo, coque, trança); `part: 1` = risca no meio |
+| `knot`, `midKnot`, `band`, `midBraid` | coque e pompom, elástico e trança grossa pelo meio das costas |
+| `fro(nome, o)` | crespo em volume: casca grossa de relevo irregular e pedras baixas e largas. `ball` = cresce em raio (bola do black power); `front` = mais fino sobre a testa |
+| `nubs(nome, fileiras, o)` | gomos em pé no alto (twists, dreads curtos) sobre base escura, lateral na máquina |
+| `loosen(M)` | solta do degradê os pontos a mais de 6 cm da pele (limite do formato) |
+
+O que deu certo: trança em gomos alternando claro e base · nagô sem casca · dread de 4 lados com a face de dentro escura · pontas (`ponta`) no fim de dread, trança e twist (segunda cor) · nó no alto da cabeça sem `fica` (debaixo de boné e gorro ele some; com `fica` atravessava o chapéu) · o que fica na nuca ou cai pelas costas tem `fica`.
+
+O que deu errado (não repita): twist de 3 lados torcido (vira folha pontuda: use 4 lados, ponta rombuda) · twists espalhados sobre a cabeça raspada (parece doença: base escura no alto e lateral em degradê) · black power crescendo de lado na linha do cabelo (vira aba; use `ball`) e com pedras altas de 4 lados (viram penas na silhueta; use platôs de 6 lados bem afundados) · rabo alto fino e arqueado (vira cano; use gota larga) · maria-chiquinha saindo para os lados (vira chifre; comece já caindo) · mecha do alto correndo para a frente em cabelo comprido (vira dente na testa; corra para os lados a partir da risca) · tom escuro em xadrez no loiro (arlequim) · segunda cor em pedras sorteadas do black power (remendo).
+
+Limites: uma fila só de ossos de balanço (duas tranças e a maria-chiquinha balançam juntas) · o cabelo comprido não bate no ombro: a folga é conferida só em repouso · peças com mais de 1.300 triângulos: dreads, box braids, twists, dreads curtos, chanel com franja.

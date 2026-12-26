@@ -1,0 +1,78 @@
+// Contato: nenhum braço ou perna atravessa corpo. Roda depois que os dois têm pose e empurra cada membro para fora de troncos, cabeças,
+// outros membros, lona e grade. Guarda o desvio de um quadro para o outro: sai na hora, volta devagar, nunca treme.
+import * as THREE from 'three'; import { closest, cp } from './proxy.js'; import { SI, PARENT } from './pose.js'; import { clamp } from '../core/rng.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), KEY = ['al', 'ar', 'll', 'lr'], Y = V(0, 1, 0), WALL = Array.from({ length: 8 }, (_, k) => { const a = k * Math.PI / 4 + Math.PI / 8; return V(Math.cos(a), 0, Math.sin(a)); }), AP = 4.70;
+const n1 = V(), n2 = V(), d1 = V(), qk = new THREE.Quaternion();
+/** membros de um lutador, com suas cápsulas e o desvio guardado */
+function limbs(v) {
+  if (v.ctl) return v.ctl; const C = v.px.caps, r = v.b.rest; v.trunk = C.filter(c => c.k === 'T' || c.k === 'H'); return v.ctl = KEY.map(k => { const arm = k[0] === 'a', q = k[1], i = SI[(arm ? 'upperarm_' : 'thigh_') + q], up = C.find(c => c.s === i), lo = C.find(c => c.s === i + 1); let en; if (arm) en = C.find(c => c.k === 'F' && c.side === q); else { const f = r['foot_' + q], b = r['ball_' + q]; en = { s: i + 2, k: 'S', side: q, a: V(0, -.035, -.01), b: b.h.clone().sub(f.h).add(V(0, .012, .01)), r: .040, A: V(), B: V() }; } return { v, k, arm, q, i, up, lo, en, M: V(), E: V(), m0: V(), e0: V(), oM: V(), oE: V(), w0: [0, 1, 2].map(() => new THREE.Quaternion()), w1: [0, 1, 2].map(() => new THREE.Quaternion()), wt: 1, hold: 0, res: 0 }; });
+}
+const cap = (r, c) => { const P = r.P[c.s], W = r.W[c.s]; c.A.copy(c.a).applyQuaternion(W).add(P); c.B.copy(c.b).applyQuaternion(W).add(P); }, up3 = l => { const r = l.v.rig; cap(r, l.up); cap(r, l.lo); cap(r, l.en); };
+/** leva a junta do meio e a ponta para novas posições mantendo o tamanho dos ossos; a mão acompanha o antebraço */
+function bend(l, m, e) {
+  const r = l.v.rig, i = l.i, T = r.P[i + 2].clone().add(e), pole = r.P[i + 1].clone().add(m), w0 = r.W[i + 1].clone(); const L = r.off[i + 1].length() + r.off[i + 2].length(); { const d = T.clone().sub(r.P[i]), n = d.length(); if (n > L * .995) T.copy(r.P[i]).addScaledVector(d, L * .995 / n); }
+  r.ik(i, T, 1, pole); if (l.arm || !l.hold) r.W[i + 2].premultiply(qk.copy(w0).invert().premultiply(r.W[i + 1])); up3(l);
+}
+/** soma o empurrão de um contato: n sai do obstáculo, d é quanto entrou */
+function push(l, part, s, n, d, M, E) {
+  if (part === 'up') { M.addScaledVector(n, d / Math.max(.35, s) * 1.05); if (!l.hold) E.addScaledVector(n, d * .35); return; }
+  if (part === 'en') s = 1; const k = d / ((1 - s) * (1 - s) + s * s); if (l.hold) { M.addScaledVector(n, d * Math.min(3, 1 / Math.max(.3, 1 - s))); return; } M.addScaledVector(n, k * (1 - s) * 1.1); E.addScaledVector(n, k * (part === 'en' ? 1 : s) + (s < .5 && part !== 'en' ? d * .3 : 0));
+}
+const grab = (l, w) => { for (let j = 0; j < 3; j++) w[j].copy(l.v.rig.W[l.i + j]); }, lay = (l, w) => { const r = l.v.rig; for (let j = 0; j < 3; j++) r.W[l.i + j].copy(w[j]); for (let j = 1; j < 3; j++) r.P[l.i + j].copy(r.off[l.i + j]).applyQuaternion(r.W[l.i + j - 1]).add(r.P[l.i + j - 1]); up3(l); };
+const strong = (l, o) => { const v = l.v, A = v.s.act; if (!A || A.k !== 'str' || A.feint) return 0; const s = A.s, T = A.t * A.sp, leg = s.limb === 'foot' || s.limb === 'knee'; if (leg === l.arm) return 0; if ((A.arm || v.side(A.side)) !== l.q) return 0; if (T < s.hit * .35 || T > s.hit + .20) return 0; const b = o?.s.block; return b && ((b === 1 && s.tgt === 'head') || (b === 2 && s.tgt === 'body')) ? .5 : 1; };
+/** a, b: lutadores com pose pronta. o.solo: só corpo próprio */
+export function settle(a, b, F, dt, o = {}) {
+  const act = v => v && v.b.root.visible && v.rig && v.mode !== 'rag' && v.mode !== 'show' && v.mode !== 'stool', A = [a, b].filter(act); if (!A.length) return; const all = []; for (const v of [a, b]) if (v) { limbs(v); for (const l of v.ctl) if (l.arm) { l.r0 ??= l.en.r; l.en.r = l.r0 * (1 - (v.dz ? .36 * (v.open?.[l.q] || 0) : 0)); } /* mão aberta é mais fina que o punho */ v.px.up(v.rig); for (const l of v.ctl) cap(v.rig, l.en); }
+  if (A.length === 2 && !o.solo) apart(a, b, F, dt);
+  for (const v of A) { const w = v === a ? b : a, G = v.mode === 'gr'; for (const l of v.ctl) { const r = v.rig, i = l.i; l.o = w; l.m0.copy(r.P[i + 1]); l.e0.copy(r.P[i + 2]); l.st = strong(l, w); const f = v.mode === 'stand' && v.sta.ft?.[l.q], kick = !l.arm && l.st || (!l.arm && v.s.act?.k === 'str' && v.s.act.s.limb === 'foot' && v.side(v.s.act.side) === l.q); l.kick = kick; l.hold = !l.arm && !kick && (v.mode === 'stand' || v.mode === 'cl' || v.mode === 'up'); l.free = v.hug?.[l.k] || 0; l.tt = v.dz ? v.tt?.[l.k] || 0 : 0; /* pegada apertada: o membro passa espremido entre os corpos */ void f; const k = Math.exp(-dt * (l.st ? 26 : G ? 9 : 13)); l.M.multiplyScalar(k); l.E.multiplyScalar(k); all.push(l); } }
+  const G2 = A.length === 2 && !o.solo && a.mode === 'gr' && b.mode === 'gr', dev = l => { const r = l.v.rig, i = l.i; l.M.subVectors(r.P[i + 1], l.m0).clampLength(0, .34); l.E.subVectors(r.P[i + 2], l.e0).clampLength(0, .34); };
+  const solve = N => { for (const l of all) l.res = 0; for (let it = 0; it < N; it++) {
+    let any = 0; for (const l of all) {
+      const v = l.v, w = l.o, M = V(), E = V(); let hit = 0; const test = (c, part, d, tol, wt, f) => { if (c === d) return; const ls = closest(c.A, c.B, d.A, d.B), p = c.r + d.r - tol - ls; if (p <= 0) return; if (f && !f(cp.s, cp.t)) return; hit = 1; push(l, part, cp.s, cp.n, Math.min(p, .12) * wt, M, E); };
+      // corpo próprio
+      if (l.arm) { for (const c of v.trunk) { const h = c.k === 'H'; test(l.lo, 'lo', c, h ? .010 : .018, 1); test(l.en, 'en', c, h ? .012 : .010, 1); test(l.up, 'up', c, h ? .02 : .05, .8, s => s > .55); } const m = v.ctl[l.k === 'al' ? 1 : 0], wt = l.st ? 0 : m.st ? 1 : .55; if (wt) for (const c of [m.lo, m.en]) { test(l.lo, 'lo', c, .012, wt); test(l.en, 'en', c, .006, wt); } for (const g of [v.ctl[2], v.ctl[3]]) for (const c of [g.up, g.lo]) { test(l.lo, 'lo', c, .02, 1); test(l.en, 'en', c, .012, 1); } }
+      else { const m = v.ctl[l.k === 'll' ? 3 : 2], wt = l.kick ? 1 : m.kick ? 0 : .55; if (wt) { for (const c of [m.lo, m.en]) { test(l.lo, 'lo', c, .012, wt); test(l.en, 'en', c, .008, wt); } test(l.lo, 'lo', m.up, .03, wt, s => s > .25); if (v.mode !== 'gr') test(l.up, 'up', m.lo, .03, wt * .6, s => s > .5); } if (v.mode === 'gr') for (const c of v.trunk) if (c.k === 'T') test(l.lo, 'lo', c, .03, 1, s => s > .3); }
+      // rival
+      if (w && !o.solo) {
+        const G = v.mode === 'gr', fr = l.free; for (const c of w.trunk) { const h = c.k === 'H', t = (l.st && l.arm ? .016 : .010) + l.tt; test(l.lo, 'lo', c, t + fr * .012, 1); test(l.en, 'en', c, t, 1); test(l.up, 'up', c, .025 + fr * .02 + l.tt, 1, s => s > (G ? .3 : .45)); void h; }
+        for (const m of w.ctl) { let wt = .5; if (l.arm && m.arm) wt = l.st > m.st ? (l.st === 1 ? 0 : .5) : m.st > l.st ? (m.st === 1 ? 1 : .5) : .5; else if (l.arm) wt = m.st || !act(w) ? 1 : m.hold ? 1 : .7; else if (m.arm) wt = l.st || !act(w) ? 0 : l.hold ? 0 : .3; else wt = l.kick ? 1 : m.kick ? 0 : .5; if (!act(w)) wt = 1; if (!wt) continue; const mu = m.up, ml = m.lo, me = m.en, tl = (l.arm && m.arm ? .008 : .014) + Math.max(l.tt, m.tt || 0); for (const c of [ml, me, mu]) { test(l.lo, 'lo', c, tl, wt, c === mu ? (s, t) => t > .25 : null); test(l.en, 'en', c, tl * .7, wt, c === mu ? (s, t) => t > .2 : null); test(l.up, 'up', c, tl + .008, wt, (s, t) => s > .3 && (c !== mu || t > .3)); } }
+      }
+      // lona e grade
+      const r = v.rig, i = l.i; if (l.arm || !l.hold) { for (const [c, part] of [[l.en, 'en'], [l.lo, 'lo']]) for (const [p, s] of [[c.A, 0], [c.B, 1]]) { if (part === 'en' && l.arm && s) continue; const d = c.r * (part === 'lo' && !s ? .8 : 1) - p.y; if (d > .002) { hit = 1; push(l, part, part === 'en' ? 1 : s, Y, d, M, E); } } const R = r.P[i + 1]; if (R.x * R.x + R.z * R.z > 11) for (const n of WALL) for (const [c, part] of [[l.en, 'en'], [l.lo, 'lo']]) { const d = c.B.dot(n) + c.r - AP; if (d > 0) { hit = 1; push(l, part, 1, n1.copy(n).negate(), d, M, E); } if (part === 'lo') { const g = c.A.dot(n) + c.r - AP; if (g > 0) { hit = 1; push(l, part, 0, n1.copy(n).negate(), g, M, E); } } } }
+      if (!hit) continue; any = 1; if (it === N - 1) l.res = M.length() + E.length(); M.clampLength(0, .14); E.clampLength(0, .12); if (l.hold) E.set(0, 0, 0); bend(l, M, E);
+    } if (!any) break;
+  } };
+  if (G2) for (const l of all) grab(l, l.w0); for (const l of all) if (l.M.lengthSq() + l.E.lengthSq() > 1e-7) bend(l, l.M, l.hold ? V() : l.E); solve(o.it || 5); for (const l of all) dev(l); if (G2) untie(a, all, dt, solve, dev);
+  for (const v of A) { v.rig.fk(); v.rig.apply(); }
+}
+/** agarrados, um membro pode ficar preso do lado errado do outro. De tempos em tempos resolve tudo outra vez a partir da pose pedida;
+    se dá para ficar bem mais perto dela, troca de solução e o membro atravessa o caminho em poucos quadros, uma vez só */
+function untie(a, all, dt, solve, dev) {
+  const T = a.tie ||= { n: 0, w: 0, cd: 0 }; T.cd -= dt; const cost = l => (l.M.length() + l.E.length()) * (l.arm ? .8 : 1) + l.res * 2;
+  if (T.w <= 0 && T.cd <= 0 && ++T.n % 5 === 0) {
+    const was = all.map(l => { grab(l, l.w1); return { M: l.M.clone(), E: l.E.clone(), c: cost(l) }; }); for (const l of all) lay(l, l.w0); solve(8); let sum = 0, top = 0; all.forEach((l, k) => { dev(l); const g = was[k].c - cost(l); sum += g; top = Math.max(top, g); });
+    if (sum > .10 && top > .09) { all.forEach((l, k) => { l.oM.subVectors(was[k].M, l.M); l.oE.subVectors(was[k].E, l.E); }); T.w = 1; T.cd = .35; T.c = (T.c || 0) + 1; } else all.forEach((l, k) => { l.M.copy(was[k].M); l.E.copy(was[k].E); lay(l, l.w1); });
+  }
+  if (T.w > 0) { T.w -= dt / .24; const w = Math.max(0, T.w), e = w * w * (3 - 2 * w); if (e > 0) for (const l of all) if (l.oM.lengthSq() + l.oE.lengthSq() > 1e-6) bend(l, l.oM.clone().multiplyScalar(e), l.oE.clone().multiplyScalar(e)); }
+}
+/** em pé, tronco e cabeça não se atravessam: cada um cede metade inclinando a coluna */
+function apart(a, b, F, dt) {
+  const sh = 1 - Math.max(a.sh?.w || 0, b.sh?.w || 0); /* no bote o ombro encosta no quadril: quem cuida do espaço é a pose da queda */
+  const st = v => (v.mode === 'stand' || v.mode === 'cl') && !v.dz; for (const v of [a, b]) { v.bk ||= V(); v.bk.multiplyScalar(Math.exp(-dt * 9)); } if (!st(a) && !st(b)) return; const go = (v, d) => { if (d.lengthSq() < 1e-8) return; const r = v.rig, h = .42 * v.k, ax = n1.set(d.z, 0, -d.x), l = ax.length(); if (l < 1e-5) return; r.spin(SI.spine_01, qk.setFromAxisAngle(ax.divideScalar(l), clamp(l / h, 0, .5))); v.px.up(r); for (const q of v.ctl) cap(r, q.en); }; if (st(a)) go(a, a.bk); if (st(b)) go(b, b.bk);
+  for (let it = 0; it < 3; it++) { let dm = .008, n = null; for (const c of a.trunk) for (const d of b.trunk) { const l = closest(c.A, c.B, d.A, d.B), p = (c.r + d.r - l) * sh; if (p > dm) { dm = p; n = n2.copy(cp.n); } } if (!n) break; n.y = 0; if (n.lengthSq() < 1e-4) n.set(a.s.x - b.s.x, 0, a.s.z - b.s.z); n.normalize(); const wa = st(a) ? st(b) ? .5 : 1 : 0; d1.copy(n).multiplyScalar(dm * 1.1 * wa); if (wa) { a.bk.add(d1); go(a, d1.clone()); } d1.copy(n).multiplyScalar(-dm * 1.1 * (1 - wa)); if (wa < 1) { b.bk.add(d1); go(b, d1.clone()); } a.bk.clampLength(0, .2); b.bk.clampLength(0, .2); }
+}
+const u0 = V(), n0 = V(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+/** última passada: cotovelo, joelho, mão, pé e cabeça nunca trocam de lado de um quadro para o outro; o que mudou demais chega em alguns quadros */
+export function steady(v, dt) {
+  const r = v.rig, W = r.W, P = r.P, on = v.mode === 'stand' || v.mode === 'cl' || v.mode === 'gr' || v.mode === 'up'; limbs(v); let M = v.mem; const fresh = !M; if (fresh) M = v.mem = { l: v.ctl.map(() => ({ n: V(), u: V(), q: new THREE.Quaternion(), w: new THREE.Quaternion() })), h: new THREE.Quaternion(), hy: V(0, 0, 1) }; const lim = on && !fresh && !M.cut; M.cut = 0; let ch = 0;
+  // cabeça em relação ao peito
+  { const q = qa.copy(W[3]).invert().multiply(W[5]), a = M.h.angleTo(q), m = 21 * dt; if (lim && a > m) { M.h.rotateTowards(q, m); W[5].copy(W[3]).multiply(M.h); W[4].copy(W[3]).slerp(W[5], .5); r.fk(4); ch = 1; } else M.h.copy(q); }
+  v.ctl.forEach((l, k) => {
+    const c = M.l[k], i = l.i, S = P[i], T = P[i + 2], u = u0.subVectors(T, S); if (u.lengthSq() < 1e-6) return; u.normalize(); const n = n0.set(l.arm ? 0 : 1, l.arm ? (l.q === 'l' ? -1 : 1) : 0, 0).applyQuaternion(qa.copy(r.fix[i]).invert()).applyQuaternion(W[i]); n.addScaledVector(u, -n.dot(u)); if (n.lengthSq() < 1e-5) return; n.normalize(); /* normal do plano em que o membro dobra */
+    if (lim) { const p = c.n.applyQuaternion(qa.setFromUnitVectors(c.u, u)); p.addScaledVector(u, -p.dot(u)).normalize(); const a = Math.atan2(d1.crossVectors(p, n).dot(u), p.dot(n)), m = (l.arm ? 17 : 14) * dt; if (Math.abs(a) > m) { const q = qa.setFromAxisAngle(u, Math.sign(a) * m - a); W[i].premultiply(q); W[i + 1].premultiply(q); if (l.arm) W[i + 2].premultiply(q); n.applyQuaternion(q); r.fk(i); ch = 1; } }
+    c.n.copy(n); c.u.copy(u); const e = W[i + 2], rel = qb.copy(W[i + 1]).invert().multiply(e); if (lim) { const m = 19 * dt, a = c.q.angleTo(rel), b = c.w.angleTo(e); if (a > m && b > m) { if (l.arm || a < b) { e.copy(W[i + 1]).multiply(c.q.clone().rotateTowards(rel, m)); } else e.copy(c.w.clone().rotateTowards(e, m)); ch = 1; } } c.w.copy(e); c.q.copy(qb.copy(W[i + 1]).invert().multiply(e));
+  });
+  // trava final: nenhuma junta gira mais rápido do que um corpo consegue
+  if (!M.j) M.j = W.map(() => new THREE.Quaternion()); for (const l of v.ctl) for (const q of [0, 1]) { const i = l.i + q, p = PARENT[i], rel = qb.copy(W[p]).invert().multiply(W[i]), m = (l.arm ? q ? 34 : 25 : q ? 32 : 21) * dt; if (lim && M.jo && M.j[i].angleTo(rel) > m) { const d = qa.copy(W[i]).invert(); M.j[i].rotateTowards(rel, m); W[i].copy(W[p]).multiply(M.j[i]); d.premultiply(W[i]); /* o resto do membro acompanha */ for (let k = i + 1; k <= l.i + 2; k++) W[k].premultiply(d); ch = 1; } else M.j[i].copy(rel); } M.jo = 1;
+  if (ch) { r.fk(); r.apply(); }
+}

@@ -1,0 +1,3 @@
+// junta poses resolvidas (saída do bake com nomes) em js/gfx/poses.js, trocando as que já existem. uso: node tools/pose/add.mjs saida.json...
+import fs from 'fs'; const F = new URL('../../js/gfx/poses.js', import.meta.url).pathname, { POSES } = await import(F); for (const f of process.argv.slice(2)) Object.assign(POSES, JSON.parse(fs.readFileSync(f)));
+const s = fs.readFileSync(F, 'utf8'), head = s.slice(0, s.indexOf('export const POSES')); fs.writeFileSync(F, head + 'export const POSES = {\n' + Object.keys(POSES).map(n => `  ${n}: ${JSON.stringify(POSES[n]).replace(/"(\w+)":/g, '$1:')},`).join('\n') + '\n};\n'); console.log(Object.keys(POSES).length, 'poses', (fs.statSync(F).size / 1024).toFixed(0), 'KB');

@@ -1,0 +1,1 @@
+{"name":"octogono","private":true,"type":"module","scripts":{"test":"node tests/sim.mjs 120"}}

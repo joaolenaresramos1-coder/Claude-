@@ -1,0 +1,75 @@
+# Na Grade: guia rápido para quem vai continuar
+
+Jogo de MMA em primeira pessoa no navegador (three.js, sem instalar nem compilar). Está jogável do começo ao fim. O detalhe de cada coisa (o que estava sendo feito, erros conhecidos, melhorias) está em **`docs/COMPLEMENTO.md`**: leia antes de mexer na luta.
+
+## O que o dono do jogo quer
+
+- Luta em primeira pessoa com a mecânica completa de um jogo tipo UFC. Tática e ordem do córner têm de acontecer de verdade, nunca ser enfeite.
+- **Movimento natural é o que mais importa.** As reclamações foram sempre de braço torto, mão atravessando corpo e luta confusa.
+- Low poly limpo, cor chapada, "só que um pouco mais detalhado". Cada lutador diferente do outro. Tudo modelado por código aqui: nada de modelo pronto do Blender ou MakeHuman.
+- Proporção de corpo e categorias de peso como na vida real.
+- Modos: lutar agora, carreira, academia (treinador), criar lutador, elenco e treino dos botões.
+- Na carreira o lutador começa 0-0 e não se escolhe vitória nem derrota. Isso só existe no criador do elenco.
+- Entrada, música e comemoração próprias de cada lutador.
+- Tudo funciona com controle de videogame, teclado e toque.
+- Nomes e marcas inventados: nada de UFC, "Octagon" ou lutador real.
+- Conversa em português, curta e simples. Ele costuma usar o celular e gosta de ver fotos do resultado.
+
+## Primeiro pedido dele: feito
+
+**Os avisos que pulavam na tela a cada golpe saíram**: "Acertou", "Em cheio!", "Contragolpe!", "Bloqueou", "Travou", "Errou", "Longe", "Esquivou", "Pegou no rosto", "Pegou no corpo", "Você bloqueou" e parecidos, e também as frases de golpe da legenda. Não volte com texto nenhum de resultado de golpe.
+
+- Quem conta o que aconteceu é o som (um para cada desfecho: limpo, bloqueio, canela, vento do erro), a tremida, a parada no impacto do golpe forte, o respingo, a poeira na guarda, a reação do corpo e a vibração. Fica em `handle()` e `whiff()` de `js/gfx/stage.js`, `js/core/audio.js`, `js/gfx/fx.js`, `js/gfx/stand.js` (`hit`, `miss`, `jar`) e `js/ui/pad.js`.
+- Ficaram, e desligam na opção "Avisos na tela": a seta vermelha de onde vem o golpe, o aviso "Queda! Segure..." e a régua de distância.
+- Ficaram as legendas que dizem algo novo: queda, posição, corte, knockdown, finalização, árbitro. **Falta ele dizer** se quer tirar também "X defendeu a queda." e "X não deixou passar." (listas `stuff` e `deny` em `js/ui/calls.js`).
+- Ninguém ouviu os sons novos nem sentiu a vibração num celular de verdade: o teste só confere que cada um toca na hora certa. Se ele reclamar de volume ou timbre, é em `js/core/audio.js`.
+
+## Começar
+
+O jogo inteiro está no ramo `claude/blissful-cannon-oghzn6`, com pedido de envio aberto para o `main` (nº 1). Enquanto ele não entrar, o `main` só tem o arquivo inicial.
+
+```bash
+git fetch origin claude/blissful-cannon-oghzn6 && git merge FETCH_HEAD   # se a pasta js/ não existir
+python3 -m http.server 8080                                           # joga em http://localhost:8080
+```
+
+## Conferir antes de entregar (cada um leva 1 minuto ou menos)
+
+| Comando | Confere |
+| --- | --- |
+| `node tests/sim.mjs 30` | cada ordem do córner muda a luta (tudo tem de dar OK) |
+| `node tests/world.mjs 7 carreira` | anos de carreira sem erro (troque por `academia`) |
+| `node tests/ui.mjs tests/roteiros/telas.js pasta 1280 720` | todas as telas, com foto |
+| `node tests/ui.mjs tests/roteiros/clinch.js pasta 800 380 1` | botões de toque em cada posição |
+| `node tests/ui.mjs tests/roteiros/semavisos.js pasta 1280 720` | nenhuma palavra de resultado de golpe na tela |
+| `node tests/ui.mjs tests/roteiros/resposta.js pasta 1280 720` | cada desfecho de golpe responde por som, câmera, partícula, corpo e vibração |
+| `node tests/ui.mjs tests/roteiros/cabelo.js pasta 1280 720` | aba Cabelo do criador (corte, degradê, risco), com foto |
+| `node tools/lab/cabelos.mjs` (veja `docs/CABELO.md`) | folha de fotos de todos os cortes, de quatro lados |
+| `JT=120 TMO=900 bash tools/lab/juntas.sh nome lutas:21,33` | mede cada junta contra o limite de gente (braço e perna virando errado) e filma o pior caso |
+| `bash tools/lab/cz.sh nome "21\|7"` | filme quadro a quadro de uma luta em `tools/lab/saida/rm.jpg` |
+| `MT=40 bash tools/lab/mt.sh m 21 33` | mede braço atravessando, tranco e pé escorregando |
+
+**Olhe sempre o filme quadro a quadro.** Número bom com movimento feio já aconteceu, e o contrário também.
+
+## Onde mexer
+
+| Assunto | Arquivo |
+| --- | --- |
+| Regras da luta, golpes, rival | `js/sim/fight.js`, `data.js`, `ai.js` |
+| Luta em pé (guarda, passo, soco, chute) | `js/gfx/stand.js`, `contact.js` |
+| Clinch, quedas, chão, finalização | `js/gfx/duo.js`, `bind.js`, `ride.js`, `grips.js` |
+| Nocaute e queda do corpo | `js/gfx/falls.js`, `ragdoll.js` |
+| Corpo, rosto, roupa, luva | `js/gfx/human.js`, `looks.js`, `gear.js`, `tattoo.js`, `tools/sculpt` |
+| Cabelo (61 cortes, degradê, risco, mechas) | `js/gfx/hair.js`, `tools/sculpt/hair.mjs`, `hairkit.mjs`; guia em `docs/CABELO.md` |
+| Arenas e torcida | `js/gfx/arena.js`, `places.js`, `crowd.js` |
+| Câmera, juiz, entrada, comemoração | `js/gfx/stage.js`, `show.js`, `entrance.js` |
+| Telas e botões | `js/ui`, `css/game.css` |
+| Carreira e academia | `js/world`, `js/ui/career.js`, `gym.js` |
+
+## Por onde continuar
+
+1. Perguntar a ele sobre as duas legendas de defesa que ficaram (ali em cima).
+2. Terminar os golpes agarrados em pé que ainda são improvisados (lista e receita no complemento).
+3. Fazer a volta do golpe usar o mesmo caminho da ida, para a mão não raspar na cabeça.
+4. Corrigir as trocas de posição mais feias dos pesos-pesados.
+5. Depois, detalhe visual e conteúdo novo: a lista de ideias está no complemento.

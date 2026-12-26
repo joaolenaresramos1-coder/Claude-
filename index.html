@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Na Grade</title>
+<meta name="claude:search" content="Jogo de luta de MMA em primeira pessoa, em 3D low poly, que roda no navegador. Tem modo livre, carreira completa, academia para comandar como treinador, criador detalhado de lutadores com tatuagens e treino guiado dos botões. Joga no teclado, no toque ou com controle de videogame (Xbox, PlayStation, Switch). Visual de cartaz de luta em vermelho, azul e papel. Parecido com jogos de UFC, boxe e vale-tudo.">
+<link rel="stylesheet" href="css/game.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fx" aria-hidden="true"><i class="hurt"></i><i class="tired"></i><i class="eye l"></i><i class="eye r"></i><i class="blood"></i></div>
+<div id="hud" hidden></div>
+<main id="ui"></main>
+<div id="over"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="boot">
+  <div class="bt"><h1>Na Grade</h1><p class="bsub">Luta em primeira pessoa</p><p id="bootmsg">Abrindo a academia</p><div class="bar"><i id="bootbar"></i></div></div>
+  <p class="ft">Teclado, toque ou controle</p>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
