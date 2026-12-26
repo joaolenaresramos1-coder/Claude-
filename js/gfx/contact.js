@@ -8,10 +8,20 @@ function limbs(v) {
   if (v.ctl) return v.ctl; const C = v.px.caps, r = v.b.rest; v.trunk = C.filter(c => c.k === 'T' || c.k === 'H'); return v.ctl = KEY.map(k => { const arm = k[0] === 'a', q = k[1], i = SI[(arm ? 'upperarm_' : 'thigh_') + q], up = C.find(c => c.s === i), lo = C.find(c => c.s === i + 1); let en; if (arm) en = C.find(c => c.k === 'F' && c.side === q); else { const f = r['foot_' + q], b = r['ball_' + q]; en = { s: i + 2, k: 'S', side: q, a: V(0, -.035, -.01), b: b.h.clone().sub(f.h).add(V(0, .012, .01)), r: .040, A: V(), B: V() }; } return { v, k, arm, q, i, up, lo, en, M: V(), E: V(), m0: V(), e0: V(), oM: V(), oE: V(), w0: [0, 1, 2].map(() => new THREE.Quaternion()), w1: [0, 1, 2].map(() => new THREE.Quaternion()), wt: 1, hold: 0, res: 0 }; });
 }
 const cap = (r, c) => { const P = r.P[c.s], W = r.W[c.s]; c.A.copy(c.a).applyQuaternion(W).add(P); c.B.copy(c.b).applyQuaternion(W).add(P); }, up3 = l => { const r = l.v.rig; cap(r, l.up); cap(r, l.lo); cap(r, l.en); };
-/** leva a junta do meio e a ponta para novas posições mantendo o tamanho dos ossos; a mão acompanha o antebraço */
+const fa = V(), fb = V(), fm = new THREE.Matrix4(), q0 = new THREE.Quaternion(), ql = new THREE.Quaternion(), sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+/** giro que leva um osso e a normal do plano da dobra de antes (x0, n0) para os de agora (x1, n1): o eixo da dobradiça vai junto com o plano */
+function carry(x0, n0, x1, n1, out) { const f = (x, n, q) => { fa.copy(n).addScaledVector(x, -n.dot(x)).normalize(); fb.crossVectors(x, fa); return q.setFromRotationMatrix(fm.makeBasis(x, fa, fb)); }; f(x0, n0, q0).invert(); return f(x1, n1, out).multiply(q0); }
+/** leva a junta do meio e a ponta para novas posições mantendo o tamanho dos ossos; a mão acompanha o antebraço.
+    Cotovelo e joelho só dobram no próprio eixo: quando o empurrão muda o plano da dobra, braço e antebraço giram juntos em volta de si mesmos
+    (é o ombro ou o quadril que roda), em vez de o antebraço dobrar de lado. Membro quase reto não roda: o empurrão de lado leva a ponta, não o cotovelo. */
 function bend(l, m, e) {
-  const r = l.v.rig, i = l.i, T = r.P[i + 2].clone().add(e), pole = r.P[i + 1].clone().add(m), w0 = r.W[i + 1].clone(); const L = r.off[i + 1].length() + r.off[i + 2].length(); { const d = T.clone().sub(r.P[i]), n = d.length(); if (n > L * .995) T.copy(r.P[i]).addScaledVector(d, L * .995 / n); }
-  r.ik(i, T, 1, pole); if (l.arm || !l.hold) r.W[i + 2].premultiply(qk.copy(w0).invert().premultiply(r.W[i + 1])); up3(l);
+  const r = l.v.rig, W = r.W, i = l.i, S = r.P[i], B = r.P[i + 1], C = r.P[i + 2], L1 = r.off[i + 1].length(), L2 = r.off[i + 2].length();
+  const u0 = B.clone().sub(S).normalize(), l0 = C.clone().sub(B).normalize(), n0 = u0.clone().cross(l0), s0 = n0.length(); if (s0 < 1e-3) { n0.set(l.arm ? 0 : 1, l.arm ? (l.q === 'l' ? -1 : 1) : 0, 0).applyQuaternion(q0.copy(r.fix[i]).invert()).applyQuaternion(W[i]); n0.addScaledVector(u0, -n0.dot(u0)).normalize(); } else n0.divideScalar(s0);
+  const dir = C.clone().add(e).sub(S); let d = dir.length(); if (d < 1e-5) return; dir.divideScalar(d); d = clamp(d, Math.abs(L1 - L2) + .02, (L1 + L2) * .995);
+  const pv = B.clone().sub(S); pv.addScaledVector(dir, -pv.dot(dir)); if (pv.lengthSq() < 1e-6) pv.crossVectors(dir, n0); pv.normalize(); const p1 = B.clone().add(m).sub(S); p1.addScaledVector(dir, -p1.dot(dir));
+  if (p1.lengthSq() > 1e-8) { p1.normalize(); const c = pv.dot(p1), a = Math.atan2(dir.dot(fa.crossVectors(pv, p1)), c); /* pedido de atravessar a linha ombro-punho não vira o braço do avesso: some aos poucos */ pv.applyAxisAngle(dir, a * sm((s0 - .10) / .30) * sm((1 + c) * 2)); }
+  const ca = (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), nB = S.clone().addScaledVector(dir, L1 * ca).addScaledVector(pv, L1 * sa), nC = S.clone().addScaledVector(dir, d), n1 = pv.clone().cross(dir).normalize();
+  W[i].premultiply(carry(u0, n0, nB.clone().sub(S).normalize(), n1, qk)); carry(l0, n0, nC.clone().sub(nB).normalize(), n1, ql); W[i + 1].premultiply(ql); if (l.arm || !l.hold) W[i + 2].premultiply(ql); B.copy(nB); C.copy(nC); up3(l);
 }
 /** soma o empurrão de um contato: n sai do obstáculo, d é quanto entrou */
 function push(l, part, s, n, d, M, E) {
