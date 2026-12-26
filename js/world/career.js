@@ -46,7 +46,7 @@ export const Career = {
   /** o que falta para subir de liga, em uma frase */
   falta(w) {
     const c = w.c, lg = lgOf(c), G = LIGAS[lg], ol = ` Ou encha o olheiro: ${Math.round(c.ol || 0)} de 100.`; if (c.lg === undefined) return '';
-    if (lg === 0) { const a = 4 - c.lw, b = 3 - c.lw, k = Math.max(0, 2 - c.lf), V = n => n > 1 ? `Faltam ${n} vitórias` : 'Falta 1 vitória'; return k === 0 ? `${V(Math.max(1, b))} para virar profissional.` : `${V(a)}${k <= b ? `, ou ${b} com ${k} por nocaute ou finalização` : ''}, para virar profissional.`; }
+    if (lg === 0) { const a = 4 - c.lw, b = 3 - c.lw, k = Math.max(0, 2 - c.lf), V = n => n > 1 ? `Faltam ${n} vitórias` : 'Falta 1 vitória'; return k === 0 ? `${V(Math.max(1, b))} para virar profissional.` : k <= b ? `${V(a)}, ou ${b} com ${k} por nocaute ou finalização, para virar profissional.` : `${V(a)} para virar profissional.`; }
     if (lg < 3) { const f = G.tw - c.lw; return (c.lb?.ch ? (lg === 1 ? 'O cinturão é seu: falta 1 defesa para subir.' : 'O cinturão é seu: defenda e você é chamado de novo.') : f <= 0 ? `Vença a disputa do cinturão${lg === 1 ? ' e defenda uma vez' : ''} (ela aparece quando você vem de vitória).` : `${f > 1 ? `Faltam ${f} vitórias` : 'Falta 1 vitória'} para disputar o cinturão${lg === 1 ? ' (depois, 1 defesa)' : ''}.`) + ol; }
     if (lg === 3) return (c.ol || 0) + OLH.win >= 75 ? 'Vença e o contrato é seu. Se perder, volta para a Liga Brasa.' : `Vença por nocaute ou finalização. Por decisão o olheiro (${Math.round(c.ol || 0)} de 100) ainda não garante o contrato.`;
     return c.dl ? `${pl(c.dl, 'derrota seguida', 'derrotas seguidas')} na Na Grade: com 3 você volta para a Liga Brasa.` : 'Você chegou. Agora é ranking, cinturão e contrato.';
