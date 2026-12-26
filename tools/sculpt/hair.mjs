@@ -57,13 +57,25 @@ function thatch(M, C, T, rows, { flow = radial(), mess = 12, h = 4, seed = 7, se
     const lv = s.lv || (s.p[1] < 1.70 && Math.abs(a) > 100 ? 4 : 0); /* na nuca a mecha fica presa à pele (4 = presa, nunca some): o pescoço não cresce junto com a cabeça */ lv ? M.held(lv, add(s.p, K.out(s.p), LIFT), mk) : mk(); } });
 }
 
+/** tufos em pé (espetado, high fade): pirâmides de três lados nascendo da casca. rows = [[fileira, quantos, ângulo de, até, comprimento mm, largura mm], ...] · o.flow(a, v, p) = para onde apontam · o.mess = bagunça (graus) */
+function tufts(M, C, T, rows, { flow, mess = 14, seed = 5, n = 3, sink = 3, jl = .2, tone = (id, k) => (k ? base : id % 3 ? base : claro) | ponta } = {}) { const rn = rnd(seed); let id = 0;
+  rows.forEach(([v, q, a0, a1, len, w]) => { for (let i = 0; i < q; i++, id++) { const a = q > 1 ? a0 + (a1 - a0) * i / (q - 1) + (i && i < q - 1 ? (rn() - .5) * (a1 - a0) / (q - 1) * .45 : 0) : (a0 + a1) / 2, s = C.at(a, v), up = K.out(s.p), c = add(s.p, up, Math.max(LIFT, T(a, v) - sink / 1000)), d = nor(add(nor(flow(a, v, s.p)), [rn() - .5, rn() - .5, rn() - .5], mess / 28)), me = id; spike(M, c, add(c, d, len * (1 + (rn() - .5) * 2 * jl) / 1000), w / 2000, n, k => tone(me, k), rn() * 6.28); } }); }
+
 // Segunda cor (mechas ou pontas, look.hairC2): entra nas faces marcadas com "ponta". Todo corte marca alguma (franja, pontas da crista, parte dos cachos, ponta do rabo), senão a opção do criador não faz nada
 // raspado e careca não têm peça: o raspado é só a camada colada na pele (scalpLayer em js/gfx/hair.js) e o careca é a pele
 // ---------- curtos ----------
 /** alto picotado: colunas alternadas sobem e descem (facetas grandes em leque a partir do redemoinho) */
 const chop = (a, mm) => (Math.round(a / 30) % 2 ? mm : -mm) / 1000, slice = a => Math.floor(a / 30) % 2, CW = v => v < 6 ? 1 : v < 7 ? .4 : 0 /* o picote some perto do redemoinho, senão vira estrela */, FLAT = 234 * RAD;
-// curto: lateral baixa que engrossa para cima, alto com volume em gomos e uma franja curta em parede na testa
-cut('curto', M => { const T = prof([0, 3, 4.5, 6.5, 10, 12, 11, 9.5]); cap(M, K, { crown: 26, T: (a, v) => T(v) + (v >= 4 ? .003 * ss(70, 20, a) + chop(a, 2.2) * CW(v) : 0), edge: a => .005 * ss(54, 30, a) * (a > 12 && a < 30 ? .55 : 1), tone: (a, v) => v < 0 ? escuro : v === 4 && a < 80 ? (slice(a) ? claro | ponta : base) : base }); });
+/** fileiras de costume do alto (quatro, em volta do redemoinho) e das laterais (duas, que somem com o degradê): comprimento, largura e quanto levanta (mm); k = mais ou menos mechas */
+const TOP = (len, w, lift, k = 1, a0 = 8, a1 = 172) => [[4.0, Math.round(8 * k), a0, a1, len, w, lift * .8], [4.9, Math.round(7 * k), a0 - 2, a1 - 2, len, w, lift], [5.8, Math.round(5 * k), a0 + 2, a1 - 7, len, w, lift], [6.6, Math.round(3 * k), 20, 150, len * .85, w, lift * .8]];
+const SIDE = (len, w, lift = 1.5, hh = 2.5) => [[2.75, 6, 58, 172, len, w, lift, 0, hh], [1.7, 5, 72, 172, len * .9, w, lift, 0, hh]];
+/** as mesmas fileiras nos dois lados (corte assimétrico, both: 1) */
+const BOTH = rows => rows.flatMap(r => [r, [r[0], r[1], -r[3], -r[2], ...r.slice(4)]]);
+/** penteado para trás: no alto o cabelo corre para trás (up = quanto sobe); dos lados, para trás e para baixo */
+const combed = (up = .15, dn = .45) => (a, v) => v >= 4 ? [0, up, -1] : [0, -dn, -1];
+// curto: lateral baixa que engrossa para cima, alto em mechas curtas que saem do redemoinho e uma franja curta na testa
+cut('curto', M => { const T0 = prof([0, 3, 4.5, 6.5, 10, 12, 11, 9.5]), T = (a, v) => T0(v) + (v >= 4 ? .003 * ss(70, 20, a) : 0), C = cap(M, K, { crown: 26, T, edge: a => .005 * ss(54, 30, a) * (a > 12 && a < 30 ? .55 : 1), tone: (a, v) => v < 0 || v >= 4 ? escuro : base });
+  thatch(M, C, T, [...SIDE(22, 26), [3.5, 3, 6, 40, 22, 24, 5], ...TOP(30, 27, 4)], { flow: radial(26, [0, .15, .2]), mess: 12, seed: 3 }); });
 // mid fade (foto do dono): alto curto para médio MUITO texturizado, em tufos picados para a frente e um pouco para cima, franja curta de ponta irregular; o alto escuro faz um degrau por cima do degradê (linha de peso).
 // Já vem com o degradê médio na pele, com as linhas da família m (pele até um dedo acima da orelha, passagem em degraus até a têmpora)
 cut('midfade', M => { const T0 = prof([0, 2.5, 5, 10, 20, 27, 27, 24]), T = (a, v) => T0(v) + (v >= 4 ? .004 * ss(90, 20, a) : 0), C = cap(M, K, { ln: 'q:m', crown: 36, T, edge: a => .010 * ss(50, 30, a), tone: (a, v) => v < 0 || v >= 3 ? escuro : base });
@@ -74,40 +86,84 @@ cut('americano', M => { const T0 = prof([0, 3, 6, 11, 23, 27, 27, 24]), T = (a, 
   thatch(M, C, T, [[3.62, 13, -172, 172, 26, 38, 1.5], [3.6, 5, -36, 44, 56, 36, 5], [4.1, 12, -170, 170, 56, 46, 2.5], [5.0, 10, -168, 168, 64, 48, 3], [5.9, 7, -160, 160, 62, 48, 3], [6.7, 4, -140, 140, 50, 44, 3]], { flow: radial(38, [.45, 0, .2]), mess: 7, seed: 23, seg: 3 }); }, { sym: 0, ln: 'n:t' });
 /** para fora na horizontal, no ângulo a em volta da cabeça */
 const outH = a => [Math.sin(a * RAD), 0, Math.cos(a * RAD)];
-// militar: máquina 3 em cima e 1 dos lados, linha feita na máquina, tampo chato sem franja. Já vem com degradê baixo
+// militar: máquina 3 em cima e 1 dos lados, linha feita na máquina, tampo chato sem franja. Já vem com degradê baixo. É liso de propósito (cabelo de máquina não faz mecha)
 cut('militar', M => { const T = prof([0, 1.5, 2, 3, 5, 5.5, 5.5, 5]); cap(M, K, { ln: 'q', crown: 26, T: (a, v) => T(v), tone: (a, v) => v === 4 && a < 80 ? claro | ponta : base }); }, { ln: 'q' });
-// topete: a frente sobe 3 a 4 cm em rampa e desce para trás até o redemoinho; lateral curta. Facetas compridas da testa para trás
-cut('topete', M => { const T = prof([0, 3, 4.5, 6.5, 11, 13, 12, 10, 9]), q = a => ss(66, 14, a), F = [.022, .020, .011, .004, 0];
-  cap(M, K, { crown: 30, top: [0, 22, 44, 66, 90, 120, 150, 180], rings: [.36, .68, .88], T: (a, v) => T(v) + (v >= 4 ? q(a) * F[v - 4] : 0), D: (a, v) => [0, v === 0 || v === 4 ? .006 * q(a) : 0, 0], edge: a => .004 + .020 * q(a), tone: (a, v) => v < 0 ? (a < 12 ? claro | ponta : base) : v >= 4 && a < 66 ? (Math.floor(a / 22) % 2 ? base : claro | ponta) : base }); });
-// penteado para trás: médio, sem franja, entradas leves; colunas compridas da testa à nuca com mechas claras contínuas (marca do pente)
-cut('tras', M => { const T = prof([0, 4, 6, 8, 12, 13.5, 13, 12, 11]); cap(M, K, { ln: 'e', crown: 44, top: [0, 15, 30, 45, 60, 90, 120, 150, 180], rings: [.3, .58, .82], T: (a, v) => T(v) + (v >= 4 && v < 7 ? .004 * ss(60, 0, a) : 0), edge: a => .010 * ss(54, 24, a), tone: (a, v) => v < 0 ? base : v >= 4 && a < 60 && Math.floor(a / 15) % 2 ? claro | ponta : base }); }, { ln: 'e' });
-// repartido de lado: risca de verdade (vale estreito a 38° do meio), o lado maior sobe em onda e cai para o outro lado; o menor é rente. Corte assimétrico
-cut('lado', M => { const T = prof([0, 3.5, 5, 7, 10, 11, 11, 10, 9]), w = pl([[-180, 0], [-68, 0], [-52, 0], [-38, -6], [-19, 11], [0, 9], [19, 7], [38, 5], [52, 3], [68, 1], [180, 0]]); // quanto o alto sobe em cada coluna (mm)
-  cap(M, K, { both: 1, crown: 30, top: [0, 19, 38, 52, 68, 90, 120, 150, 180], rings: [.36, .68, .88], T: (a, v) => T(v) + (v >= 4 && v < 8 ? w(a) / 1000 * [1, 1, .8, .45][v - 4] : 0), edge: a => Math.max(.0015, .004 * ss(64, 44, Math.abs(a)) + w(a) / 1000 * .8), tone: (a, v) => v < 0 ? (a > -38 && a < -10 ? claro | ponta : base) : v >= 4 && v < 8 ? (a < -38 && a > -52 ? sombra : a > -38 && a < -19 ? claro | ponta : a > 0 && a < 19 ? claro : base) : base }); }, { sym: 0 });
-// franja: lisa, caindo até a sobrancelha em gomos, colada na testa; o resto médio
-cut('franja', M => { const T = prof([0, 4, 6, 8, 12, 14, 13.5, 12]); cap(M, K, { ln: 'r', crown: 20, T: (a, v) => T(v), edge: a => .012 * ss(60, 36, a), tone: (a, v) => v < 0 ? escuro : v >= 4 && a < 90 && slice(a) ? claro : base });
-  skirt(M, K, [0, 11, 22, 33, 44], (a, j) => [[1.753, .010], [1.739, .0135], [1.725, .0115], [1.711 + .010 * ss(22, 44, a) + (j % 2 ? .004 : 0), .007]], { tone: (j, k) => k === -1 ? sombra : k === -2 ? escuro : j % 2 ? base : claro | ponta, ends: [0, 1] }); }, { ln: 'r' });
-// espetado: uma dúzia de espetos grandes nascendo de uma casca curta, inclinados para a frente e para cima
-cut('espetado', M => { const T = prof([0, 3, 4.5, 6, 9, 10, 10, 9]), C = cap(M, K, { crown: 20, T: (a, v) => T(v), edge: a => .006 * ss(54, 30, a), tone: (a, v) => v < 0 ? escuro : base }), v0 = M.P.length, f0 = M.tris;
-  [[0, 3.3, 30, 16], [34, 3.5, 28, 15], [66, 3.9, 22, 14], [17, 4.8, 34, 17], [52, 4.9, 30, 16], [92, 4.6, 24, 15], [0, 5.9, 34, 17], [40, 6.1, 32, 16], [82, 6, 28, 15], [128, 5.2, 24, 15], [150, 6.2, 26, 15], [176, 5.2, 24, 15]].forEach(([a, v, h, r], j) => { const s = C.at(a, v), up = K.out(s.p), c = add(s.p, up, T(v) - .003), d = nor(add(up, [0, .25, .5])); spike(M, c, add(c, d, h / 1000), r / 1000, 4, k => (k % 2 ? base : claro) | ponta, j); }); M.clampX(v0, f0); });
-// undercut: tampo comprido jogado para trás, solto sobre a lateral raspada (a casca começa na linha do degradê alto, com parede: o degrau aparece)
-cut('undercut', M => { const q = a => ss(70, 10, a), T = (a, v) => (v < 4 ? 0 : [mix(12, 24, q(a)), mix(13, 27, q(a)), mix(13, 23, q(a)), mix(12, 17, q(a)), 12][v - 4]) / 1000;
-  cap(M, K, { v0: 3, crown: 44, top: [0, 20, 40, 60, 90, 120, 150, 180], rings: [.34, .64, .86], T, edge: a => .008 + .008 * q(a), tone: (a, v) => v < 0 ? (a < 50 ? base : escuro) : v >= 4 && a < 80 && Math.floor(a / 20) % 2 ? claro | ponta : base }); }, { lat: .5 });
-// calvo (era "só nas laterais"): alto careca; cabelo só em ferradura dos lados e atrás
-cut('lateral', M => { const T = prof([0, 3, 4.5, 5, 0]), f = a => ss(50, 70, a); cap(M, K, { T: (a, v) => v >= 3 ? 0 : T(v) * f(a), tone: (a, v) => v >= 3 || a < 50 ? null : base }); });
-// moicano baixo: lateral curta (não raspada) que sobe para uma crista baixa e larga, mais alta na frente, em gomos
-cut('faux', M => { const T = prof([0, 3, 4.5, 6, 8, 9, 9, 9, 8]), cf = a => ss(50, 6, a), cb = a => ss(140, 176, a);
-  cap(M, K, { crown: 34, top: [0, 16, 36, 60, 90, 120, 150, 164, 180], rings: [.3, .56, .8], T: (a, v) => T(v) + (v >= 4 ? cf(a) * [.017, .021, .014, .018, .011][v - 4] + cb(a) * [.004, .009, .014, .012, .011][v - 4] : 0), edge: a => .005 * ss(54, 30, a) + .011 * cf(a), tone: (a, v) => v < 0 ? (a < 14 ? base : escuro) : v >= 4 && (a < 16 || a > 164) ? ((v | 0) % 2 ? claro | ponta : base) : base }); });
+// cadete: só um tapete curtíssimo no alto, de contorno quadrado; laterais e nuca zeradas (a camada da pele fica quase lisa)
+cut('cadete', M => { cap(M, K, { ln: 'q', v0: 3, crown: 26, T: (a, v) => v >= 3 ? .0052 : 0, edge: () => .0045, tone: (a, v) => v < 0 ? escuro : v === 4 && a < 80 ? claro | ponta : base }); }, { ln: 'q', lat: .3 });
+// curto com entradas: curto sem franja, com as entradas fundas e o alto mais ralo (veterano)
+cut('entradas', M => { const T0 = prof([0, 2.5, 4, 5.5, 7.5, 8, 7.5, 7]), T = (a, v) => T0(v), C = cap(M, K, { ln: 'e', crown: 30, T, tone: (a, v) => v >= 4 ? escuro : base });
+  thatch(M, C, T, [...SIDE(20, 24), [4.0, 6, 46, 172, 24, 26, 2], [4.9, 6, 6, 170, 26, 26, 2.5], [5.8, 5, 10, 165, 26, 26, 2.5], [6.6, 3, 20, 150, 22, 26, 2]], { flow: radial(30), mess: 10, seed: 43, h: 3 }); }, { ln: 'e' });
+/** topete: a frente sobe em rampa e o cabelo corre para trás em mechas compridas; lateral curta penteada para trás. fb = quanto a frente sobe (mm) · len, lift = mechas da frente */
+const quiff = (name, { ln = 'n', P = [0, 3, 4.5, 6.5, 11, 13, 12, 10, 9], fb = 21, len = 46, lift = 13, seg = 2, up = .3, seed = 19 } = {}) => cut(name, M => { const T0 = prof(P), FB = prof([1, 1, 1, 1, 1.05, .95, .5, .2, 0]), q = a => ss(66, 14, a), T = (a, v) => T0(v) + q(a) * FB(v) * fb / 1000;
+  const C = cap(M, K, { ln, crown: 30, top: [0, 22, 44, 66, 90, 120, 150, 180], rings: [.36, .68, .88], T, D: (a, v) => v === 0 ? [0, fb * .00075 * q(a), -fb * .0005 * q(a)] : [0, v === 4 ? .006 * q(a) : 0, 0] /* a parede da frente sobe em rampa: reta para a frente vira aba e fica preta por baixo */, edge: a => .004 + fb * .00095 * q(a), tone: (a, v) => v >= 4 ? escuro : base });
+  thatch(M, C, T, [[3.5, 4, 4, 46, len, 30, lift], [4.5, 5, 6, 64, len, 32, lift * .6], [5.4, 5, 8, 150, len * .95, 32, 4], [6.3, 4, 15, 160, len * .85, 30, 3], [7.2, 3, 30, 150, len * .8, 30, 3], [4.0, 5, 72, 172, 34, 30, 2], ...SIDE(26, 26)], { flow: combed(up, .5), mess: 7, seed, seg }); }, { ln });
+quiff('topete');
+// low fade: topete baixo jogado para trás, linha feita na máquina. Já vem com o degradê baixo na pele
+quiff('lowfade', { ln: 'q', P: [0, 3, 5, 8, 12, 14, 13, 12, 11], fb: 13, len: 40, lift: 10, seed: 21 });
+// pompadour: topete alto e comprido que enrola para trás; laterais curtas penteadas para trás
+quiff('pompadour', { P: [0, 3, 5, 7, 12, 14, 13, 11, 10], fb: 33, len: 60, lift: 16, up: .2, seed: 27 });
+// penteado para trás: médio, sem franja, entradas leves; mechas compridas e estreitas da testa à nuca (marca do pente)
+cut('tras', M => { const T0 = prof([0, 4, 6, 8, 12, 13.5, 13, 12, 11]), T = (a, v) => T0(v) + (v >= 4 && v < 7 ? .004 * ss(60, 0, a) : 0), C = cap(M, K, { ln: 'e', crown: 44, top: [0, 15, 30, 45, 60, 90, 120, 150, 180], rings: [.3, .58, .82], T, edge: a => .010 * ss(54, 24, a), tone: (a, v) => v >= 4 ? escuro : base });
+  thatch(M, C, T, [[3.4, 5, 4, 52, 58, 26, 2], [4.2, 6, 6, 90, 62, 28, 2], [5.1, 6, 8, 160, 62, 28, 2], [6.0, 5, 12, 165, 56, 28, 2], [7.0, 3, 30, 150, 46, 28, 2], [2.8, 6, 60, 172, 40, 26, 1.5, 0, 2.5], [1.7, 5, 72, 172, 34, 26, 1.5, 0, 2.5]], { flow: combed(.1, .4), mess: 4, seed: 5, h: 3 }); }, { ln: 'e' });
+/** repartido de lado (corte assimétrico): risca de verdade (vale estreito a 38° do meio); o lado maior sobe em onda e as mechas caem para o outro lado; o menor é rente. big = altura da onda */
+const parted = (name, { ln = 'n', mid = 0, big = 1, P = [0, 3.5, 5, 7, 10, 11, 11, 10, 9], seed = 13 } = {}) => cut(name, M => { const T0 = prof(P), w = pl([[-180, 0], [-68, 0], [-52, 0], [-38, -6], [-19, 11 * big], [0, 9 * big], [19, 7 * big], [38, 5 * big], [52, 3 * big], [68, 1], [180, 0]]), W = prof([0, 0, 0, 0, 1, 1, .8, .45, 0]), T = (a, v) => T0(v) + w(a) / 1000 * W(v);
+  const C = cap(M, K, { both: 1, ln, mid, crown: 30, top: [0, 19, 38, 52, 68, 90, 120, 150, 180], rings: [.36, .68, .88], T, edge: a => Math.max(.0015, .004 * ss(64, 44, Math.abs(a)) + w(a) / 1000 * .8), tone: (a, v) => v < 0 ? base : v >= 4 ? (a < -38 && a > -52 ? sombra : escuro) : base });
+  const R = radial(30), flow = (a, v, p) => Math.abs(a) > 115 || v < 3.6 ? R(a, v, p) : a > -40 ? [1, .1, .3] : [-1, -.35, .1];
+  thatch(M, C, T, [[4.0, 9, -30, 150, 34, 30, 2.5], [4.0, 5, -172, -50, 30, 28, 2], [4.9, 8, -28, 150, 38, 32, 3], [4.9, 4, -165, -50, 30, 28, 2], [5.8, 6, -24, 150, 38, 32, 3], [5.8, 3, -160, -55, 30, 28, 2], [6.6, 4, -20, 140, 32, 30, 2.5], [3.5, 3, -26, 40, 30, 28, 5], ...BOTH(SIDE(24, 26))], { flow, mess: 6, seed }); }, { sym: 0, ln });
+parted('lado');
+// franja: lisa, caindo até a sobrancelha em mechas largas coladas na testa; o resto médio, saindo do redemoinho
+cut('franja', M => { const T0 = prof([0, 4, 6, 8, 12, 14, 13.5, 12]), T = (a, v) => T0(v), C = cap(M, K, { ln: 'r', crown: 20, T, edge: a => .012 * ss(60, 36, a), tone: (a, v) => v < 0 || v >= 4 ? escuro : base });
+  skirt(M, K, [0, 11, 22, 33, 44], (a, j) => [[1.753, .010], [1.739, .0125], [1.727, .0105], [1.717 + .008 * ss(22, 44, a), .007]], { tone: (j, k) => k === -1 ? sombra : escuro, ends: [0, 1] });
+  thatch(M, C, T, [...SIDE(26, 28), ...TOP(34, 28, 3)], { flow: radial(20), mess: 9, seed: 7 }); thatch(M, C, T, [[4.1, 5, 3, 47, 48, 30, 1.5]], { flow: (a, v, p) => [p[0] * 2, -1, .6], mess: 4, seed: 8, jl: .1, seg: 3, id0: 31, t1: () => .0105 }); }, { ln: 'r' });
+// crop: franja reta e pesada cortada em linha no meio da testa, alto texturizado para a frente. Já vem com o degradê alto na pele
+cut('crop', M => { const T0 = prof([0, 2.5, 5, 9, 15, 18, 18, 16]), T = (a, v) => T0(v) + (v >= 4 ? .003 * ss(90, 20, a) : 0), C = cap(M, K, { ln: 'q', crown: 40, T, edge: a => .012 * ss(56, 40, a), tone: (a, v) => v < 0 || v >= 3 ? escuro : base });
+  skirt(M, K, [0, 12, 24, 36, 47], () => [[1.752, .010], [1.738, .0135], [1.7235, .0115]], { tone: (j, k) => k === -1 ? sombra : escuro, ends: [0, 1], hem: .004 });
+  thatch(M, C, T, [[3.0, 6, 62, 172, 24, 28, 2], [4.0, 6, 56, 172, 40, 30, 4], ...TOP(42, 30, 5).slice(1)], { flow: radial(40, [0, .05, .5]), mess: 10, seed: 17 }); thatch(M, C, T, [[4.15, 5, 3, 50, 37, 31, 1.5]], { flow: (a, v, p) => [p[0] * 1.5, -1, .7], mess: 3, seed: 18, jl: .05, id0: 31, t1: () => .013 }); }, { ln: 'q' });
+// high fade: alto bem curto e arrepiado em tufos, linha feita na máquina com cantos vivos. Já vem com o degradê alto na pele
+cut('highfade', M => { const T0 = prof([0, 2, 3.5, 5, 8, 9, 9, 8]), T = (a, v) => T0(v), C = cap(M, K, { ln: 'q', crown: 26, T, edge: a => .004 * ss(54, 30, a), tone: (a, v) => v < 0 || v >= 4 ? escuro : base });
+  tufts(M, C, T, [[3.5, 3, 6, 40, 15, 15], [4.0, 9, 8, 172, 15, 16], [4.9, 8, 6, 170, 16, 16], [5.8, 6, 10, 165, 16, 16], [6.6, 4, 20, 150, 15, 16]], { flow: (a, v, p) => add(K.out(p), [0, .1, .4]), seed: 37 }); }, { ln: 'q' });
+// espetado: tufos grandes e pontudos em pé, inclinados para a frente, sobre uma casca curta
+cut('espetado', M => { const T0 = prof([0, 3, 4.5, 6, 9, 10, 10, 9]), T = (a, v) => T0(v), C = cap(M, K, { crown: 20, T, edge: a => .006 * ss(54, 30, a), tone: (a, v) => v < 0 || v >= 4 ? escuro : base });
+  thatch(M, C, T, SIDE(20, 24), { flow: radial(20), seed: 2 }); tufts(M, C, T, [[3.5, 3, 6, 40, 30, 22], [4.0, 8, 8, 172, 30, 24], [4.9, 7, 6, 170, 36, 26], [5.8, 5, 10, 165, 36, 26], [6.6, 3, 20, 150, 32, 24]], { flow: (a, v, p) => add(K.out(p), [0, .2, .5]), seed: 39, n: 4, tone: (id, k) => (k % 2 ? base : id % 2 ? claro : base) | ponta }); });
+// undercut: tampo comprido jogado para trás em mechas, solto sobre a lateral raspada (a casca começa na linha do degradê alto, com parede: o degrau aparece)
+cut('undercut', M => { const q = a => ss(70, 10, a), U0 = prof([0, 0, 0, 10, 12, 13, 13, 12, 12]), U1 = prof([0, 0, 0, 8, 12, 14, 10, 5, 0]), T = (a, v) => v < 3 ? 0 : (U0(v) + q(a) * U1(v)) / 1000;
+  const C = cap(M, K, { v0: 3, crown: 44, top: [0, 20, 40, 60, 90, 120, 150, 180], rings: [.34, .64, .86], T, edge: a => .008 + .008 * q(a), tone: (a, v) => v < 0 ? (a < 50 ? base : escuro) : escuro });
+  thatch(M, C, T, [[3.4, 3, 6, 40, 52, 30, 8], [4.0, 7, 12, 160, 50, 34, 2], [4.8, 6, 8, 100, 60, 34, 4], [5.6, 5, 8, 150, 60, 34, 4], [6.4, 4, 15, 160, 50, 32, 3], [7.2, 2, 40, 140, 44, 32, 3]], { flow: combed(.2, .5), mess: 7, seed: 9, seg: 3 }); }, { lat: .5 });
+// calvo (era "só nas laterais"): alto careca; cabelo só em ferradura dos lados e atrás, em mechas curtas para baixo
+cut('lateral', M => { const T0 = prof([0, 3, 4.5, 5, 0]), f = a => ss(50, 70, a), T = (a, v) => v >= 3 ? 0 : T0(v) * f(a), C = cap(M, K, { T, tone: (a, v) => v >= 3 || a < 50 ? null : base });
+  thatch(M, C, T, [[2.5, 5, 74, 172, 22, 26, 1.5, 0, 2.5], [1.5, 5, 78, 172, 20, 26, 1.5, 0, 2.5]], { flow: () => [0, -1, -.3], mess: 8, seed: 45 }); });
+/** moicano baixo: lateral curta que sobe para uma crista no meio, feita de mechas dos dois lados que se cruzam em cima. up = quanto as pontas levantam · len = comprimento das mechas da crista */
+const hawk = (name, { ln = 'n', mid = 0, up = 12, len = 40, P = [0, 3, 4.5, 6, 8, 9, 9, 9, 8], seed = 47 } = {}) => cut(name, M => { const T0 = prof(P), cf = a => ss(50, 6, a), cb = a => ss(140, 176, a), CF = prof([0, 0, 0, 0, 17, 21, 14, 18, 11]), CB = prof([0, 0, 0, 0, 4, 9, 14, 12, 11]), T = (a, v) => T0(v) + (cf(a) * CF(v) + cb(a) * CB(v)) / 1000;
+  const C = cap(M, K, { ln, mid, crown: 34, top: [0, 16, 36, 60, 90, 120, 150, 164, 180], rings: [.3, .56, .8], T, edge: a => .005 * ss(54, 30, a) + .011 * cf(a), tone: (a, v) => v < 0 ? (a < 14 ? base : escuro) : v >= 4 && (a < 40 || a > 140) ? escuro : base });
+  thatch(M, C, T, [[3.6, 16], [4.3, 20], [5.0, 26], [5.8, 36], [6.6, 55], [7.3, 100], [6.6, 140], [5.8, 152], [5.0, 160], [4.3, 165]].map(([v, a]) => [v, 1, a, a, len * (v > 6.2 ? .62 : 1), 30, up]), { flow: (a, v, p) => [-Math.sign(p[0]) * 1.2, 0, a < 90 ? .5 : -.25], mess: 10, seed, h: 5, tone: (id, j, k, sd, seg) => k === seg - 1 ? (id % 2 ? claro : base) | ponta : base });
+  thatch(M, C, T, [[4.6, 4, 62, 130, 26, 26, 2], ...SIDE(22, 26)], { flow: radial(34), mess: 10, seed: seed + 1, id0: 10 }); }, { ln });
+hawk('faux');
 /** tampo reto como mesa (flat top, high top): paredes em pé a partir de onde a cabeça arredonda e um plano em cima. hh = altura do plano acima do topo do crânio · ch = chanfro da quina · tilt = quanto o plano sobe para a frente */
 const box = (name, hh, { ch = 0, tilt = 0, flare = 1.03 } = {}, meta = {}) => cut(name, M => { const T = prof([0, 2.5, 4, 6, 8]), Y = K.top[1] + hh, R4 = a => add(K.hor(a, RIDGE), outH(a), .008), yAt = z => Y + tilt * (z + .004), rr = ch ? [flare, flare * .88, .5] : [flare, .55];
   cap(M, K, { ln: 'q', top: [0, 30, 60, 90, 120, 150, 180], rings: ch ? [.3, .6, .85] : [.5, .85], T: (a, v) => v < 4 ? T(v) : .008, P: (a, v, p) => { if (v < 4) return p; const q = R4(a); if (v === 4) return q; if (v >= 5 + rr.length) return [0, yAt(-.004), -.004]; const r = rr[v - 5], x = q[0] * r, z = (q[2] + .004) * r - .004; return [x, yAt(z) - (ch && v === 5 ? ch : 0), z]; },
     tone: (a, v) => v < 4 ? base : v === 4 ? (Math.round(a / 30) % 2 ? base : claro) : base | ponta }); }, { ln: 'q', ...meta });
 box('flat', .014);
+// high top: bloco alto de crespo com o tampo levemente inclinado para a frente e as quinas chanfradas. Já vem com o degradê alto na pele
+box('hightop', .046, { ch: .009, tilt: .12 });
 // joãozinho: curto feminino com franja comprida varrida para um lado, nuca rente e costeleta fina. Corte assimétrico
-cut('pixie', M => { const T = prof([0, 3, 4.5, 6.5, 11, 13, 12, 10, 9]), w = pl([[-180, 0], [-70, 0], [-40, 2], [-20, 5], [0, 7], [20, 8], [38, 3], [52, 0], [180, 0]]);
-  cap(M, K, { both: 1, ln: 'r', crown: 30, top: [0, 20, 38, 52, 68, 90, 120, 150, 180], rings: [.36, .68, .88], T: (a, v) => T(v) + (v >= 4 && v < 8 ? w(a) / 1000 * [1, 1, .7, .4][v - 4] : 0), edge: a => .003 + w(a) / 1000, tone: (a, v) => v < 0 ? escuro : v >= 4 && v < 8 && a > -40 && a < 38 && Math.floor((a + 40) / 20) % 2 ? claro : base });
+cut('pixie', M => { const T0 = prof([0, 3, 4.5, 6.5, 11, 13, 12, 10, 9]), w = pl([[-180, 0], [-70, 0], [-40, 2], [-20, 5], [0, 7], [20, 8], [38, 3], [52, 0], [180, 0]]), W = prof([0, 0, 0, 0, 1, 1, .7, .4, 0]), T = (a, v) => T0(v) + w(a) / 1000 * W(v);
+  const C = cap(M, K, { both: 1, ln: 'r', crown: 30, top: [0, 20, 38, 52, 68, 90, 120, 150, 180], rings: [.36, .68, .88], T, edge: a => .003 + w(a) / 1000, tone: (a, v) => v < 0 || v >= 4 ? escuro : base });
   // franja varrida: nasce do lado da risca e cai na diagonal até a têmpora do outro lado
-  skirt(M, K, [40, 26, 12, -2, -16, -30, -44, -56], (a, j) => { const u = j / 7, yb = mix(1.737, 1.706, ss(0, .8, u)) + (j % 2 ? .004 : 0); return [[1.754, .010], [1.741, .0135 + .003 * u, -3], [mix(1.741, yb, .55), .012, -7], [yb, .007, -11]]; }, { tone: (j, k) => k === -1 ? sombra : k === -2 ? escuro : j % 2 ? base : claro | ponta }); }, { sym: 0, ln: 'r' });
+  skirt(M, K, [40, 26, 12, -2, -16, -30, -44, -56], (a, j) => { const u = j / 7, yb = mix(1.737, 1.706, ss(0, .8, u)) + (j % 2 ? .004 : 0); return [[1.754, .010], [1.741, .0135 + .003 * u, -3], [mix(1.741, yb, .55), .012, -7], [yb, .007, -11]]; }, { tone: (j, k) => k === -1 ? sombra : k === -2 ? escuro : j % 2 ? base : claro | ponta });
+  const R = radial(30), flow = (a, v, p) => Math.abs(a) > 110 || v < 3.6 ? R(a, v, p) : [-1, -.1, .45];
+  thatch(M, C, T, [[4.0, 14, -172, 172, 32, 28, 2.5], [4.9, 11, -168, 168, 36, 30, 3], [5.8, 8, -160, 160, 36, 30, 3], [6.6, 5, -150, 150, 30, 28, 2.5], ...BOTH(SIDE(22, 24))], { flow, mess: 8, seed: 15 }); }, { sym: 0, ln: 'r' });
+// repartido no meio (cortina): risca no meio e duas abas de mechas compridas caindo para os lados até a altura do olho; nuca média
+cut('cortina', M => { const T0 = prof([0, 4, 6, 9, 13, 15, 15, 13]), T = (a, v) => T0(v) - (v >= 4 ? .006 * ss(16, 0, a) : 0), C = cap(M, K, { crown: 20, T, edge: a => .009 * ss(62, 34, a), tone: (a, v) => v < 0 ? escuro : v >= 4 ? (a < 12 ? sombra : escuro) : base });
+  thatch(M, C, T, [[3.7, 1, 8, 8, 54, 38, 4], [4.2, 1, 6, 6, 74, 38, 5], [4.8, 1, 8, 8, 72, 36, 4], [5.5, 1, 11, 11, 62, 36, 3], [6.2, 1, 16, 16, 54, 34, 3], [6.9, 1, 30, 30, 46, 34, 3]], { flow: (a, v) => v < 4.5 ? [.62, -.5, 1] : [1, -.3, .6], mess: 5, seed: 51, seg: 3, h: 5 });
+  thatch(M, C, T, [[4.2, 5, 70, 172, 40, 34, 2], [5.2, 4, 80, 170, 44, 34, 2.5], [6.2, 3, 90, 160, 40, 34, 2.5], ...SIDE(30, 30)], { flow: radial(20), mess: 8, seed: 52, id0: 5 }); });
+// surfista: médio bagunçado cobrindo meia orelha e a nuca, com as pontas viradas para fora
+cut('surfista', M => { const T0 = prof([6, 10, 13, 15, 17, 18, 18, 16]), T = (a, v) => T0(v), C = cap(M, K, { crown: 24, T, edge: a => .006 + .004 * ss(60, 30, a), tone: (a, v) => v < 0 || v >= 2 ? escuro : base });
+  thatch(M, C, T, [[1.4, 5, 74, 174, 46, 38, 8], [2.5, 6, 62, 174, 48, 40, 5], [3.5, 6, 52, 172, 50, 40, 3], [3.6, 3, 6, 42, 42, 32, 5], ...TOP(54, 42, 4, .85)], { flow: radial(24, [0, 0, .3]), mess: 14, seed: 41, h: 5 }); });
+// mullet: frente e alto curtos e arrepiados, meia-lua na pele em volta da orelha e a nuca comprida, em mechas, até a base do pescoço
+cut('mullet', M => { const TT = prof([0, 0, 0, 0, 15, 19, 19, 17]), P0 = prof([0, 2.5, 4, 6, 15]), sb = a => ss(118, 142, a), tb = y => mix(10, 24, ss(1.62, 1.74, y)) / 1000;
+  const T = (a, v, p) => v >= 4 ? TT(v) + .004 * ss(90, 20, a) : mix(P0(v), tb(p ? p[1] : 1.70), sb(a)), C = cap(M, K, { ln: 'n:b', mid: 3, crown: 36, T, edge: a => .009 * ss(50, 30, a) + .008 * ss(150, 170, a), tone: (a, v) => v < 0 || v >= 3 ? escuro : base }), Tt = (a, v) => T(a, v, C.at(a, v).p);
+  thatch(M, C, Tt, [[3.55, 4, 5, 42, 40, 28, 12], ...TOP(40, 30, 8, 1, 8, 120)], { flow: radial(36, [0, .35, .4]), mess: 17, seed: 53, jl: .25 });
+  thatch(M, C, Tt, [[3.85, 4, 128, 176, 58, 42, 3], [3.6, 4, 134, 176, 62, 44, 3], [3.35, 3, 146, 176, 76, 46, 4], [3.15, 2, 160, 177, 70, 44, 5]], { flow: () => [0, -1, -.15], mess: 9, seed: 54, seg: 3, h: 5, id0: 30 }); }, { ln: 'n:b' });
 // ---------- moicanos ----------
 // moicano (foto do dono): o de hoje. Faixa LARGA de cabelo comprido da testa, pelo alto, até a nuca: cobre o alto inteiro, tem um palmo de largura atrás e chega à linha do pescoço. Mechas grossas, separadas e bagunçadas, subindo e indo para a frente; atrás caem para trás e para baixo.
 // Dos lados a cabeça é raspada (camada da pele) com o degradê em meia-lua em volta da orelha (família b); o meio da nuca não é raspado
@@ -119,6 +175,11 @@ cut('moicano', M => { const ff = a => ss(60, 44, a), sb = (a, y) => { const ab =
   thatch(M, C, Tt, [[4.35, 2, 9, 34, 60, 52, 9]], { flow: (a, v, p) => [p[0] * 3, .5, 1], free: 1, mess: 12, seed: 35, h: 8, seg: 3, id0: 40 }); thatch(M, C, Tt, [[3.7, 2, 16, 46, 44, 44, 5]], { flow: (a, v, p) => [p[0] * 9, .2, 1], free: 1, mess: 14, seed: 36, h: 6, id0: 43 }); }, { ln: 'n:b', lat: .82 }); // franja: sobe e avança, solta da testa, em duas alturas
 // moicano clássico: crista cheia de gomos da testa à nuca; o resto da cabeça fica raspado (camada da pele a 55%)
 cut('crista', M => { crest(M, { n: 16, t1: 206, h: u => .001 * (u < .25 ? mix(26, 48, u / .25) : u < .56 ? mix(48, 40, (u - .25) / .31) : mix(40, 5, (u - .56) / .44)), wd: u => mix(17, 19, ss(0, .32, u)) - 9 * ss(.55, 1, u), saw: .66, lean: .3, tone: (i, part) => part === 2 ? escuro : part ? (i % 2 ? base : claro) | ponta : (i % 2 ? escuro : base) }); }, { lat: .55 });
+// moicano degradê: crista baixa de mechas que se cruzam no meio, linha feita na máquina e a meia-lua em volta da orelha. Já vem com o degradê na pele
+hawk('burst', { ln: 'q:b', mid: 3, up: 19, len: 46, P: [0, 2.5, 4, 5.5, 9, 11, 11, 10, 9], seed: 57 });
+// moicano punk: espetos altos e separados em fila da testa à nuca, sobre uma crista baixa; laterais zeradas
+cut('punk', M => { crest(M, { n: 14, t0: 24, t1: 200, h: u => .015 - .007 * ss(.7, 1, u), wd: () => 13, saw: .8, lean: 0, tone: (i, part) => part === 2 ? escuro : part ? base : escuro }); const v0 = M.P.length, f0 = M.tris;
+  [[32, 60], [57, 76], [82, 86], [107, 86], [132, 80], [157, 68], [182, 50]].forEach(([t, h]) => { const c = add(skin(t), dir(t), .008), tip = add(c, dir(t - 9), h / 1000); spike(M, c, tip, .021, 4, k => (k % 2 ? base : claro) | ponta, 0); }); M.clampX(v0, f0); }, { lat: .45 });
 // ---------- cacheados ----------
 // cacheado: casca escura com volume e pedras de cacho por cima, cada uma de um tom só
 cut('cacheado', M => { const T = prof([0, 5, 8, 11, 14, 15, 15, 14]), C = cap(M, K, { ln: 'r', T: (a, v) => T(v), edge: a => .003 + .005 * ss(80, 40, a), tone: (a, v) => v < 0 || v >= 3 ? escuro : base }), G = (L, o) => curls(M, C, L, T, o);
