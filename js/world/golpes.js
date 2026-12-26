@@ -34,10 +34,11 @@ export const Golpes = {
   ini(org) { return { ...ZERO, ...(START[org] || {}) }; },
   /** origem que combina com um estilo (para quem não escolheu origem) */
   orgOf: st => SORG[st] || 'atl',
-  /** rival novato: a base da origem dele, quase tudo ainda cru, e um ou dois fundamentos a mais conforme o nível */
+  /** rival das ligas de base: a base da origem dele, quase tudo ainda cru, e alguns golpes a mais conforme o nível. Até 44 (amador) é o novato de sempre: um ou dois fundamentos.
+   *  Daí para cima (regional, nacional, Noite do Contrato) ele afia mais o que traz e soma intermediários e, perto de 54, avançados: sempre com o golpe anterior já sabido */
   rival(style, R, lvl = 40) {
-    const d = this.ini(SORG[style] || 'atl'); for (const k in d) if (d[k] >= 70 && !['jab', 'cross', 'guard'].includes(k)) d[k] = Math.round(R.r(46, 82));
-    const F = Object.keys(TEC).filter(k => TEC[k].t === 0 && !(d[k] >= 40)); for (let n = lvl > 44 ? 2 : lvl > 37 ? 1 : 0; n > 0 && F.length; n--) d[F.splice(R.i(0, F.length - 1), 1)[0]] = Math.round(R.r(42, 62)); return d;
+    const hi = Math.max(0, Math.min(1, (lvl - 44) / 14)), d = this.ini(SORG[style] || 'atl'); for (const k in d) if (d[k] >= 70 && !['jab', 'cross', 'guard'].includes(k)) d[k] = Math.round(R.r(46 + hi * 22, 82 + hi * 14));
+    const tm = lvl > 53 ? 2 : lvl > 46 ? 1 : 0, F = () => Object.keys(TEC).filter(k => TEC[k].t <= tm && !(d[k] >= 40) && (!TEC[k].req || d[TEC[k].req] >= 40)); for (let n = lvl > 46 ? 2 + Math.round((lvl - 46) / 2.5) : lvl > 44 ? 2 : lvl > 37 ? 1 : 0; n > 0; n--) { const L = F(); if (!L.length) break; d[L[R.i(0, L.length - 1)]] = Math.round(R.r(42 + hi * 14, 62 + hi * 26)); } return d;
   },
   /** 0 = não sabe, 1 = cru, 2 = afiado */
   est: v => v >= 70 ? 2 : v >= 40 ? 1 : 0,

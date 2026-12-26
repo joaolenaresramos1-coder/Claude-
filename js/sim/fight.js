@@ -16,9 +16,10 @@ export class Fighter {
     this.lean = { x: 0, y: 0, b: 0 }; this.wl = { x: 0, y: 0, b: 0 }; this.mv = { f: 0, s: 0 }; this.stun = 0; this.rock = 0; this.hitT = 9; this.kdN = 0; this.cuts = []; this.swell = { l: 0, r: 0 }; this.blind = 0;
     this.stat = newStats(); this.rstat = []; this.rnd = newStats(); this.dash = 0; this.dashT = 0; this.combo = 0; this.lastStr = 9; this.unans = 0; this.push = null; this.stance = 0; this.switchT = 0;
     this.dom = def.dom || null; this.use = {}; // golpes aprendidos (carreira); sem a ficha, sabe tudo
+    this.ban = null; // técnicas proibidas pelas regras da luta (liga amadora): ninguém solta, a IA não escolhe e o botão some
   }
-  /** sabe a técnica t (domínio de 40 para cima)? Sem a ficha de golpes, sabe tudo */
-  can(t) { return !t || !this.dom || (this.dom[t] ?? 0) >= 40; }
+  /** pode usar a técnica t: as regras da luta deixam e ele sabe (domínio de 40 para cima)? Sem a ficha de golpes, sabe tudo */
+  can(t) { return !t || (!(this.ban && this.ban.includes(t)) && (!this.dom || (this.dom[t] ?? 0) >= 40)); }
   /** quanto a técnica ainda está crua: 0 = afiada (70 ou mais), 1 = acabou de aprender (40) */
   raw(t) { if (!t || !this.dom) return 0; const m = this.dom[t] ?? 0; return m >= 70 ? 0 : clamp((70 - m) / 30); }
   /** conta o que deu certo na luta: é o que ensina depois */
@@ -31,9 +32,9 @@ export class Fighter {
   add(k, v = 1) { this.stat[k] += v; this.rnd[k] += v; }
 }
 export class Fight {
-  /** opts: rounds, roundSec (cronômetro), clock (segundos de cronômetro por segundo real), seed, dmg, stam, tell (de cada um: 1 = armação do golpe no tempo real; menos que 1 = mais lenta, dá para ver chegando) */
+  /** opts: rounds, roundSec (cronômetro), ban (técnicas proibidas), clock (segundos de cronômetro por segundo real), seed, dmg, stam, tell (de cada um: 1 = armação do golpe no tempo real; menos que 1 = mais lenta, dá para ver chegando) */
   constructor(da, db, o = {}) {
-    this.o = { rounds: 3, roundSec: 300, clock: 2.5, dmg: 1, stam: 1, doctor: true, tell: [1, 1], ...o }; this.R = new RNG(o.seed); this.f = [new Fighter(da, 0), new Fighter(db, 1)];
+    this.o = { rounds: 3, roundSec: 300, clock: 2.5, dmg: 1, stam: 1, doctor: true, tell: [1, 1], ...o }; this.R = new RNG(o.seed); this.f = [new Fighter(da, 0), new Fighter(db, 1)]; if (o.ban?.length) for (const f of this.f) f.ban = o.ban; /* ban: técnicas que as regras desta luta proíbem para os dois */
     this.round = 1; this.t = 0; this.time = 0; this.mode = 'stand'; this.pos = null; this.top = 0; this.tr = null; this.sub = null; this.ev = []; this.score = [[0, 0], [0, 0], [0, 0]]; this.cards = []; this.res = null; this.ctl = [null, null]; this.idle = 0; this.cage = 0; this.posT = 0; this.downI = -1; this.downT = 0;
     const real = this.o.roundSec / this.o.clock; this.ds = this.o.dmg * 1.17 * Math.pow(120 / real, .45); this.reset();
   }
