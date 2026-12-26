@@ -30,7 +30,10 @@ function curls(M, C, L, T, { n = 5, k = .62, sink = .005, seed = 3, tones = [bas
   M.clampX(v0, f0);
 }
 /** rabo: tubo de seis lados pelo meio das costas da cabeça (só a metade x≥0). S = onde nasce · pts = [[sobe, vai para trás, largura, altura, balanço]...] a partir de S */
-function tail(M, S, pts, tone) { const path = pts.map(p => [0, S[1] + p[0], S[2] - p[1]]); return tube(M, path, i => [pts[i][2], pts[i][3]], { n: 6, half: 1, tone, tw: i => pts[i][4], cap0: 0, cap1: 1 }); }
+/** balanço pela altura do ponto em repouso. Os ossos do rabo são fixos no esqueleto (tail1 em y 1,70, tail2 em 1,62, tail3 em 1,54, todos uns 11 cm atrás do meio da cabeça): o que fica acima de 1,735 é da cabeça,
+ *  e cada osso assume aos poucos perto da própria junta. Peso fora disso faz o rabo girar em volta de um ponto longe dele e ele levanta feito tábua */
+const twY = y => ss(1.735, 1.68, y) + ss(1.66, 1.58, y) + ss(1.58, 1.50, y);
+function tail(M, S, pts, tone) { const path = pts.map(p => [0, S[1] + p[0], S[2] - p[1]]); return tube(M, path, i => [pts[i][2], pts[i][3]], { n: 6, half: 1, tone, tw: i => twY(path[i][1]), cap0: 0, cap1: 1 }); }
 
 // raspado e careca não têm peça: o raspado é só a camada colada na pele (scalpLayer em js/gfx/hair.js) e o careca é a pele
 // ---------- curtos ----------
@@ -50,9 +53,10 @@ cut('cacheado', M => { const T = prof([0, 5, 8, 11, 15, 17, 17, 16]), C = cap(M,
   G([[80, 2.9, .026, .012], [112, 3.0, .026, .012], [144, 3.0, .026, .012], [174, 3.1, .026, .012], [72, 1.6, .021, .010], [122, 1.9, .024, .011], [158, 1.9, .025, .011], [146, .8, .021, .009]], { n: 5, seed: 9 + fem, tones: [claro, base, escuro, base] }); }, { ln: 'r' });
 // ---------- presos ----------
 // rabo de cavalo: cabelo puxado rente, elástico no alto de trás e o rabo em gomos, que balança na luta
-cut('rabo', M => { const T = prof([0, 2.4, 3, 3.4, 3.8, 4, 4, 4]), tie = skin(180 - (fem ? 36 : 30)), n = nor(sub(tie, C0)), pull = p => .006 * Math.exp(-((len(sub(p, tie)) / .045) ** 2));
+cut('rabo', M => { const T = prof([0, 2.4, 3, 3.4, 3.8, 4, 4, 4]), tie = skin(180 - (fem ? 24 : 20)), n = nor(sub(tie, C0)), pull = p => .006 * Math.exp(-((len(sub(p, tie)) / .045) ** 2));
   cap(M, K, { T: (a, v, p) => T(v) + pull(p), edge: a => .0025 * ss(60, 30, a), tone: (a, v) => v < 0 ? escuro : v >= 4 ? (slice(a) ? claro : base) : a > 118 ? escuro : base });
   const S = add(tie, n, .004), E = add(tie, n, .017); tube(M, [[0, S[1], S[2]], [0, E[1], E[2]]], () => [.040, .040], { n: 6, half: 1, tone: () => elastico | fica, cap0: 0, cap1: 0 });
-  const L = fem ? [[0, 0, .034, .032, 0], [.008, .024, .050, .042, .4], [-.018, .048, .058, .046, 1], [-.066, .058, .056, .042, 1.7], [-.118, .056, .048, .034, 2.3], [-.166, .050, .034, .024, 2.8], [-.204, .044, 0, 0, 3]] : [[0, 0, .032, .030, 0], [.006, .022, .046, .038, .4], [-.018, .044, .052, .040, 1], [-.060, .052, .046, .034, 1.7], [-.104, .050, .034, .024, 2.4], [-.140, .044, 0, 0, 3]];
+  // o rabo sai do elástico para trás e desce acompanhando os ossos do rabo (uns 13 cm atrás do meio da cabeça): [desce, vai para trás, largura, fundura]
+  const L = fem ? [[0, 0, .030, .028], [-.004, .020, .046, .040], [-.030, .034, .052, .044], [-.075, .040, .050, .040], [-.125, .040, .042, .032], [-.175, .036, .030, .022], [-.215, .032, 0, 0]] : [[0, 0, .028, .026], [-.004, .018, .042, .036], [-.028, .030, .046, .038], [-.066, .034, .040, .030], [-.104, .032, .028, .020], [-.136, .028, 0, 0]];
   tail(M, E, L, (i, k) => (i >= L.length - 2 ? ponta : 0) | [claro, base, escuro][(k + i) % 3] | fica); }, { tail: 1 });
 O.save(out);
