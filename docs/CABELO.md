@@ -207,3 +207,14 @@ E olhar as folhas: o julgamento é pelo olho.
 - `js/gfx/fighter.js`: uma linha nova de `import` e a condição de `setTails`, que agora também aceita `tail: 1` da tabela `HAIRX`.
 - `js/gfx/gear.js`, `js/world/look.js`, `js/ui/maker.js`: uma linha de `import` do cabelo novo em cada um.
 - `js/main.js`: só o número `TOTAL` da barra de carregamento.
+
+## Mecha que afina, tufo grosso e o que as fotos do dono ensinaram
+
+- `lock` (tools/sculpt/hairkit.mjs) faz um gomo que afina da raiz à ponta, com quilha (`h`, ou `kf` em fração da largura no `thatch`), barriga (`arc`), ponta rombuda (`blunt`), ponta que foge de lado (`curl`) e quilha fora do meio (`ko`). Mecha solta (`free`) vem fechada por baixo: o jogo só desenha a face de fora.
+- `thatch` nunca faz duas mechas iguais (`jl`, `jw`, `jv`, `mess`); `lk(a, v)` encurta por lugar (lados, frente). `tufts` faz tufos curtos e grossos (topo texturizado, militar, high fade).
+- Volume: a casca do alto tem de ter 3 a 4,5 cm (americano 37 mm, mid fade 44, moicano 47). Com 2 cm o corte fica colado na cabeça.
+- Degradê: desenhe as linhas da família pensando no que a massa deixa ver; confira com `'extra={"hdbg":2}'`. Três faixas visíveis pedem degraus altos (a cor mistura em luz).
+- Frente: faixa da testa em tom de base e com pouco avanço; escura e avançada vira viseira. Franja que avança = gomos soltos, não mecha deitada (deitada desce pela testa e vira dente).
+- `prof()` devolve metros: não divida por 1000 de novo.
+- Linha do cabelo `a` = natural com a nuca comprida (americano). Família `m` cai atrás da orelha; `b` abre mais para trás.
+- Ferramenta: `bash tools/lab/cabelo_ver.sh corte m @128:12,@90:4,@180:6` refaz, empacota e fotografa de uma vez.
