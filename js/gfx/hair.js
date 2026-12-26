@@ -14,8 +14,17 @@ const HL = {
 };
 // Degradê: altura em que a máquina para, em cada coluna. 1 = baixo (pega a costeleta e um dedo acima da orelha) · 2 = médio (têmpora) · 3 = alto (onde a cabeça começa a arredonda). Na frente as três morrem na linha do cabelo.
 const FD = [[0, 0, 0, 0, 1.7020, 1.7030, 1.7050, 1.7060, 1.7080, 1.7080, 1.7000, 1.6720, 1.6520, 1.6480], [0, 0, 0, 1.7170, 1.7200, 1.7220, 1.7240, 1.7250, 1.7260, 1.7260, 1.7220, 1.7040, 1.6900, 1.6860], [0, 0, 1.7390, 1.7410, 1.7420, 1.7430, 1.7430, 1.7430, 1.7430, 1.7430, 1.7410, 1.7320, 1.7220, 1.7180]];
-/** linhas de um corte: y[0] = linha do cabelo, y[1..3] = degradê baixo, médio e alto (nunca abaixo da linha do cabelo) */
-export function lines(fem, ln = 'n') { const S = HL[fem ? 'f' : 'm'], H = S[ln] || S.n; return { a: COLS, y: [H, ...FD.map(L => L.map((v, i) => Math.max(v, H[i])))] }; }
+// Famílias de degradê: o corte escolhe a sua pondo ":letra" depois da linha do cabelo (ln: 'n:t'). Sem letra = degradê reto em volta da cabeça (FD).
+// t = americano (taper): a máquina só pega a costeleta, uma faixa fina em volta da orelha e o pé da nuca · m = mid fade de barbearia: as linhas ficam mais altas (pele até um dedo acima da orelha, passagem até a têmpora)
+// b = meia-lua (burst): arcos em volta da orelha, abrindo em leque; o meio da nuca não é raspado (moicano de hoje, mullet)
+const burst = R => COLS.map(a => { const dx = (a - 96) * .0014 * (a > 96 ? 1.1 : .85), q = R * R - dx * dx; return q > 0 ? 1.668 + Math.sqrt(q) : 0; });
+const FDS = { t: [[0, 0, 0, 0, 0, 0, 1.6740, 1.6780, 1.7020, 1.7020, 1.6800, 1.6540, 1.6400, 1.6360], [0, 0, 0, 0, 0, 1.7040, 1.6920, 1.6950, 1.7100, 1.7100, 1.7000, 1.6760, 1.6620, 1.6580], [0, 0, 0, 0, 1.7120, 1.7120, 1.7080, 1.7110, 1.7190, 1.7190, 1.7150, 1.6960, 1.6820, 1.6780]],
+  m: [[0, 0, 0, 0, 1.7130, 1.7160, 1.7220, 1.7240, 1.7260, 1.7260, 1.7180, 1.6900, 1.6680, 1.6620], [0, 0, 0, 1.7280, 1.7340, 1.7380, 1.7420, 1.7430, 1.7440, 1.7440, 1.7380, 1.7120, 1.6920, 1.6860], [0, 0, 1.7410, 1.7460, 1.7490, 1.7500, 1.7510, 1.7510, 1.7510, 1.7510, 1.7500, 1.7420, 1.7320, 1.7280]],
+  b: [burst(.052), burst(.068), burst(.084)] };
+/** degraus próprios de uma família (como FK): na meia-lua a pele toma quase o arco todo e a passagem é curta, na borda */
+const FKS = { b: [null, [[.3, .65], [0, .45]], [[.2, .42, .64, .84], [0, 0, .38, .72]], [[.14, .3, .46, .62, .76, .88], [0, 0, 0, .3, .58, .82]]] };
+/** linhas de um corte: y[0] = linha do cabelo, y[1..3] = degradê baixo, médio e alto (nunca abaixo da linha do cabelo). ln = linha do cabelo, com a família do degradê depois de dois pontos se não for a reta ('q', 'n:t', 'q:b') */
+export function lines(fem, ln = 'n') { const [h, fd] = String(ln).split(':'), S = HL[fem ? 'f' : 'm'], H = S[h] || S.n; return { a: COLS, y: [H, ...(FDS[fd] || FD).map(L => L.map((v, i) => Math.max(v, H[i])))] }; }
 /** código de cada face da malha: 0-3 tom (base, claro, escuro, sombra) · 4 = ponta ou mecha (pega a segunda cor) · 8 = elástico · 16 = fica mesmo debaixo de boné e gorro (rabo, trança, o que pende abaixo do chapéu) */
 export const TONE = { base: 0, claro: 1, escuro: 2, sombra: 3, ponta: 4, elastico: 8, fica: 16 };
 /** degraus do degradê: quanto de cabelo aparece em cada faixa, de baixo para cima [normal, na pele], por altura (1 baixo, 2 médio, 3 alto). 0 = pele lisa */
@@ -83,7 +92,7 @@ export function scalpLayer(X, fem, ln, fade, pele, dens = 1, vmax = Infinity, bk
   const hi = i => bp[i * 3 + 1] > 1.45, VN = new Map(), acc = (i, x, y, z) => { let n = VN.get(i); if (!n) VN.set(i, n = [0, 0, 0]); n[0] += x; n[1] += y; n[2] += z; }; for (let f = 0; f < T.length; f += 3) { const a = T[f], b = T[f + 1], c = T[f + 2]; if (!(hi(a) && hi(b) && hi(c))) continue; const p = skin(a), q = skin(b), r = skin(c), ux = q[0] - p[0], uy = q[1] - p[1], uz = q[2] - p[2], vx = r[0] - p[0], vy = r[1] - p[1], vz = r[2] - p[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; acc(a, x, y, z); acc(b, x, y, z); acc(c, x, y, z); }
   const UP = {}, up = i => UP[i] ||= (() => { const p = skin(i), n = VN.get(i) || [0, 0, 0], l = Math.hypot(n[0], n[1], n[2]) || 1; return [p[0] + n[0] / l * off, p[1] + n[1] / l * off, p[2] + n[2] / l * off]; })();
   const fv = (x, y, z) => { let v = fadeV(L, x, y, z); if (bk && fade && v < fade && y < 1.700) { const a = Math.atan2(Math.abs(x), z + .004) * 57.29578; if (a < 100) v = Math.max(v, fade * bk * clamp((1.700 - y) / .030) * clamp((100 - a) / 12)); } return v; };
-  const lev = [0], ks = []; if (fade) FK[fade][pele ? 1 : 0].forEach((k, j) => { lev.push((j + 1) / 2); ks.push(k * dens); }); if (vmax > fade) { lev.push(vmax); ks.push(dens); }
+  const lev = [0], ks = []; if (fade) (FKS[String(ln).split(':')[1]] || FK)[fade][pele ? 1 : 0].forEach((k, j) => { lev.push((j + 1) / 2); ks.push(k * dens); }); if (vmax > fade) { lev.push(vmax); ks.push(dens); }
   // ponto dentro do triângulo: [u0, u1, u2] → posição de repouso
   const can = (I, u) => [bp[I[0] * 3] * u[0] + bp[I[1] * 3] * u[1] + bp[I[2] * 3] * u[2], bp[I[0] * 3 + 1] * u[0] + bp[I[1] * 3 + 1] * u[1] + bp[I[2] * 3 + 1] * u[2], bp[I[0] * 3 + 2] * u[0] + bp[I[1] * 3 + 2] * u[1] + bp[I[2] * 3 + 2] * u[2]], mixu = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
   /** corta o polígono onde fn(ponto) ≥ 0; o ponto de corte em cada aresta é achado por bisseção na função verdadeira */
