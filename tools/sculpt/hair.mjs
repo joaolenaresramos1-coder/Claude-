@@ -1,0 +1,58 @@
+// Cabelos do sistema novo: malha explícita, facetas grandes, tom por faixa e degradê de verdade.
+// uso: node tools/sculpt/hair.mjs m|f PASTA [nomes,separados,por,vírgula]     depois: node tools/sculpt/troca.mjs PASTA
+// Cada corte é uma receita curta aqui embaixo. Como criar um corte novo, do começo ao fim: docs/CABELO.md
+import { skull, Mesh, cap, tube, spike, gem, zip, Out, TONE, COLS, lines, clamp, mix, ss, add, sub, nor, len, lerp, cross, dot, rnd, C0, RIDGE } from './hairkit.mjs';
+const [, , sex = 'm', out, pick] = process.argv, fem = sex === 'f' ? 1 : 0; if (!out) { console.log('uso: node tools/sculpt/hair.mjs m|f PASTA [nomes]'); process.exit(1); }
+const K = skull(fem), O = new Out(sex), only = pick ? new Set(pick.split(',')) : null, { base, claro, escuro, sombra, ponta, elastico, fica } = TONE, PI = Math.PI, RAD = PI / 180, LIFT = .0018;
+/** registra um corte: fn(M) monta a malha e pode devolver dados da peça */
+const cut = (name, fn, meta = {}) => { if (only && !only.has(name)) return; const M = new Mesh(), m2 = fn(M) || {}; O.put(name, M, { ...meta, ...m2 }); };
+/** grossura por fileira: lista em mm [linha do cabelo, degradê baixo, médio, alto, onde arredonda, anel de baixo, anel de cima, topo] → função de v (as fileiras do meio interpolam) */
+const prof = mm => v => { const k = Math.max(0, Math.min(mm.length - 2, Math.floor(v))); return mix(mm[k], mm[k + 1], clamp(v - k)) / 1000; };
+/** direção vista do centro da cabeça: t = volta pelo meio (0 = frente, 90 = topo, 180 = nuca), b = abertura para o lado */
+const dir = (t, b = 0) => [Math.sin(b * RAD), Math.cos(b * RAD) * Math.sin(t * RAD), Math.cos(b * RAD) * Math.cos(t * RAD)], skin = (t, b = 0) => K.ray(C0, dir(t, b));
+
+/** crista do meio da cabeça (moicano): gomos em dente de serra da testa à nuca, com ombro de cada lado. Só a metade x≥0.
+ *  t0..t1 = de onde até onde (graus pelo meio da cabeça) · n = estações (ímpar = ponta do gomo) · h(u) = altura · wd(u) = meia largura em graus · saw = altura do vale em relação à ponta · lean = quanto a ponta deita para trás
+ *  sw, sh = onde fica o ombro (fração da largura e da altura): ombro largo e alto dá crista cheia, ombro estreito dá lâmina */
+function crest(M, { t0 = 22, t1 = 200, n = 10, h, wd, saw = .6, lean = .3, sw = .72, sh = .6, tone = (i, part) => base }) {
+  const A = [], S = [], B = [], C = [], ref = [];
+  for (let i = 0; i <= n; i++) { const u = i / n, t = t0 + (t1 - t0) * u, c = skin(t), nn = nor(sub(c, C0)), tg = [0, Math.cos(t * RAD), -Math.sin(t * RAD)], pk = i % 2 ? 1 : saw, hh = h(u) * pk, b = wd(u), bp = skin(t, b), sp = skin(t, b * sw);
+    A.push(M.v([0, c[1] + nn[1] * hh + tg[1] * hh * lean * pk, c[2] + nn[2] * hh + tg[2] * hh * lean * pk])); S.push(M.v(add(add(sp, nor(sub(sp, C0)), hh * sh), tg, hh * lean * sh * pk)));
+    const bs = add(bp, nor(sub(bp, C0)), LIFT); B.push(M.v(bs, { sk: bs, lv: 4 })); const cs = add(c, nn, LIFT); cs[0] = 0; C.push(M.v(cs, { sk: cs, lv: 4 })); ref.push([0, c[1] + nn[1] * hh * .35, c[2] + nn[2] * hh * .35]); }
+  for (let i = 0; i < n; i++) { const r = lerp(ref[i], ref[i + 1], .5); M.q(B[i], B[i + 1], S[i + 1], S[i], tone(i, 0), r); M.q(S[i], S[i + 1], A[i + 1], A[i], tone(i, 1), r); }
+  for (const [i, j] of [[0, 1], [n, n - 1]]) { const r = ref[j]; M.f(C[i], B[i], S[i], tone(i, 2), r); M.f(C[i], S[i], A[i], tone(i, 2), r); }
+  return { A, S, B };
+}
+/** pedras de cacho espalhadas pela casca. L = lista [ângulo, fileira, raio, altura] · C = o que cap() devolveu · T(v) = grossura da casca ali · sink = quanto a pedra afunda na casca */
+function curls(M, C, L, T, { n = 5, k = .62, sink = .005, seed = 3, tones = [base, claro, base, escuro] } = {}) {
+  const rn = rnd(seed), v0 = M.P.length, f0 = M.tris; L.forEach(([a, v, r, h], j) => { const s = C.at(a, v), up = K.out(s.p), c = add(s.p, up, Math.max(LIFT, T(v) - sink)), tn = tones[j % tones.length], sk = add(s.p, up, LIFT);
+    M.held(s.lv, sk, () => gem(M, c, up, r, h, { n, k, rot: rn() * 6.28, tone: () => tn })); });
+  M.clampX(v0, f0);
+}
+/** rabo: tubo de seis lados pelo meio das costas da cabeça (só a metade x≥0). S = onde nasce · pts = [[sobe, vai para trás, largura, altura, balanço]...] a partir de S */
+function tail(M, S, pts, tone) { const path = pts.map(p => [0, S[1] + p[0], S[2] - p[1]]); return tube(M, path, i => [pts[i][2], pts[i][3]], { n: 6, half: 1, tone, tw: i => pts[i][4], cap0: 0, cap1: 1 }); }
+
+// raspado e careca não têm peça: o raspado é só a camada colada na pele (scalpLayer em js/gfx/hair.js) e o careca é a pele
+// ---------- curtos ----------
+/** alto picotado: colunas alternadas sobem e descem (facetas grandes em leque a partir do redemoinho) */
+const chop = (a, mm) => (Math.round(a / 30) % 2 ? mm : -mm) / 1000, slice = a => Math.floor(a / 30) % 2;
+// curto: lateral baixa que engrossa para cima, alto com volume em gomos e uma franja curta em parede na testa
+cut('curto', M => { const T = prof([0, 3, 4.5, 6.5, 10, 12, 11, 9.5]); cap(M, K, { T: (a, v) => T(v) + (v >= 4 ? .003 * ss(70, 20, a) + (v < 7 ? chop(a, 1.6) : 0) : 0), edge: a => .005 * ss(54, 30, a) * (a > 12 && a < 30 ? .55 : 1), tone: (a, v) => v < 0 ? escuro : v >= 4 ? (slice(a) ? claro : base) : base }); });
+// mid fade: linha feita na máquina, lateral rente, alto mais comprido jogado para a frente com topete curto. Já vem com degradê médio
+cut('midfade', M => { const T = prof([0, 2.5, 4, 6, 13, 17, 16.5, 14]); cap(M, K, { ln: 'q', T: (a, v) => T(v) + (v >= 4 ? .008 * ss(85, 15, a) + (v > 4 && v < 7 ? chop(a, 2) : 0) : 0), D: (a, v) => v >= 4 ? [0, 0, .007 * ss(95, 10, a)] : [0, 0, 0], edge: a => .009 * ss(50, 30, a), tone: (a, v) => v < 0 ? escuro : v >= 4 ? (slice(a) ? base : claro) : base }); }, { ln: 'q' });
+// ---------- moicanos ----------
+// moicano: crista cheia de gomos da testa à nuca; o resto da cabeça fica raspado (camada da pele a 55%)
+cut('moicano', M => { crest(M, { n: 14, t1: 194, h: u => .001 * (u < .28 ? mix(26, 48, u / .28) : u < .62 ? mix(48, 40, (u - .28) / .34) : mix(40, 10, (u - .62) / .38)), wd: u => mix(17, 19, ss(0, .35, u)) - 6 * ss(.6, 1, u), saw: .66, lean: .3, tone: (i, part) => part === 2 ? escuro : part ? (i % 2 ? base : claro) : (i % 2 ? escuro : base) }); }, { lat: .55 });
+// ---------- cacheados ----------
+// cacheado: casca escura com volume e pedras de cacho por cima, cada uma de um tom só
+cut('cacheado', M => { const T = prof([0, 5, 8, 11, 15, 17, 17, 16]), C = cap(M, K, { ln: 'r', T: (a, v) => T(v), edge: a => .003 + .006 * ss(80, 40, a), tone: () => sombra }), G = (L, o) => curls(M, C, L, T, o);
+  G([[16, 3.1, .026, .013], [50, 3.2, .025, .013], [20, 4.6, .029, .014], [62, 4.5, .029, .014], [100, 4.4, .029, .014], [138, 4.4, .029, .014], [172, 4.5, .029, .014], [38, 5.9, .029, .013], [112, 6.0, .029, .013], [168, 5.9, .029, .013]], { n: 5, seed: 5 + fem });
+  G([[80, 2.9, .026, .012], [112, 3.0, .026, .012], [144, 3.0, .026, .012], [174, 3.1, .026, .012], [72, 1.6, .021, .010], [122, 1.9, .024, .011], [158, 1.9, .025, .011], [146, .8, .021, .009]], { n: 5, seed: 9 + fem, tones: [claro, base, escuro, base] }); }, { ln: 'r' });
+// ---------- presos ----------
+// rabo de cavalo: cabelo puxado rente, elástico no alto de trás e o rabo em gomos, que balança na luta
+cut('rabo', M => { const T = prof([0, 2.4, 3, 3.4, 3.8, 4, 4, 4]), tie = skin(180 - (fem ? 36 : 30)), n = nor(sub(tie, C0)), pull = p => .006 * Math.exp(-((len(sub(p, tie)) / .045) ** 2));
+  cap(M, K, { T: (a, v, p) => T(v) + pull(p), edge: a => .0025 * ss(60, 30, a), tone: (a, v) => v < 0 ? escuro : v >= 4 ? (slice(a) ? claro : base) : a > 118 ? escuro : base });
+  const S = add(tie, n, .004), E = add(tie, n, .017); tube(M, [[0, S[1], S[2]], [0, E[1], E[2]]], () => [.040, .040], { n: 6, half: 1, tone: () => elastico | fica, cap0: 0, cap1: 0 });
+  const L = fem ? [[0, 0, .034, .032, 0], [.008, .024, .050, .042, .4], [-.018, .048, .058, .046, 1], [-.066, .058, .056, .042, 1.7], [-.118, .056, .048, .034, 2.3], [-.166, .050, .034, .024, 2.8], [-.204, .044, 0, 0, 3]] : [[0, 0, .032, .030, 0], [.006, .022, .046, .038, .4], [-.018, .044, .052, .040, 1], [-.060, .052, .046, .034, 1.7], [-.104, .050, .034, .024, 2.4], [-.140, .044, 0, 0, 3]];
+  tail(M, E, L, (i, k) => (i >= L.length - 2 ? ponta : 0) | [claro, base, escuro][(k + i) % 3] | fica); }, { tail: 1 });
+O.save(out);
