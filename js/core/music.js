@@ -104,5 +104,7 @@ export const Music = {
   /** 0..1 no tempo forte: luzes e telão pulsam com a música */
   beat() { const p = this.cur, C = ac(); if (!p || !C) return 0; let l = -9; for (const k of p.kicks) if (k <= C.currentTime) l = Math.max(l, k); return Math.exp(-(C.currentTime - l) * 6); },
 };
+/** música abafada, como quem ouve de trás da cortina ou por uma caixa ruim (k de 0 a 1); abre com k = 0. O filtro só existe em quem já foi abafado alguma vez */
+Music.muffle = function (k = 0, t = .25) { const p = this.cur, C = ac(); if (!p || !C) return; if (!p.lp) { if (k <= 0) return; p.lp = C.createBiquadFilter(); p.lp.type = 'lowpass'; p.lp.frequency.value = 18000; p.m.disconnect(); p.m.connect(p.lp); p.lp.connect(mixOut()); } p.lp.frequency.setTargetAtTime(18000 * Math.pow(420 / 18000, k), C.currentTime, t); };
 /** renderiza alguns segundos fora do tempo real (testes) */
 export async function renderSong(song, sec = 12, from = 'intro') { const C = new OfflineAudioContext(1, 44100 * sec, 44100), p = new Player(C, C.destination, song, { from }); p.m.gain.value = .62; let n = 0; for (let t = .02; t < sec - .1; t += p.sd) p.tick(n++, t); const b = await C.startRendering(); return { b, bpm: p.bpm, root: p.root }; }

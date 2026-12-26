@@ -41,3 +41,5 @@ SFX.tap = (v = 1) => { burst(700, 1, .05, .22 * v); burst(240, .7, .07, .2 * v, 
 /** respiração de quem entra: puxa e solta */
 SFX.inhale = (v = 1) => { wind(500, 1100, .8, .7, .05 * v); burst(420, .7, .7, .035 * v, 'bandpass', 1, .85); };
 
+/** vaia para quem vem de fora: muitas vozes graves que escorregam para baixo, sem o brilho do rugido */
+SFX.boo = (v = 1) => { if (!C) return; const t = C.currentTime; crowd.gain.cancelScheduledValues(t); crowd.gain.setTargetAtTime(.2 + v * .16, t, .12); crowd.gain.setTargetAtTime(.13, t + 1.6 + v, .9); for (let i = 0; i < 12 * v; i++) { const f = 150 + Math.random() * 90; voz(f, f * .78, 1.1 + Math.random() * .9, .016 + Math.random() * .012, Math.random() * .7); } };

@@ -20,6 +20,8 @@ const PROD = {
   vegas: { prod: 2, led: 1, fire: 1, hH: .36, n3: 1250, scr: [13, 6], wing: 10, c0: .05, fog: [30, 115], fl: [8, ['#c3152f', '#f3b63a', '#f2f0ea', '#1b57c4']], snd: 'eua' },
   tokyo: { prod: 2, led: 1, fire: 1, hH: .38, n3: 1300, scr: [13, 6], wing: 14, carpet: '#6e1a22', c0: 0, fog: [36, 150], fl: [4, ['#f4eeff', '#ff4a7d']], snd: 'japao' },
 }; for (const k in PROD) Object.assign(ARENAS[k], PROD[k]);
+/** país de cada casa: quem luta em casa entra com rugido, quem vem de fora leva vaia */
+for (const [k, n] of [['gym', 'BR'], ['hall', 'BR'], ['praia', 'BR'], ['rio', 'BR'], ['vegas', 'US'], ['tokyo', 'JP']]) ARENAS[k].nat = n;
 /** junta geometrias soltas (sem índice) num desenho só */
 const join = L => { const g = new THREE.BufferGeometry(); for (const [n, s] of [['position', 3], ['normal', 3], ['uv', 2]]) { const a = new Float32Array(L.reduce((t, l) => t + l.attributes[n].count * s, 0)); let o = 0; for (const l of L) { a.set(l.attributes[n].array, o); o += l.attributes[n].count * s; } g.setAttribute(n, new THREE.BufferAttribute(a, s)); } return g; };
 const SPONS = [['TOURO', 'bull', '#c3152f'], ['RAIO 9', 'lightning-arc', '#1b57c4'], ['PUNHO', 'fist', '#17181c'], ['CARCARÁ', 'eagle-head', '#1f7a3a'], ['BRASA', 'flame', '#e0641a'], ['REAL', 'crown', '#7a2bb0'], ['MARÉ ALTA', 'shark-jaws', '#0b8a96'], ['ÂNCORA', 'anchor', '#1d3557']];
