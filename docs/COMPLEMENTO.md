@@ -12,9 +12,10 @@ A última reclamação foi: "os personagens ainda têm movimentos estranhos". A 
 | Muay thai: joelhada no rosto e cotovelada de quem domina | pronto |
 | Muay thai: soco curto de quem domina | ainda improvisado |
 | Pelas costas: soco na costela | pronto |
+| Volta dos cinco golpes acima | pronto: o caminho da ida tocado ao contrário, também quando o golpe é cortado no meio |
 | Joelhada no corpo (clinch, muay thai e costas) | **falta**, ainda improvisada |
-| Soco de quem está com a nuca puxada | **falta**, ainda improvisado |
-| Cotovelada para trás de quem foi pego pelas costas | **falta**; o cotovelo para a uns 17 cm da cabeça |
+| Soco de quem está com a nuca puxada | **falta**, ainda improvisado (já não entra no próprio tronco; o punho para a uns 38 cm do alvo) |
+| Cotovelada para trás de quem foi pego pelas costas | **falta**; já não atravessa o próprio corpo, mas o cotovelo para a uns 19 cm da cabeça |
 
 Como fazer os que faltam:
 
@@ -45,14 +46,14 @@ bash tools/lab/gc.sh teste "clinch|cKnee|0"
 
 Medidos com as ferramentas de `tools/lab`. Custo é o quanto o encaixe da dupla está forçado: até 3 passa despercebido.
 
-1. **Volta da cotovelada e do soco no clinch.** Na ida a mão só encosta, mas na volta entra de 8 a 10 cm na cabeça ou no peito, porque o corpo volta direto para a pose parada. Tocar o caminho ao contrário deve resolver.
+1. **Cotovelada do clinch entre pesados, na ida:** em parte das vezes o cotovelo entra 8 a 12 cm na cabeça do rival e a mão até 12 cm na própria cabeça, por uns dez quadros. `free()` em `bind.js` troca de solução no meio da ida, e a mistura das duas passa por dentro da cabeça. Proibir a troca durante a ida foi testado: a ida melhora (5 e 8 cm), mas a volta piora (9 cm) e o custo do alto contra o baixo vai de 3 para 5, então ficou como estava. (A volta, que era o defeito número 1, está pronta: 3 a 6 cm, sendo que a pegada parada já encosta 4.)
 2. **Joelhada no corpo no clinch:** custo 5 a 8, os corpos dão um pulinho.
 3. **Pesos-pesados** têm mais trocas forçadas que os outros. Piores: da lateral e da montada para o katagatame ou triângulo de mão (custo perto de 10), costas para montada (8,6), guarda para lateral (7,9).
 4. **Tamanhos muito diferentes:** a joelhada no rosto entre pesados e a cotovelada do baixinho no alto param a uns 22 cm do alvo.
 5. **Costas para em pé** tem um pico de custo 43 no meio. No filme parece liso, por isso deixei.
 6. **Pé patinando** aparece em 26% a 45% do tempo no medidor, com pior caso de 8 cm, quase sempre em quedas e trocas. Não investiguei a fundo.
 7. **Braço encostando demais no rival** em 8% a 23% do tempo, conforme a luta; pior caso perto de 15 cm.
-8. **Soco de quem está por baixo no chão** (`gUp`) ainda é improvisado, e é o único golpe que ele tem.
+8. **Soco de quem está por baixo no chão** (`gUp`) ainda é improvisado (já desvia do próprio corpo), e é o único golpe que ele tem.
 9. **Lista de ordens do treinador** em janela baixa corta as últimas ordens. Rola com o dedo, mas nada avisa.
 10. **Fotos do elenco** aparecem como quadrado vermelho por um instante até carregar.
 
@@ -86,6 +87,8 @@ Ideias minhas, nada disso foi começado.
 - Em pé, cada lutador se anima sozinho (`stand.js`) e `contact.js` impede de atravessar.
 - Agarrados, `duo.js` manda nos dois. Papel A é quem domina. `ride.js` toca o caminho calculado e `bind.js` corrige na hora para o tamanho real dos dois corpos.
 - No clinch de frente os dois são iguais: quem bate ou tenta algo vira o papel A (`etop()`). Trocar de papel não pode mexer o corpo.
+- **Volta do golpe agarrado em pé** (`pound()` em `duo.js`): `back()` anda o caminho da ida para trás a partir do ponto em que o golpe estava (`this.hs.v`), no ritmo de `recoil()`, e termina mesmo depois de o golpe acabar no motor. A curva não pode ser mais rápida (a mão dos pesados corta por dentro da cabeça) e quem apanhou tem de voltar no mesmo ritmo (atrasado, a mão entra 15 cm nele).
+- **Golpe agarrado improvisado** (`blow()`): `own()` tira mão e antebraço de dentro do próprio tronco e da própria cabeça, e se uma troca de posição começa no meio do golpe o braço se recolhe por fora em 0,22 s.
 - Agarrados em pé, um bate de cada vez: a resposta fica na fila e sai logo depois (`strike()` em `fight.js`).
 
 Armadilhas que custaram tempo:
@@ -109,7 +112,8 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `tds.sh nome "double\|3\|s"` | tentativa de queda defendida |
 | `end.sh nome "mount\|KO\|3"`, `kd.sh`, `kb.sh` | fim de luta, golpe que derruba, golpe no corpo ou na perna |
 | `mt.sh`, `costs.sh` | medidor da luta inteira; custo de todas as trocas |
-| `cels.mjs`, `cel.mjs` | mede os golpes agarrados em pé, resumo ou quadro a quadro |
+| `cels.mjs`, `cel.mjs`, `vel.mjs` | mede os golpes agarrados em pé: resumo (parado, ida, batida e volta separados), quadro a quadro, e quanto cada junta anda por quadro |
+| `corta.mjs` | corta o golpe agarrado em seis instantes, de oito jeitos (levou golpe, troca, separação, queda, nocaute, fim do round...), e mede o tranco |
 | `dbg.mjs semente de até` | o que a dupla está fazendo a cada quadro |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
 
