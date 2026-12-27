@@ -103,7 +103,7 @@ O "antes" do elenco (`ANTES.json`) se faz no código de antes da frente: `git ar
 4. **Sorteio** (só corte novo): peso na tabela `HNEW` de `js/world/look.js`, por grupo (`afr`, `asi`, `eur`, `lat`) e sexo (`h`, `f`). Não mexa em mais nada de `genLook`: a ordem do sorteio não pode mudar. Corte comprido ou preso: ponha `fade: 0` no `HAIRX` ou acrescente o id em `LONGH`, para não sair com a lateral na máquina.
 5. **Olhar**: folha de perto (homem e mulher), degradês, loiro, extremos, chapéu, barba, dentro da luta e foto do elenco. Comparar com `antes_*.jpg`.
 6. **Provar**: `elenco_cabelo.mjs compara`, `troca.mjs --confere`, os dois `tests/ui.mjs tests/roteiros/telas.js`, `tests/world.mjs 7 carreira`.
-7. Se o arquivo `assets/human.b64.json` crescer, ajuste `TOTAL` em `js/main.js`: é a soma em bytes dos arquivos de `assets/` que o jogo baixa (`ls -l assets`), arredondada. Hoje 2,53 milhões.
+7. Se o arquivo `assets/human.b64.json` crescer, ajuste `TOTAL` em `js/main.js`: é a soma em bytes dos arquivos de `assets/` que o jogo baixa (`ls -l assets`), arredondada. Hoje 2,80 milhões.
 
 ## O kit
 
@@ -284,8 +284,20 @@ node tests/ui.mjs tests/roteiros/elenco.js PASTA 1280 720        # tela Elenco d
 - **Nuca própria**: segunda letra da linha do cabelo (`ln: 'ev'`, `'ns'`), tabela `NAPE` em js/gfx/hair.js: v = em bico, s = quadrada e alta.
 - **Borda da faixa de trás** (moicanos): a borda cai sempre numa coluna da grade e vira régua. O que resolve são mechas que nascem na faixa (ângulo 153 a 159) e atravessam a borda até a pele raspada (`t1: () => .004`). Ondular a borda por altura não adianta.
 - **Tampo liso visto de frente**: a casca da frente avança (`D` do `cap`) e enterra os tufos; some 6 mm na altura em que eles nascem.
-- **Black power**: bola (`orb`) coberta de pedras baixas desencontradas. **Cacheado comprido**: `puffs` no `long()`, cachos sobre a cortina, um sobe e o vizinho desce (em fileira certinha parece alcachofra).
+- **Black power**: bola (`orb`) coberta de pedras baixas desencontradas. O cacheado comprido foi refeito na última rodada (abaixo).
 - **Rabos**: `tail()` tem duas mechas por fora do tubo, com a ponta passando do fim; tom por mecha inteira (alternado por gomo vira xadrez).
 - **Balanço na luta** (`swing` em js/gfx/fighter.js): ângulo máximo por osso e ganho por corte (`HAIRX.tail`). O modo=balanco de cabelos.mjs agora tem IA nos dois lutadores.
 - **Cortes novos**: rabo baixo, joãozinho degradê, rabo com franja, coque com franja.
 - **Ainda fraco**: afro puff (bola de facetas grandes), black degradê de costas, nuca do black power e das maria-chiquinhas (lisa), undercut (topo curto), chanel de costas, dreads de frente. Acima de 1.400 triângulos: midfade, moicano, afro, cachosSoltos e dreadCurto.
+
+## Última rodada: mid fade e cacheado comprido
+
+- **Mid fade sem espelho** (`sym: 0`, `both: 1`): as mechas (`thatch`, seis levas) tomaram o lugar dos tufos picados. Redemoinho 13 graus fora do meio, lado esquerdo 3 mm mais cheio, casca do fundo um tom abaixo das mechas (na testa, o mesmo tom). As barras pretas de frente eram o lado de baixo dos tufos em pé: deitados para a frente, somem.
+- **`wave`** (no `lock` e no `thatch`): ondinha, o meio da mecha foge para um lado e volta. Precisa de `seg: 3`.
+- **Ângulo acima de 180** no `thatch`: uma leva de 106 a 254 dá a volta por trás sem emenda no meio.
+- **Vão na parte de trás**: o que nasce abaixo de 1,70 m fica preso ao pescoço e o que nasce acima cresce com a cabeça, então as duas turmas se afastam no jogo. A leva da fileira 3,62 é comprida para cobrir esse vão; sem ela aparece a casca lisa.
+- **Mecha do alto que mostra o céu por baixo**: `sink: 6` e ponta baixa (`t1` = 66% da casca).
+- **Cacheado comprido**: cada cacho é uma corda torcida de três lados (`rope` com `spin`) que anda em espiral por cima de uma cortina curta; altura, grossura e rumo sorteados, três em cada dez deitados. O `puffs` do `long()` saiu.
+- **Segunda cor**: no mid fade tinge o alto inteiro (`c2: 1`); no cacheado comprido, da orelha para baixo. Marcada por ponta, virava confete.
+- **Peso**: mid fade 1.853 triângulos, cacheado comprido 2.118 (o mais pesado do catálogo). `human.b64.json` tem 1.730 KB (783 KB comprimido).
+- **Ainda fraco**: com faixa de cabeça, as mechas de trás do mid fade cruzam a faixa em pedaços; a testa do cacheado comprido é uma fila de cachos curtos, sem fio caindo no rosto.
