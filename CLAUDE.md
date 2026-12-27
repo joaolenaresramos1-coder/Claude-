@@ -10,6 +10,7 @@ Jogo de MMA em primeira pessoa no navegador (three.js, sem instalar nem compilar
 - Proporção de corpo e categorias de peso como na vida real.
 - Modos: lutar agora, carreira, academia (treinador), criar lutador, elenco e treino dos botões.
 - Na carreira o lutador começa 0-0 e não se escolhe vitória nem derrota. Isso só existe no criador do elenco.
+- Na carreira ele começa numa liga amadora de bairro, sabendo poucos golpes, aprende cada golpe em aula jogada no ringue com o treinador e sobe de liga até chegar na Na Grade. Nos outros modos todo mundo sabe tudo.
 - Entrada, música e comemoração próprias de cada lutador.
 - Tudo funciona com controle de videogame, teclado e toque.
 - Nomes e marcas inventados: nada de UFC, "Octagon" ou lutador real.
@@ -45,6 +46,9 @@ python3 -m http.server 8080                                           # joga em 
 | `node tests/ui.mjs tests/roteiros/resposta.js pasta 1280 720` | cada desfecho de golpe responde por som, câmera, partícula, corpo e vibração |
 | `node tests/ui.mjs tests/roteiros/cabelo.js pasta 1280 720` | aba Cabelo do criador (corte, degradê, risco), com foto |
 | `node tests/ui.mjs tests/roteiros/ligacao.js pasta 1280 720` | o que se escolhe nas telas chega na luta: jeito de andar e ritual do criador, ingresso que enche a casa, rivalidade sem toque de luvas |
+| `node tests/ui.mjs tests/roteiros/ligas.js pasta 800 380 1` | a escada de ligas da carreira, do amador de bairro até a Na Grade, com foto (uns minutos) |
+| `node tests/ui.mjs tests/roteiros/aula.js pasta 800 380 1` | a aula jogada no ringue, o treino e o sparring da carreira (troque por `golpes.js` para a aba Golpes e a luta só com o que ele sabe) |
+| `node tests/golpes.mjs 40` | regras dos golpes aprendidos e equilíbrio do novato de cada origem |
 | `node tools/lab/cabelos.mjs` (veja `docs/CABELO.md`) | folha de fotos de todos os cortes, de quatro lados |
 | `node tools/lab/entradas.mjs pasta nome vegas,gym 0.3` | a cerimônia inteira e o pulo em cada batida terminam no estado certo (troque os nomes das arenas) |
 | `JT=120 TMO=900 bash tools/lab/juntas.sh nome lutas:21,33` | mede cada junta contra o limite de gente (braço e perna virando errado) e filma o pior caso |
@@ -66,7 +70,7 @@ python3 -m http.server 8080                                           # joga em 
 | Arenas e torcida | `js/gfx/arena.js`, `places.js`, `crowd.js` |
 | Câmera, juiz, entrada, comemoração | `js/gfx/stage.js`, `show.js`, `entrance.js`, `cast.js` (equipe, cinegrafista, bandeira) |
 | Telas e botões | `js/ui`, `css/game.css` |
-| Carreira e academia | `js/world`, `js/ui/career.js`, `gym.js` |
+| Carreira e academia | `js/world` (ligas em `data.js`, golpes aprendidos em `golpes.js`), `js/ui/career.js`, `aula.js` (aula no ringue), `gym.js`; mapa nas seções 9 a 11 do complemento |
 
 ## Por onde continuar
 
