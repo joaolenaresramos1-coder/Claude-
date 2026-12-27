@@ -44,6 +44,7 @@ python3 -m http.server 8080                                           # joga em 
 | `node tests/ui.mjs tests/roteiros/semavisos.js pasta 1280 720` | nenhuma palavra de resultado de golpe na tela |
 | `node tests/ui.mjs tests/roteiros/resposta.js pasta 1280 720` | cada desfecho de golpe responde por som, câmera, partícula, corpo e vibração |
 | `node tests/ui.mjs tests/roteiros/cabelo.js pasta 1280 720` | aba Cabelo do criador (corte, degradê, risco), com foto |
+| `node tests/ui.mjs tests/roteiros/ligacao.js pasta 1280 720` | o que se escolhe nas telas chega na luta: jeito de andar e ritual do criador, ingresso que enche a casa, rivalidade sem toque de luvas |
 | `node tools/lab/cabelos.mjs` (veja `docs/CABELO.md`) | folha de fotos de todos os cortes, de quatro lados |
 | `node tools/lab/entradas.mjs pasta nome vegas,gym 0.3` | a cerimônia inteira e o pulo em cada batida terminam no estado certo (troque os nomes das arenas) |
 | `JT=120 TMO=900 bash tools/lab/juntas.sh nome lutas:21,33` | mede cada junta contra o limite de gente (braço e perna virando errado) e filma o pior caso |

@@ -37,7 +37,7 @@ class Extra {
 }
 /** pano da bandeira nos ombros de quem entra. É um pano de verdade, pequeno: uma malha de 7 x 7 pontos presa em cima (nuca, trapézios e ombros) que cai pelas costas com o próprio peso, encosta no tronco, nos braços e nas coxas (as cápsulas do corpo, v.px.caps) e balança com o passo; as pregas (gomos) entram no desenho. Na frente, duas pontas descem dos ombros até os punhos e sobram penduradas abaixo deles. Tudo num desenho só, 88 triângulos */
 const NC = 6, NR = 6, NP = (NC + 1) * (NR + 1), TQ = 8 /* quadriláteros das duas pontas */;
-class Cape {
+export class Cape {
   constructor(g) { const n = (NC * NR + TQ) * 6, geo = this.geo = new THREE.BufferGeometry(); for (const [k, s] of [['position', 3], ['normal', 3], ['color', 3], ['aE', 1]]) geo.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * s), s)); const m = this.m = new THREE.Mesh(geo, kitMat()); m.frustumCulled = false; m.visible = false; m.receiveShadow = false; g.add(m); this.c = [new THREE.Color(), new THREE.Color()]; this.p = Array.from({ length: NP + 2 }, () => V()); this.q = Array.from({ length: NP + 2 }, () => V()); /* onde cada ponto está e onde estava (os 2 últimos são as sobras abaixo dos punhos) */ this.d = Array.from({ length: NP }, () => V()); this.pin = Array.from({ length: NC + 1 }, () => V()); this.w0 = new Float32Array(NC); this.c0 = V(); }
   /** duas faixas: a de cima (e as pontas) na primeira cor, a de baixo na segunda */
   color(c1, c2) { this.c[0].set(c1); this.c[1].set(c2); const C = this.geo.attributes.color; for (let q = 0; q < NC * NR + TQ; q++) { const c = this.c[q < NC * NR && q >= NC * (NR >> 1) ? 1 : 0]; for (let j = 0; j < 6; j++) C.setXYZ(q * 6 + j, c.r, c.g, c.b); } C.needsUpdate = true; }
