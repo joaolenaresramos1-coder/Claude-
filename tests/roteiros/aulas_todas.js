@@ -1,0 +1,15 @@
+// joga a aula no ringue de CADA golpe da árvore (48) com o robô de tests/roteiros/lib/robo_aula.js e confere que toda aula dá para fazer até o fim:
+// a demonstração acaba sozinha, cada passo conta, a aula cabe em 4 minutos e a correção sai com número.
+// uso: node tests/ui.mjs tests/roteiros/aulas_todas.js pasta 1280 720      (TECS=lk,double,arm na frente escolhe só alguns; FOTO=1 tira foto de cada passo)
+let er = 0, falhas = 0; p.on('pageerror', e => { er++; console.log('ERRO', e.message.slice(0, 300), (e.stack || '').split('\n').slice(1, 4).join(' | ')); });
+await start(); await p.addScriptTag({ path: 'tests/roteiros/lib/robo_aula.js' }); await ev(async () => { const d = await import('/js/sim/data.js'); window.STRX = d.STR; window.STANDX = d.STANDP; window.CLSTX = d.CLST; window.TECX = d.TEC; });
+await ev(async () => { const { World, genFighter } = await import('/js/world/world.js'), { Career } = await import('/js/world/career.js'), { RNG } = await import('/js/core/rng.js'), { rookie } = await import('/js/ui/maker.js'); const R = new RNG(31), w = World.create(31), me = genFighter(R, 'mWel', 50, { age: 22 }); me.name = 'Leo Prova'; me.org = 'cria'; me.pt = {}; rookie(me); Career.start(w, me, 'c1'); window.ME = Career.me(w); window.AU = await import('/js/ui/aula.js'); });
+const L = process.env.TECS ? process.env.TECS.split(',') : await ev(() => Object.keys(TECX)), foto = process.env.FOTO;
+for (const t of L) { await ev(t => { window.Z = null; window.RBE = null; AU.aula(app, ME, t).then(z => { window.Z = z; }); }, t); await p.waitForFunction('app.st.ph==="fight" && app.st.mode==="match" && app.au', null, { timeout: 90000 }); await ev(() => { window.__TEST = 1; });
+  if (foto) { await fast(4.2); await shot(`m_${t}_demo`); } const td = await fast(40, 'app.au && !app.au.demo'); await ev(() => robo(1)); let tt = 0, k0 = 0;
+  for (let i = 0; i < 60; i++) { const a = await ev(() => app.au ? ({ k: app.au.k, n: app.au.P.length }) : null); if (!a || a.k >= a.n) break; if (foto && a.k !== k0) { k0 = a.k; await fast(1.5); await shot(`m_${t}_p${a.k}`); } tt += await fast(5, `!app.au || app.au.k !== ${a.k}`); }
+  await p.waitForFunction('window.Z', null, { timeout: 20000 }).catch(() => { }); const z = await ev(() => window.Z && ({ feito: Z.feito, limpo: Math.round(Z.limpo * 100) / 100, perf: Z.perf, got: Z.got, fim: Z.fim, frase: Z.frase, e: window.RBE }));
+  // o robô faz tudo certo: a aula tem de acabar, inteira (feito 1), com nota de 0,85 a 1,45, em menos de 4 minutos de ringue, e a correção tem de trazer número
+  const bom = z && z.fim && z.feito === 1 && z.perf >= .85 && z.perf <= 1.45 && td + tt < 240 && /\d/.test(z.frase || '') && !z.e; if (!bom) falhas++;
+  console.log(bom ? 'ok    ' : 'FALHOU', t.padEnd(8), z ? `feito ${z.feito} limpo ${z.limpo} nota ${z.perf} | mostra ${Math.round(td)} s, aula ${Math.round(tt)} s | passos ${z.got.join(',')} | ${z.frase}${z.e ? ' | ROBÔ: ' + z.e : ''}` : 'SEM RESULTADO'); await wait(300); }
+console.log(er || falhas ? `${er} erros, ${falhas} FALHOU` : `nenhum erro, ${L.length} aulas feitas até o fim`);
