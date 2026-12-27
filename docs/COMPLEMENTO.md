@@ -165,3 +165,16 @@ Tudo em `js/gfx/entrance.js` (classes `Entrance` e `Center`); `js/gfx/stage.js` 
 ## 7. Sobras para limpar
 
 `key()` e `closest`/`cp` em `duo.js`; em `holds.js`, `HUG`, parte de `WAY`, `DROP.k`, `SUB.k`, `LIMP` e os golpes de `BLOW` que já têm caminho calculado; `tools/pose/guides.mjs`. Confira o uso antes de apagar: `Solo` ainda usa `KNEELUP`, `GETUP`, `STANCE` e `DOWN`, e `gUp` ainda usa `BLOW`.
+
+## 8. Cabelos: como criar um corte
+
+Guia completo em `docs/CABELO.md`. O resumo:
+
+1. Receita em `tools/sculpt/hair.mjs` (`cut('id', M => { ... })`): casca com `cap`, mechas com `thatch`, tufos com `tufts`, cordas com `rope`. Copie a de um corte parecido.
+2. Gerar e pôr no pacote: `node tools/sculpt/hair.mjs m PASTA && node tools/sculpt/hair.mjs f PASTA && node tools/sculpt/troca.mjs PASTA` (a troca confere que corpo, barba, roupa e chapéu ficaram idênticos).
+3. Catálogo em `js/gfx/looks.js`: nome em `HAIRS`, dados em `HAIRX` (degradê que o corte traz, parte que balança) e o grupo da aba Cabelo em `HAIRG`.
+4. Elenco: peso em `HNEW` de `js/world/look.js`. Não mexa em mais nada de `genLook`, senão o corpo e a roupa de todos os lutadores mudam.
+5. Olhar: `node tools/lab/cabelos.mjs SAIDA g=m cortes=id` (de perto), com `chapeu=bone,gorro,faixaH`, `extremos=1` e `modo=jogo`. A folha de todos: `bash tools/lab/cabelo_final.sh m SAIDA.jpg PASTA`.
+6. Provar: `node tools/lab/elenco_cabelo.mjs grava X.json` e `compara` com o de antes (só cabelo pode mudar), `node tests/ui.mjs tests/roteiros/cabelo.js pasta 800 380 1` e as telas.
+7. Se `assets/human.b64.json` crescer, ajuste `TOTAL` em `js/main.js` (soma dos arquivos de `assets/`).
+

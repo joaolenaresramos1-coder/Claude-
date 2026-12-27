@@ -2,7 +2,7 @@
 
 O cabelo antigo era um volume liso reduzido às cegas: touca com faixa preta na testa, nuca em dentes e nenhum degradê de verdade. O sistema novo monta cada corte triângulo por triângulo, com a linha do cabelo desenhada, tom por faixa e degradê que raspa a lateral de fato.
 
-Prontos no sistema novo (homem e mulher): **raspado, curto, midfade, moicano, cacheado, rabo**. Os outros 24 (fora o careca, que é só a pele) ainda usam o sistema antigo e continuam funcionando; o jogo escolhe sozinho (peça com `v: 2` = sistema novo).
+**Estado: os 65 cortes do catálogo são do sistema novo** (homem e mulher); o careca é só a pele. Não sobrou desenho antigo: o cabelo esculpido em volume saiu de `tools/sculpt/parts.mjs` e de `js/gfx/gear.js`. A lista do que cada etapa fez e do que ficou fraco está na última seção.
 
 ## Como funciona
 
@@ -97,13 +97,13 @@ O "antes" do elenco (`ANTES.json`) se faz no código de antes da frente: `git ar
    cut('militar', M => { const T = prof([0, 1.5, 2, 3, 5, 5.5, 5.5, 5]); cap(M, K, { ln: 'q', crown: 26, T: (a, v) => T(v), tone: (a, v) => v === 4 && a < 80 ? claro | ponta : base }); }, { ln: 'q' });
    ```
 
-   Esse exemplo foi testado (330 triângulos, funciona com degradê), mas não está no jogo: o militar de verdade ainda é o antigo. `prof([...])` são as grossuras em milímetros, da linha do cabelo ao topo. O último argumento são os dados da peça: `ln` (linha do cabelo), `lat` (0 a 1: a cabeça fica raspada nessa força por baixo, como no moicano).
+   Esse é o esqueleto mais simples (330 triângulos); o militar do jogo já tem textura de máquina por cima disso. `prof([...])` são as grossuras em milímetros, da linha do cabelo ao topo. O último argumento são os dados da peça: `ln` (linha do cabelo), `lat` (0 a 1: a cabeça fica raspada nessa força por baixo, como no moicano).
 2. **Gerar e empacotar**: `node tools/sculpt/hair.mjs m $T/n1 && node tools/sculpt/hair.mjs f $T/n1 && node tools/sculpt/troca.mjs $T/n1`. A troca avisa quantas peças ficaram iguais byte a byte e confere que não mexeu em mais nada.
-3. **Catálogo** em `js/gfx/looks.js`: o nome em `HAIRS` (corte novo) e uma entrada em `HAIRX`, mesmo vazia: `militar: { fade: 1 }`. Campos: `p` (usa a peça de outro corte), `fade` (o degradê que o corte traz), `fadeS: 1` (traz na pele), `razor` (chance de risco no sorteio), `lat: 1` (lateral raspada: o risco aparece sem degradê), `tail: 1` (tem parte que balança).
+3. **Catálogo** em `js/gfx/looks.js`: o nome em `HAIRS` (corte novo) e uma entrada em `HAIRX`, mesmo vazia: `militar: { fade: 1 }`. Campos: `p` (usa a peça de outro corte), `fade` (o degradê que o corte traz), `fadeS: 1` (traz na pele), `razor` (chance de risco no sorteio), `lat: 1` (lateral raspada: o risco aparece sem degradê), `tail: 1` (tem parte que balança). Ponha o id também num grupo de `HAIRG` (é o que organiza a aba Cabelo do criador; corte fora de `HAIRG` aparece no grupo "Outros").
 4. **Sorteio** (só corte novo): peso na tabela `HNEW` de `js/world/look.js`, por grupo (`afr`, `asi`, `eur`, `lat`) e sexo (`h`, `f`). Não mexa em mais nada de `genLook`: a ordem do sorteio não pode mudar. Corte comprido ou preso: ponha `fade: 0` no `HAIRX` ou acrescente o id em `LONGH`, para não sair com a lateral na máquina.
 5. **Olhar**: folha de perto (homem e mulher), degradês, loiro, extremos, chapéu, barba, dentro da luta e foto do elenco. Comparar com `antes_*.jpg`.
 6. **Provar**: `elenco_cabelo.mjs compara`, `troca.mjs --confere`, os dois `tests/ui.mjs tests/roteiros/telas.js`, `tests/world.mjs 7 carreira`.
-7. Se o arquivo `assets/human.b64.json` crescer, ajuste `TOTAL` em `js/main.js`: é a soma em bytes dos arquivos de `assets/` que o jogo baixa (`ls -l assets`), arredondada. Hoje 1,85 milhão.
+7. Se o arquivo `assets/human.b64.json` crescer, ajuste `TOTAL` em `js/main.js`: é a soma em bytes dos arquivos de `assets/` que o jogo baixa (`ls -l assets`), arredondada. Hoje 2,88 milhões.
 
 ## O kit
 
@@ -207,6 +207,7 @@ E olhar as folhas: o julgamento é pelo olho.
 - `js/gfx/fighter.js`: uma linha nova de `import` e a condição de `setTails`, que agora também aceita `tail: 1` da tabela `HAIRX`.
 - `js/gfx/gear.js`, `js/world/look.js`, `js/ui/maker.js`: uma linha de `import` do cabelo novo em cada um.
 - `js/main.js`: só o número `TOTAL` da barra de carregamento.
+- `js/ui/nav.js` (etapa final): uma condição em `move`. Para baixo a partir de uma fila de fichas que rola de lado (`.chips.row`) o cursor do controle vai para o botão de baixo; antes rolava a página e ficava parado na fila.
 
 ## Mecha que afina, tufo grosso e o que as fotos do dono ensinaram
 
@@ -242,3 +243,71 @@ O que deu certo: trança em gomos alternando claro e base · nagô sem casca · 
 O que deu errado (não repita): twist de 3 lados torcido (vira folha pontuda: use 4 lados, ponta rombuda) · twists espalhados sobre a cabeça raspada (parece doença: base escura no alto e lateral em degradê) · black power crescendo de lado na linha do cabelo (vira aba; use `ball`) e com pedras altas de 4 lados (viram penas na silhueta; use platôs de 6 lados bem afundados) · rabo alto fino e arqueado (vira cano; use gota larga) · maria-chiquinha saindo para os lados (vira chifre; comece já caindo) · mecha do alto correndo para a frente em cabelo comprido (vira dente na testa; corra para os lados a partir da risca) · tom escuro em xadrez no loiro (arlequim) · segunda cor em pedras sorteadas do black power (remendo).
 
 Limites: uma fila só de ossos de balanço (duas tranças e a maria-chiquinha balançam juntas) · o cabelo comprido não bate no ombro: a folga é conferida só em repouso · peças com mais de 1.300 triângulos: dreads, box braids, twists, dreads curtos, chanel com franja.
+
+## Etapa final: criador, elenco, chapéus e limpeza
+
+**Aba Cabelo do criador** (`t_cabelo` e ação `hg` em `js/ui/maker.js`): fila de grupos que rola de lado, os cortes do grupo, depois Laterais (degradê, na pele, risco de navalha) e Cor. Os grupos são `HAIRG` em `js/gfx/looks.js` (`hairGroups()` devolve a lista pronta e põe em "Outros" o que faltar). A aba abre no grupo do corte que o lutador tem. No controle: gatilhos trocam de grupo, ombros trocam de aba. O roteiro `tests/roteiros/cabelo.js` escolhe os 61 cortes um a um, acusa botão cortado, pequeno ou por cima de outro, roda "Sortear tudo" 60 vezes e repete o caminho no controle e no teclado.
+
+**Elenco** (`HNEW` em `js/world/look.js`, uma tabela por grupo e sexo): chance de corte novo de 36 a 55%. `tests/roteiros/elenco.js` fotografa a tela Elenco de cada categoria e monta folhas com as 16 fotos e o nome do corte (`rostos_N.jpg`).
+
+**Chapéus** (`hairGeo` em `js/gfx/hair.js`):
+- Boné e gorro: só ficam os triângulos marcados `fica`, e agora eles são cortados na borda do chapéu. `hatRim` lê a borda de baixo da peça do chapéu (pelas arestas, de 10 em 10 graus); o que está inteiro acima dela some e os pontos que sobram descem até ela. Antes, dreads, box braids e cabelo comprido passavam por cima do gorro.
+- Faixa: os pontos presos à pele já eram apertados debaixo dela; agora as mechas soltas também (pela pele do ponto preso mais próximo). Antes a faixa aparecia aos pedaços entre as mechas, atrás.
+- Capuz esconde tudo. O treinador usa boné sobre o militar; o árbitro é careca.
+
+**Limpeza**: saíram o desenho antigo do cabelo, o balanço antigo do rabo e a pintura antiga do degradê e do risco em `js/gfx/gear.js` (só o careca ainda usa a tinta, para a sombra do couro), e as 28 receitas antigas de cabelo de `tools/sculpt/parts.mjs` (o grupo `hair` de lá ficou só com boné, gorro e faixa). Conferido: a folha de careca, raspado, curto, rabo e dreads ficou idêntica ponto a ponto antes e depois da limpeza.
+
+**Ferramentas novas**
+```bash
+bash tools/lab/cabelo_final.sh m SAIDA.jpg PASTA_DE_RASCUNHO     # folha de todos os cortes por grupo, com o nome (uns 2 minutos)
+node tools/lab/cabelos.mjs SAIDA cortes=... rot=nome barra=30    # etiqueta só com o nome do corte
+node tools/lab/perf_cabelo.mjs careca,midfade,dreads m 4         # custo do cabelo na luta: montar, triângulos e quadro
+node tools/lab/abrir.mjs 4 4                                     # tempo de abrir o jogo com o processador freado
+node tests/ui.mjs tests/roteiros/elenco.js PASTA 1280 720        # tela Elenco de cada categoria e folhas de rostos
+```
+
+**Medidas** (máquina de teste, dividida com outras tarefas: valem para comparar, não como número absoluto)
+- Arquivos de `assets/`: 2.534 KB no total (`TOTAL = 2.53e6`). `human.b64.json` tem 1.467 KB (632 KB comprimido); antes do cabelo novo eram 785 KB (323 KB comprimido).
+- Abrir o jogo com o processador 4 vezes mais lento: 2,2 s agora, 2,5 s na versão de antes do cabelo (não ficou mais lento; a diferença é ruído). A rede não entra nessa conta: o celular baixa 309 KB a mais.
+- Na luta: dois lutadores de mid fade somam 3.900 triângulos aos 47.000 da cena (8%). O tempo do quadro não muda de forma que dê para medir.
+- Maiores cortes (triângulos, homem): mid fade 1.708, dreads curtos 1.422, dreads 1.352, box braids 1.350, moicano 1.332, twists 1.298, chanel com franja 1.288, americano 1.232, esponjado 1.224, black power 1.162. Média 850.
+
+**Retoques da etapa final**: dreads curtos (gomo grosso em arco; eram palitos dobrados em cotovelo) e rabo de cavalo do homem (19 cm; tinha 14 e parecia um toco).
+
+**Continua fraco**: black power (irregular, menos redondo que o antigo) · afro puff (parece um coque grande) · black degradê (tampa lisa em cima) · cacheado comprido (blocos) · de 3/4 de trás, vários curtos mostram um painel liso na nuca (low fade, social, topete, moicano degradê, moicano cacheado) · com faixa, moicano e mullet ainda mostram uma lasca da faixa atrás.
+
+**Não feitos**: lateral raspada com cabelo jogado (sidecut), viking, tigela, dreads presos, rabo baixo, rabo com franja, cacheado com franja. Cortes só de mulher não existem: ela usa as mesmas receitas na cabeça dela.
+
+## Retoques da primeira crítica
+
+- **Degradê que se vê**: `mixS` (js/gfx/gear.js) mistura pele e fio como o olho vê, não em luz linear. Em luz linear os degraus ficavam todos claros e a lateral lia como pele lisa. Fio mais claro que a pele entra a 36% (senão vira touca amarela).
+- **Nuca própria**: segunda letra da linha do cabelo (`ln: 'ev'`, `'ns'`), tabela `NAPE` em js/gfx/hair.js: v = em bico, s = quadrada e alta.
+- **Borda da faixa de trás** (moicanos): a borda cai sempre numa coluna da grade e vira régua. O que resolve são mechas que nascem na faixa (ângulo 153 a 159) e atravessam a borda até a pele raspada (`t1: () => .004`). Ondular a borda por altura não adianta.
+- **Tampo liso visto de frente**: a casca da frente avança (`D` do `cap`) e enterra os tufos; some 6 mm na altura em que eles nascem.
+- **Black power**: bola (`orb`) coberta de pedras baixas desencontradas. O cacheado comprido foi refeito na última rodada (abaixo).
+- **Rabos**: `tail()` tem duas mechas por fora do tubo, com a ponta passando do fim; tom por mecha inteira (alternado por gomo vira xadrez).
+- **Balanço na luta** (`swing` em js/gfx/fighter.js): ângulo máximo por osso e ganho por corte (`HAIRX.tail`). O modo=balanco de cabelos.mjs agora tem IA nos dois lutadores.
+- **Cortes novos**: rabo baixo, joãozinho degradê, rabo com franja, coque com franja.
+- **Ainda fraco**: afro puff (bola de facetas grandes), black degradê de costas, nuca do black power e das maria-chiquinhas (lisa), undercut (topo curto), chanel de costas, dreads de frente. Acima de 1.400 triângulos: midfade, moicano, afro, cachosSoltos e dreadCurto.
+
+## Última rodada: mid fade e cacheado comprido
+
+- **Mid fade sem espelho** (`sym: 0`, `both: 1`): as mechas (`thatch`, seis levas) tomaram o lugar dos tufos picados. Redemoinho 13 graus fora do meio, lado esquerdo 3 mm mais cheio, casca do fundo um tom abaixo das mechas (na testa, o mesmo tom). As barras pretas de frente eram o lado de baixo dos tufos em pé: deitados para a frente, somem.
+- **`wave`** (no `lock` e no `thatch`): ondinha, o meio da mecha foge para um lado e volta. Precisa de `seg: 3`.
+- **Ângulo acima de 180** no `thatch`: uma leva de 106 a 254 dá a volta por trás sem emenda no meio.
+- **Vão na parte de trás**: o que nasce abaixo de 1,70 m fica preso ao pescoço e o que nasce acima cresce com a cabeça, então as duas turmas se afastam no jogo. A leva da fileira 3,62 é comprida para cobrir esse vão; sem ela aparece a casca lisa.
+- **Mecha do alto que mostra o céu por baixo**: `sink: 6` e ponta baixa (`t1` = 66% da casca).
+- **Cacheado comprido**: cada cacho é uma corda torcida de três lados (`rope` com `spin`) que anda em espiral por cima de uma cortina curta; altura, grossura e rumo sorteados, três em cada dez deitados. O `puffs` do `long()` saiu.
+- **Segunda cor**: no mid fade tinge o alto inteiro (`c2: 1`); no cacheado comprido, da orelha para baixo. Marcada por ponta, virava confete.
+- **Peso**: mid fade 1.853 triângulos, cacheado comprido 2.118 (o mais pesado do catálogo). `human.b64.json` tem 1.730 KB (783 KB comprimido).
+- **Ainda fraco**: com faixa de cabeça, as mechas de trás do mid fade cruzam a faixa em pedaços; a testa do cacheado comprido é uma fila de cachos curtos, sem fio caindo no rosto.
+
+## Retoque depois da quinta crítica
+
+- **Americano, costas**: casca em tom de base e quatro levas de mechas compridas em leque, saindo de um redemoinho fora do centro. `skip(a, v)` em `thatch` pula mechas de um lugar sem mudar o sorteio das outras (a frente ficou igual).
+- **Moicano sem espelho** (`sym: 0`): `two()` faz cada leva dos dois lados com sorteios diferentes. A franja cai em mechas por cima da emenda da testa. A segunda cor tinge o alto inteiro (por ponta virava confete).
+- **High fade, Militar e Cadete**: `NAP` e `napo` = fileiras de mechinhas largas, de ponta cortada, deitadas. Tufo em pé virava pino, com fenda escura na testa.
+- **Moicano cacheado** sem espelho. Em `curls`, `both: 1` = os dois lados; abaixo de 1,70 m atrás o cacho prende no pescoço (sem isso ele cresce com a cabeça e some dentro da casca) e continua aparecendo debaixo do boné. Na família `b`, abaixo da linha alta não há fileira útil atrás: para descer até o pescoço use v de 3,0 a 3,4 com ângulo de 145 a 180.
+- **Faixa na cabeça com o Mid fade**: atrás, a faixa passa por cima do cabelo (`BAND` em `js/gfx/hair.js`). Outro corte com a faixa em pedaços: ponha o id ali.
+- **Raspado de fio claro em pele clara**: a sombra usa a raiz, mais escura que o fio (`cl` e `RC` em `js/gfx/gear.js`).
+- Continua fraco: o Moicano, o Mid fade e o Cacheado comprido passam de 1.700 triângulos; com boné, uma ponta de mecha da nuca do Moicano sai um pouco da borda; Topete e Pompadour ainda têm a frente lisa.
