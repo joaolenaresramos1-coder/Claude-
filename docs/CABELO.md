@@ -2,7 +2,7 @@
 
 O cabelo antigo era um volume liso reduzido às cegas: touca com faixa preta na testa, nuca em dentes e nenhum degradê de verdade. O sistema novo monta cada corte triângulo por triângulo, com a linha do cabelo desenhada, tom por faixa e degradê que raspa a lateral de fato.
 
-**Estado: os 61 cortes do catálogo são do sistema novo** (homem e mulher); o careca é só a pele. Não sobrou desenho antigo: o cabelo esculpido em volume saiu de `tools/sculpt/parts.mjs` e de `js/gfx/gear.js`. A lista do que cada etapa fez e do que ficou fraco está na última seção.
+**Estado: os 65 cortes do catálogo são do sistema novo** (homem e mulher); o careca é só a pele. Não sobrou desenho antigo: o cabelo esculpido em volume saiu de `tools/sculpt/parts.mjs` e de `js/gfx/gear.js`. A lista do que cada etapa fez e do que ficou fraco está na última seção.
 
 ## Como funciona
 
@@ -277,3 +277,15 @@ node tests/ui.mjs tests/roteiros/elenco.js PASTA 1280 720        # tela Elenco d
 **Continua fraco**: black power (irregular, menos redondo que o antigo) · afro puff (parece um coque grande) · black degradê (tampa lisa em cima) · cacheado comprido (blocos) · de 3/4 de trás, vários curtos mostram um painel liso na nuca (low fade, social, topete, moicano degradê, moicano cacheado) · com faixa, moicano e mullet ainda mostram uma lasca da faixa atrás.
 
 **Não feitos**: lateral raspada com cabelo jogado (sidecut), viking, tigela, dreads presos, rabo baixo, rabo com franja, cacheado com franja. Cortes só de mulher não existem: ela usa as mesmas receitas na cabeça dela.
+
+## Retoques da primeira crítica
+
+- **Degradê que se vê**: `mixS` (js/gfx/gear.js) mistura pele e fio como o olho vê, não em luz linear. Em luz linear os degraus ficavam todos claros e a lateral lia como pele lisa. Fio mais claro que a pele entra a 36% (senão vira touca amarela).
+- **Nuca própria**: segunda letra da linha do cabelo (`ln: 'ev'`, `'ns'`), tabela `NAPE` em js/gfx/hair.js: v = em bico, s = quadrada e alta.
+- **Borda da faixa de trás** (moicanos): a borda cai sempre numa coluna da grade e vira régua. O que resolve são mechas que nascem na faixa (ângulo 153 a 159) e atravessam a borda até a pele raspada (`t1: () => .004`). Ondular a borda por altura não adianta.
+- **Tampo liso visto de frente**: a casca da frente avança (`D` do `cap`) e enterra os tufos; some 6 mm na altura em que eles nascem.
+- **Black power**: bola (`orb`) coberta de pedras baixas desencontradas. **Cacheado comprido**: `puffs` no `long()`, cachos sobre a cortina, um sobe e o vizinho desce (em fileira certinha parece alcachofra).
+- **Rabos**: `tail()` tem duas mechas por fora do tubo, com a ponta passando do fim; tom por mecha inteira (alternado por gomo vira xadrez).
+- **Balanço na luta** (`swing` em js/gfx/fighter.js): ângulo máximo por osso e ganho por corte (`HAIRX.tail`). O modo=balanco de cabelos.mjs agora tem IA nos dois lutadores.
+- **Cortes novos**: rabo baixo, joãozinho degradê, rabo com franja, coque com franja.
+- **Ainda fraco**: afro puff (bola de facetas grandes), black degradê de costas, nuca do black power e das maria-chiquinhas (lisa), undercut (topo curto), chanel de costas, dreads de frente. Acima de 1.400 triângulos: midfade, moicano, afro, cachosSoltos e dreadCurto.
