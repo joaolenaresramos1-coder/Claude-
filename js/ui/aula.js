@@ -84,8 +84,8 @@ export function passos(fi, St) {
   } return P;
 }
 /** um passo curto de repetição (treino da modalidade e aula zero): o parceiro reage, sem demonstração */
-const rep = (fi, St, n) => { const t = fi.t, nm = TEC[t].n, g = fi.g, pos = !!fi.base, o = { r: nm, fi, w: 1, lim: 24 };
-  if (g === 'G') return { ...o, n: n || 3, m: pos ? 'cobre' : 'deixa', evr: 2, t: () => `${como(fi)}. ${pos ? 'Bata quando ele abrir a guarda.' : 'Entre quando ele abrir a guarda.'}`, ...(fi.ch ? { q: usa(t) } : { ev: limpo }) };
+const rep = (fi, St, n) => { const t = fi.t, nm = TEC[t].n, g = fi.g, pos = !!fi.base, o = { r: nm, fi, w: 1, lim: 24 }, cm = () => { const s = como(fi); return s.startsWith(nm + ': ') ? `${ap().replace(/^./, c => c.toUpperCase())} ${s.slice(nm.length + 2)}` : s; } /* o título do passo já é o nome do golpe: no corpo fica só o botão */;
+  if (g === 'G') return { ...o, n: n || 3, m: pos ? 'cobre' : 'deixa', evr: 2, t: () => `${cm()}. ${pos ? 'Bata quando ele abrir a guarda.' : 'Entre quando ele abrir a guarda.'}`, ...(fi.ch ? { q: usa(t) } : { ev: limpo }) };
   if (g === 'D') { const C = DCFG[t]; return { ...o, n: n || (C ? 3 : 2), m: C ? 'golpe' : t === 'deny' ? 'passa' : 'final', at: C?.[0], sp: .66, evr: 1.6, rr: C?.[2], f: .8, t: () => `${como(fi)}.`, ...(DEV[t] ? { ev: DEV[t] } : { q: usa(t) }) }; }
   if (g === 'Q') return { ...o, n: n || 2, m: pos ? 'chao' : 'para', f: .7, t: () => `${como(fi)}.`, q: usa(t) }; return { ...o, n: 1, lim: 28, m: 'chao', f: .7, res: .35, t: () => `${como(fi)}.`, q: fecha };
 };

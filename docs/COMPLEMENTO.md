@@ -143,5 +143,52 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 - **Dinheiro.** Custo semanal vezes `cost` da liga (0,3 no amador e no regional, 0,6 no nacional). Amador paga R$ 150 de ajuda de custo. `DRILLS.bico` (R$ 400 a 600, degraus 0 e 1, **um por semana**: `c.bw`) e `DRILLS.tix` (vender ingressos, degraus 0 a 2, só com luta marcada) ficam no lugar de mídia e patrocínio, que volta no degrau 3 valendo um quarto (`mk`). Cada luta tem uma **cota de ingressos** (`tk[2]`: 60 no amador, 150 no regional, 300 no nacional; `Career.cota()`): vendida a cota, o botão trava. Sem a cota e o limite do bico, quem não treinava juntava R$ 400 mil em três anos só vendendo ingresso. A **fama tem teto por liga** (`hc`: 20, 35, 60, 70): antes o lutador chegava a 100 de fama ainda no regional e o patrocínio da Noite do Contrato pagava cinco vezes a bolsa. Carreira nova começa com R$ 4.000 e 150 fãs.
 - **Só na Na Grade.** Ranking, cinturão, bônus da noite, contrato e renovação, propostas de outra categoria e pedir rival ou aumento na entrevista. Entrevistas, redes e notícias usam o nome da liga (`x.lg` em `js/world/talk.js`).
 - **Conferir.** `node tests/world.mjs 7 carreira` imprime a linha `escada:` (quando subiu, lutas por degrau, bicos, caixa mínimo) e falha se as regras não chegam ao motor, se o olheiro ou a bolsa saem errados ou se o cartel amador se mistura; `SEMBICO=1` na frente tira o bico do jogador simulado; `PREGUICA=1` é o jogador que nunca treina (só bico, ingresso e descanso), para ver a carreira que não chega lá e o dinheiro de quem só quer juntar. `node tests/ui.mjs tests/roteiros/ligas.js pasta 1280 720` (e `800 380 1`) anda a escada inteira na tela, joga uma luta amadora de verdade e abre uma carreira antiga.
-- **Números medidos** (12 sementes, 3 anos, jogador que treina): todos chegaram à Na Grade, com 12 a 20 lutas (mediana 15) e 62 a 102 semanas; 5 dos 12 foram dispensados depois (três derrotas seguidas) e voltaram para a Liga Brasa. Caixa ao virar profissional de R$ 0,8 mil a 3,3 mil; ao chegar à Liga Brasa de R$ 5 mil a 12 mil; ao assinar com a Na Grade de R$ 20 mil a 60 mil. O caixa só ficou negativo em 1 das 12 (1 semana). Jogador que nunca treina (6 sementes): em três anos, 1 ficou no regional, 3 pararam na Liga Brasa e 2 chegaram à Na Grade e foram dispensados; terminam com R$ 50 mil a 150 mil, quase tudo de bico e bolsa.
+- **Números medidos** (`node tests/revisao_carreira.mjs 40 20`: 40 carreiras de 3 anos de quem treina, com a IA lutando por ele): 33 de 40 chegam à Na Grade, com 11 a 22 lutas (mediana 16) e perto de 104 semanas; vence 92% das lutas no amador, 78% no regional, 75% na nacional, 86% na Noite do Contrato e 57% na Na Grade. Caixa ao assinar perto de R$ 42 mil. Quem perde 3 de cada 4 lutas não chega (8 de 10 ficam no regional). Em `tests/world.mjs` (13 sementes) o caixa ficou negativo em 4 carreiras, de 1 a 6 semanas, no máximo R$ 2,4 mil: o bico e os ingressos tiram do vermelho. Jogador que nunca treina (`PREGUICA=1`): fica no regional ou na Liga Brasa.
 - **Falta.** O desenho no centro da lona ainda é o da Na Grade em qualquer liga (é do palco, `js/gfx`); o nome da noite escrito na lona já é o da liga. Luva grande e caneleira do amador são só regra (dano menor), não aparecem no corpo. A regra "sem golpe na cabeça no chão nas primeiras lutas amadoras" não foi feita. Os rivais das ligas de base são gerados a cada proposta: não há elenco fixo por liga, só o rival declarado volta. Ninguém jogou a escada inteira com a mão: o ritmo de 12 a 20 lutas vem da simulação.
+
+## 10. Carreira: golpes aprendidos, aula no ringue e ligas
+
+Mapa curto das seções 8 e 9, para achar rápido.
+
+| Assunto | Onde fica |
+| --- | --- |
+| Lista dos 48 golpes, degraus e pré-requisitos | `TEC`, `TOF`, `OPTT` no fim de `js/sim/data.js` |
+| Saber ou não saber na luta (não sai, sai cru, afiado, proibido pela liga) | `Fighter.can()`, `raw()`, `ban` em `js/sim/fight.js`; a IA em `pickKnown` de `js/sim/ai.js`; botão de toque some em `tickTouch` de `js/ui/hud.js` |
+| Quanto cada coisa ensina | `js/world/golpes.js` (`AULA` 18, `TREINO` 4, `aula`, `treino`, `luta`, `feita`, `repete`, `nota`) |
+| Aula no ringue, treino jogado, aula zero | `js/ui/aula.js`; parceiro em `Dummy` de `js/ui/learn.js`; robô de teste em `tests/roteiros/lib/robo_aula.js` |
+| Ligas, bolsas, regras, olheiro, começo da carreira | `LIGAS`, `OLH`, `INICIO` no fim de `js/world/data.js` |
+| Subir, descer, propostas, rivais, ingressos, bico | `js/world/career.js` (`result`, `climb`, `base`, `rival`, `sim`, `regras`, `falta`, `cota`, `efeito`, `move`) |
+| Telas (abas Golpes e Liga, semana, propostas, depois da luta) | `js/ui/career.js`; CSS com prefixos `gl-`, `au-` e `lg-` no fim de `css/game.css` |
+| Ficha de inscrição do criador | `t_contrato` em `js/ui/maker.js` (lê `LIGAS[0]` e `INICIO`, os mesmos de `Career.start`) |
+
+**Campos do save.** Tudo vai dentro do mundo salvo; campo ausente quer dizer carreira antiga.
+
+| Campo | O que é | Se não existe |
+| --- | --- | --- |
+| `w.f[id].dom` | domínio de cada golpe, 0 a 100 | sabe tudo afiado |
+| `c.lg` | degrau, 0 a 4 | está na Na Grade |
+| `c.zero` | aula zero: 0 pendente, 1 feita ou pulada | nunca oferece |
+| `c.au`, `c.tr` | golpes que já tiveram aula e treinos por modalidade nesta semana (zeram em `Career.week`) | nada feito |
+| `c.ol`, `c.oln` | olheiro (0 a 100) e a última anotação dele | 0 |
+| `c.lw`, `c.lf`, `c.lb`, `c.lt` | vitórias e nocautes na liga atual, cinturão da liga `{ ch, defs }`, cinturões de liga já ganhos | 0, sem cinturão |
+| `c.am` | cartel amador `{ w, l, d }`, guardado ao virar profissional | não teve amador |
+| `c.tix`, `c.bw`, `c.hs`, `c.dl` | ingressos vendidos para a luta marcada, bico da semana, sparrings duros da semana, derrotas seguidas na Na Grade | 0 |
+| `next.lg`, `next.pl`, `f.lg`, `f.rookie` | degrau e lugar da luta marcada; rival gerado para a liga | luta da Na Grade |
+
+**Regras que a revisão mudou.** Cada golpe tem uma aula por semana; a primeira aula de um golpe bem cru (abaixo de 55) para em 69, para ninguém ver "Afiado!" no primeiro dia. Repetir o treino da mesma modalidade na semana ensina metade e depois um quarto. Mudar de categoria fora da Na Grade deixa o cinturão da liga vago e zera a conta de vitórias. O que a entrevista mostra na tela sai de `Career.efeito`, a mesma conta que `Career.answer` aplica (fãs vezes o peso da liga, fama no teto da liga). Os rivais das ligas ficaram mais fortes (`lv` em `LIGAS`) e o olheiro paga mais por vitória, para a subida ter derrota sem alongar o caminho.
+
+**Conferir.**
+
+| Comando | Confere |
+| --- | --- |
+| `node tests/sim.mjs 30` | elenco sabe tudo e as ordens do córner mudam a luta |
+| `node tests/golpes.mjs 40` | regras de saber golpe e a primeira luta de cada origem |
+| `node tests/world.mjs 7 carreira` (`academia`, `antiga`; `PREGUICA=1`, `SEMBICO=1`) | 3 anos de carreira: aprende, sobe de liga, dinheiro |
+| `node tests/revisao_carreira.mjs 40 20` | ritmo de afiar golpe e vitórias por liga em 40 carreiras |
+| `node tests/ui.mjs tests/roteiros/carreira_consertos.js pasta 1280 720` (e `800 380 1`, `390 780 1`) | inscrição, demonstração, botões da aula, uma aula por semana, entrevista, cinturão vago, relógio |
+| `node tests/ui.mjs tests/roteiros/golpes.js pasta 1280 720` | aba Golpes, luta com poucos golpes, save antigo |
+| `node tests/ui.mjs tests/roteiros/aula.js pasta 800 380 1` e `aulas_todas.js pasta 1280 720` | aula zero, aula, treino e sparring jogados; as 48 aulas fecham |
+| `node tests/ui.mjs tests/roteiros/ligas.js pasta 1280 720` | a escada inteira na tela, luta amadora de verdade, save antigo |
+| `ORG=box node tests/ui.mjs tests/roteiros/revisao_carreira.js pasta 1280 720`, `revisao_detalhes.js`, `revisao_controle.js` | os roteiros do revisor (criador até a primeira luta; detalhes; controle) |
+
+O parceiro e o rival são sorteados: se um roteiro falhar uma vez num passo jogado, rode de novo antes de mexer.
