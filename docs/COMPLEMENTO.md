@@ -17,6 +17,13 @@ A última reclamação foi: "os personagens ainda têm movimentos estranhos". A 
 | Soco de quem está com a nuca puxada | pronto: dobrado, solta a mão esquerda do quadril do outro e bate de baixo para cima na barriga |
 | Cotovelada para trás de quem foi pego pelas costas | pronto: gira o tronco para o lado da cabeça de quem agarra e o cotovelo esquerdo sobe até o rosto; a direita segura as mãos dele na cintura |
 
+| Golpe no chão | Situação |
+| --- | --- |
+| De cima: soco, martelada, cotovelada e soco no corpo (lateral, guarda, meia-guarda, montada) | pronto: pose e caminho calculados, e a volta refaz o caminho da ida (antes era uma mistura reta, e na lateral a mão da cotovelada cruzava o próprio peito) |
+| De cima, pelas costas | pose e caminho calculados; a volta ainda é a mistura reta (pelo caminho o braço empurra a cabeça do rival) |
+| Soco da guarda | refeito: o antebraço chega menos a pique e o ombro não gira mais além do que gente gira |
+| De baixo (`gUp`) | improvisado; desvia do próprio corpo, mas na lateral e na montada a luva para a 10 a 30 cm do rosto |
+
 Todos os golpes agarrados em pé agora têm pose e caminho calculados. Como funciona, para fazer outro:
 
 - `pound()` em `js/gfx/duo.js` toca o caminho `posição>posição_golpe`. O nome do golpe vem de `HIT` (quem domina, papel A) ou de `HITB` (quem não manda, papel B: `thai.cPunch = 'lb'`, `cback.cElbow = 'el'`). Os papéis não trocam: `qb` é quem bate e só muda qual caminho é tocado. Se os dois batem em seguida, vale quem ainda não acertou.
@@ -58,7 +65,7 @@ Medidos com as ferramentas de `tools/lab`. Custo é o quanto o encaixe da dupla 
 6. **Costas para em pé** tem um pico de custo 43 no meio. No filme parece liso, por isso deixei.
 7. **Pé patinando** aparece em 26% a 45% do tempo no medidor, com pior caso de 8 cm, quase sempre em quedas e trocas. Não investiguei a fundo.
 8. **Braço encostando demais no rival** em 8% a 23% do tempo, conforme a luta; pior caso perto de 15 cm.
-9. **Soco de quem está por baixo no chão** (`gUp`) ainda é improvisado (já desvia do próprio corpo), e é o único golpe que ele tem.
+9. **Golpes no chão, o que sobrou:** o soco de quem está por baixo (`gUp`) ainda é improvisado e é o único golpe que ele tem: desvia do próprio corpo, mas a luva para a 10 a 20 cm do rosto na lateral e a 17 a 30 na montada (o corpo do rival fica no caminho). Nos golpes de cima a luva ainda encosta 3 a 4 cm no próprio peito durante a armação (soco e cotovelada da lateral, cotovelada da guarda) e, no soco da guarda, o antebraço passa 6 a 7 cm por dentro da mão que segura o peito do rival. Pelas costas o braço que bate fica 4 a 6 cm dentro do outro braço (é da posição parada) e volta 10 a 13 cm por dentro da cabeça do rival. Se o round acaba no meio de um golpe no chão, os corpos dão um salto de 24 a 34 cm num quadro (já era assim antes; `CORTA=fim bash tools/lab/chs.sh x`).
 10. **Lista de ordens do treinador** em janela baixa corta as últimas ordens. Rola com o dedo, mas nada avisa.
 11. **Fotos do elenco** aparecem como quadrado vermelho por um instante até carregar.
 
@@ -94,6 +101,7 @@ Ideias minhas, nada disso foi começado.
 - No clinch de frente os dois são iguais: quem bate ou tenta algo vira o papel A (`etop()`). Trocar de papel não pode mexer o corpo.
 - **Volta do golpe agarrado em pé** (`pound()` em `duo.js`): `back()` anda o caminho da ida para trás a partir do ponto em que o golpe estava (`this.hs.v`), no ritmo de `recoil()`, e termina mesmo depois de o golpe acabar no motor. A curva não pode ser mais rápida (a mão dos pesados corta por dentro da cabeça) e quem apanhou tem de voltar no mesmo ritmo (atrasado, a mão entra 15 cm nele).
 - **Golpe agarrado improvisado** (`blow()`): `own()` tira mão e antebraço de dentro do próprio tronco e da própria cabeça, e se uma troca de posição começa no meio do golpe o braço se recolhe por fora em 0,22 s.
+- **Golpe de cima no chão** (`pound()`): na lateral, na guarda e na meia-guarda o tronco ergue primeiro (`posição>posição_gp`) e o golpe sai da pose erguida (`posição_gp>posição_hr`, `_hl`, `_er`, `_bl`: soco, martelada, cotovelada, soco no corpo). A volta é `back()`, como em pé, mas anda por **distância** e não por `v`: `span()` tira do próprio caminho quanto a mão anda em cada trecho (giro do ombro, dobra do cotovelo, tronco) e a volta percorre isso em curva suave, acabando junto com o golpe. Em `v` a mão parava na armação e fechava a pegada com um tranco de 20 cm num quadro. Pelas costas (`back`) a volta é a mistura reta antiga. Em `arms()`, `own()` também vale para esses golpes (menos pelas costas).
 - Agarrados em pé, um bate de cada vez: a resposta fica na fila e sai logo depois (`strike()` em `fight.js`).
 
 Armadilhas que custaram tempo:
@@ -113,7 +121,10 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `cz.sh nome "semente\|segundo"` | filme de um momento de uma luta de verdade |
 | `gc.sh nome "clinch\|cElbow\|0"` | golpe agarrado em pé (0 = quem domina, 1 = o outro); `TOP=1 VIEW=fp` filma pela câmera do jogo com o jogador no papel de quem não manda |
 | `acha.mjs "1,2,3" 120` | acha em lutas de verdade a hora de cada golpe agarrado em pé (`thai-` = quem não manda), para filmar com `cz.sh` |
-| `gs.sh nome "mount\|gPunch\|0"` | golpe no chão |
+| `gs.sh nome "mount\|gPunch,gElbow"` | sequência de golpes no chão; `PAIR="$PES"` (de `pares.sh`) troca os corpos, `N`, `STEP`, `COLS`, `W`, `H`, `VIEW` mudam a tira |
+| `chs.sh nome` | mede todos os golpes no chão nos quatro pares: braço no próprio corpo (ida, batida, volta), ombro, o mais perto que chega, quanto entra no rival e o passo por quadro; `CORTA=troca\|levanta\|fim` corta o golpe em seis instantes |
+| `chq.mjs side gElbow` | um golpe no chão quadro a quadro (ponto do caminho, passo do punho e do cotovelo, custo, próprio corpo, rival) |
+| `repose.sh nome` e `tools/pose/junta.mjs nome` | retoca uma pose de golpe já gravada com as metas novas, refaz o caminho e empacota; mede as juntas dos braços numa pose ou caminho sem abrir o jogo |
 | `tr.sh nome "guard\|0\|half\|1.2"` | troca de posição; `half*` é feita por quem está embaixo |
 | `tds.sh nome "double\|3\|s"` | tentativa de queda defendida |
 | `end.sh nome "mount\|KO\|3"`, `kd.sh`, `kb.sh` | fim de luta, golpe que derruba, golpe no corpo ou na perna |
