@@ -67,7 +67,7 @@ export class Entrance {
   ritual() {
     const { s, i, f } = this, T9 = this.T[9], c = s.corner(i), a1 = c.z > 0 ? PI / 2 : 3 * PI / 2, da0 = Math.atan2(Math.sin(a1 - GATE), Math.cos(a1 - GATE)), arc = (far, r, n) => { let da = da0; if (far) da -= Math.sign(da) * 2 * PI; const L = []; for (let j = 1; j <= n; j++) L.push(V(Math.cos(GATE + da * j / n) * r, 0, Math.sin(GATE + da * j / n) * r)); return L; }, k = this.rit, go = (path, o) => this.walkTo(f, path, { blend: .3, gait: this.gin, ...o }), over = INCAGE[this.gait];
     if (k === 'corre') go([...arc(1, this.second ? 2.0 : 3.3, 8), c], { gait: 'corrida', over: 'bracos' }); /* com o rival já lá dentro a volta é mais fechada, para não passar por cima dele */ /* volta correndo, rente à grade, de braços abertos */
-    else if (k === 'reverencia') go([V(-.5, 0, 0)], { over, done: () => f.show.start('win', 'reverencia', { blend: .35 }) });
+    else if (k === 'reverencia') f.show.start('pose', 'curva', { blend: .3, tgt: { sp: cl(3.3 / T9, .8, 1.6) } }); /* curva-se onde está, de frente para o centro: a descida e a subida cabem na batida (antes andava até o meio e ficava de cabeça baixa) */
     else if (k === 'fera') go([V(.3, 0, -c.z * .15), V(1.3, 0, -c.z * .3), V(-1.3, 0, -c.z * .3), V(1.3, 0, -c.z * .3)], { gait: 'encarada' }); /* anda de um lado para o outro, virado para o córner do rival */
     else if (k === 'selar') go([...this.oct(4.2, 4).slice(1), c], { gait: 'calmo', over: 'selar', speed: 1.2, gz: 0 }); /* a mão corre por cima da tela até o seu córner */
     else if (k === 'subir') { this.cheer(1.2); const an = a1 - Math.sign(da0) * PI / 8, nx = Math.cos(an), nz = Math.sin(an); this.up = V(nx * AP, 0, nz * AP); f.show.start('pose', 'nagrade', { x: nx * AP, y: 0, z: nz * AP, yaw: Math.atan2(nx, nz), cut: 1 }); } /* corte: já está sentado em cima da tela, ao lado do seu córner */
@@ -97,6 +97,7 @@ export class Entrance {
     else if (n === 9) { const k = this.rit, u = this.up;
       if (k === 'subir' && u) { S.p.set(u.x * .36, 1.2, u.z * .36); S.t.set(u.x * .97, 2.25, u.z * .97); S.fov = 44; } // de dentro da grade, de baixo para cima: ele lá no alto e a torcida atrás
       else if (k === 'lona') { S.p.set(pos.x - A.D.x * 2.5 + A.S.x, 1.25, pos.z - A.D.z * 2.5 + A.S.z); S.t.set(pos.x, .55, pos.z); S.fov = 40; if (t > this.T[9] - .95 && !this.rose) { this.rose = 1; f.show.start('pose', 'parado', { blend: .8 }); } } // de frente e de perto; levanta antes do corte
+      else if (k === 'reverencia') { const g = Math.sign(-(A.S.x * 2.6 + A.S.z * .4)) || 1; S.p.set(pos.x - A.D.x * 1.5 + A.S.x * g * 2.5, 1.2, pos.z - A.D.z * 1.5 + A.S.z * g * 2.5); S.t.set(pos.x - A.D.x * .2, .98, pos.z - A.D.z * .2); S.fov = 40; if (t * cl(3.3 / this.T[9], .8, 1.6) > 2.65 && !this.rose) { this.rose = 1; f.show.start('pose', 'parado', { blend: .5 }); } } // de lado e um pouco de frente, na altura do peito: é de perfil que se vê o tronco descer e subir (do lado oposto ao árbitro)
       else if (k === 'ceu') { S.p.set(pos.x - A.D.x * 2.6 + A.S.x * .5, 1.05, pos.z - A.D.z * 2.6 + A.S.z * .5); S.t.copy(head()).add(V(0, .12, 0)); S.fov = 42; } // de baixo: as mãos e a treliça lá em cima
       else { S.p.set(pos.x * .3 + A.D.x * 3.5, 4.5, pos.z * .3 + A.D.z * 3.5); S.t.set(pos.x, .9, pos.z); S.fov = 44; } // do alto
     }
@@ -112,7 +113,7 @@ export class Entrance {
     if (E.balde) { if (walk) E.balde.move(at(r + 2.75, .42), this.face, dt); else if (stop) E.balde.move(at(P0 + 2.5, -.75), this.face, dt); else E.balde.hide(); }
     if (E.pano) { if (walk) E.pano.move(at(r + 3.9, -.40), this.face, dt); else if (stop) E.pano.move(at(P0 + 3.4, .35), this.face, dt); else E.pano.hide(); }
     if (E.cam) { if (n >= 3 && n <= 4 && r - 2.1 > AP + 3.3) E.cam.move(at(r - 2.1, lat - (this.lat ? Math.sign(this.lat) : 1) * .7), this.face + PI, dt); else E.cam.hide(); } /* na batida 2 a câmera do jogo é a dele; ele aparece no fim do corredor, andando de costas */
-    if (cast.flag) { if (n >= 1 && n < 5 && v.b.root.visible) cast.cape.update(v, this.t); else cast.cape.m.visible = false; }
+    if (cast.flag) { if (n >= 1 && n < 5 && v.b.root.visible) cast.cape.update(v, this.t, dt); else cast.cape.m.visible = false; }
   }
   /** luz em batidas: preto antes do nome, cor do lutador só até o portão, branco quente lá dentro */
   lights(dt) {
