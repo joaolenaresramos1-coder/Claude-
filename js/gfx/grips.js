@@ -23,10 +23,10 @@ const ON = {
   cback: [flat('A.fl', .9), flat('A.fr', .6), flat('B.fl', .9), flat('B.fr', .9), pos('A.al', [.24, .085, -.20], .6, xz), pos('A.ar', [-.24, .085, -.52], .6, xz), pos('B.al', [.18, .085, .24], .6, xz), pos('B.ar', [-.20, .085, .02], .6, xz), touch('A.che', 'B.che', .7), touch('A.bel', 'B.pel', .5), at('A.palm_r', ['B.bel', .5, [0, .1, 1], .016], .8), touch('A.lar', 'B.bel', .5)],
   back: [low('A.butt'), low('B.butt'), up('A', [0, .82, .57]), up('B', [0, .78, .62]), touch('A.che', 'B.che', .7), at('A.al', ['B.thl', .60, [-.75, 0, .65], .035], .7), at('A.ar', ['B.thr', .60, [.75, 0, .65], .035], .7), ...feet('B')],
 };
-/** joelhada: o pé direito de quem bate sai do lugar, então ela tem lista própria do que nunca solta; no muay thai e pelas costas as mãos seguem agarradas o tempo todo (no clinch, prender os abraços o golpe inteiro força o alto contra o baixo) */
+/** joelhada: o pé direito de quem bate sai do lugar, então ela tem lista própria do que nunca solta; as mãos seguem agarradas o tempo todo, senão levantam no meio do golpe (no clinch de leve: com força, o alto contra o baixo fica forçado) */
 const PL = (a, g = 1) => STAY(a, g).filter((_, i) => !(i & 1)), noR = L => L.filter(g => !/^A\.(fr|ar)$/.test(g.p));
 Object.assign(ON, {
-  clinch_kb: [...PL('A'), ...STAY('B', -1), ...HUG('B', 'A', 'l', .5), ...HUG('B', 'A', 'r', .4)],
+  clinch_kb: [...PL('A'), ...STAY('B', -1), ...HUG('B', 'A', 'l', .5), ...HUG('B', 'A', 'r', .4), ...HUG('A', 'B', 'l', .35), ...HUG('A', 'B', 'r', .35)],
   thai_kb: [...noR(ON.thai), ...palm('A', 'l', ['B.hed', .62, [-.35, .1, -1], .012], .8, .4), ...palm('A', 'r', ['B.hed', .52, [.35, 0, -1], .030], .8, .4)],
   cback_kb: [...noR(ON.cback).filter(g => g.a !== 'A.bel'), grip('A.l', 'A.lar', .95, .7)],
 });
