@@ -61,7 +61,7 @@ export class Entrance {
   }
   /** troca a roupa de entrada pela de luta, sempre num corte */
   swap() { this.v.b.hideHead(false); this.v.b.root.visible = false; this.f.b.root.visible = true; this.s.fx.tunnel(0); }
-  /** caminho rente à tela, do portão até o córner de quem entra: acompanha os lados do octógono a ap metros do centro de cada lado */
+  /** caminho rente à tela, do portão até o córner de quem entra: acompanha os oito lados da grade a ap metros do centro de cada lado */
   oct(ap, n) { const c = this.s.corner(this.i), a1 = c.z > 0 ? PI / 2 : 3 * PI / 2, da = Math.atan2(Math.sin(a1 - GATE), Math.cos(a1 - GATE)), L = []; for (let j = 1; j <= n; j++) { const a = GATE + da * j / n, an = Math.round((a - PI / 8) / (PI / 4)) * PI / 4 + PI / 8, r = Math.min(ap / Math.cos(a - an), ap * 1.05); L.push(V(Math.cos(a) * r, 0, Math.sin(a) * r)); } return L; }
   /** ritual na grade (this.rit): cada um tem o seu caminho, a sua pose e a sua câmera (frame, batida 9). O que não dá para animar bem (subir na tela, levantar do chão) acontece no corte */
   ritual() {

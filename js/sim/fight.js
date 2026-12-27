@@ -1,4 +1,4 @@
-// Motor da luta: determinístico, sem gráfico. O placar nasce do que acontece no octógono, nada é sorteado no fim.
+// Motor da luta: determinístico, sem gráfico. O placar nasce do que acontece na grade, nada é sorteado no fim.
 import { RNG, clamp, lerp } from '../core/rng.js';
 import { CLST, STR, POS, STANDP, SUBS, PLAN0 } from './data.js';
 export const CAGE = 4.35;
