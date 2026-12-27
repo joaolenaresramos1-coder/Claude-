@@ -58,6 +58,8 @@ const HITS = {}; for (const [n, base, t, f, b, R] of [
 }
 /** joelho direito no alvo q, com a canela pendurada */
 const KNEE = { u: [.10, .02, 1], p: [0, -1, -.25], fl: 112 }, legA = (i, v, w = .6) => ({ t: 'ang', b: 'A', i, v, w }), knee = q => [at('A.kr', q, 1.3), dir(['A.car'], [0, -1, -.30], .5), legA(39, 108, .4), legA(33, 14, .5)];
+/** a cabeça de quem está com a nuca puxada fica no peito do outro: sem isto os dois se levantam na hora do soco */
+const NAPE = rel('B.head', 'A.che', [0, .06, .27], .6);
 /** no clinch: o tronco abre espaço e o cotovelo vem de fora até a têmpora; ou a mão de baixo solta e bate na costela */
 Object.assign(HITS, {
   clinch_er: () => ({ base: 'clinch', A: { sp: [0, 30, -6], nk: [4, -6, 0], ar: { u: [.35, .55, .75], p: [-.6, .5, -.7], fl: 128 } }, G: [...ON.clinch, up('A', [.10, .99, -.06], .9, 'che'), at('A.er', ['B.hed', .45, [1, .15, .45], .035], 1.2), rel('A.palm_r', 'A.hed', [-.15, -.02, .06], .5), ...HUG('A', 'B', 'l', .5), dir(['B.hed', 0, 0, 1], [.50, -.20, -.84], .5)] }),
@@ -71,11 +73,11 @@ Object.assign(HITS, {
   thai_kb: () => ({ base: 'thai', A: { q: null, hip: [0, .93, -.26], pel: [-4, 5, 0], sp: [8, 0, 0], nk: [10, 0, 0], ll: { u: [.08, -.99, -.08], p: [0, -.3, -1], fl: 14 }, lr: KNEE }, G: [...ON.thai_kb, ...knee(['B.bel', .5, [.25, 0, 1], .055]), up('A', [0, .995, -.10], .9, 'che'), up('A', [0, .96, -.28], .8)] }),
   cback_kb: () => ({ base: 'cback', A: { q: null, hip: [.02, .88, -.36], pel: [14, 4, 0], sp: [16, 0, 0], ll: { u: [.14, -.97, .18], p: [0, -.3, -1], fl: 24 }, lr: { u: [.10, -.55, .84], p: [0, -.5, -1], fl: 100 } }, G: [...ON.cback_kb, ...knee(['B.thr', .50, [0, 0, -1], .055]), touch('A.hed', 'B.che', .6)] }),
 // soco curto de quem puxa a nuca: a mão esquerda larga a cabeça, o cotovelo desce colado ao corpo e o punho entra na costela, por cima do braço dele
-  thai_bl: () => ({ base: 'thai', A: { sp: [12, -14, 0], al: { u: [.25, -.80, .45], p: [-.35, .25, .9], fl: 75 } }, G: [...ON.thai_bl, at('A.palm_l', ['B.bel', .75, [-1, 0, .25], .080], 1.2), up('A', [0, .995, .08], .6, 'che')] }),
+  thai_bl: () => ({ base: 'thai', A: { sp: [12, -14, 0], al: { u: [.25, -.80, .45], p: [-.35, .25, .9], fl: 75 } }, G: [...ON.thai_bl, at('A.palm_l', ['B.bel', .75, [-1, 0, .25], .100], 1.2), up('A', [-.32, .94, .08], .6, 'che'), NAPE] }),
   // quem está com a nuca puxada: dobrado, joelhos flexionados, solta a mão esquerda do quadril e bate por baixo na barriga
-  thai_lb: () => ({ base: 'thai', B: { sp: [26, -16, 0], al: { u: [.20, -.75, .60], p: [-.2, .5, .85], fl: 85 } }, G: [...ON.thai_lb, at('B.palm_l', ['A.bel', .45, [-.25, 0, 1], .045], 1.2), touch('B.hal', 'A.bel', .5)] }),
+  thai_lb: () => ({ base: 'thai', B: { sp: [26, -16, 0], al: { u: [.20, -.75, .60], p: [-.2, .5, .85], fl: 85 } }, G: [...ON.thai_lb, at('B.palm_l', ['A.bel', .25, [-.3, 0, 1], .055], 1.2), touch('B.hal', 'A.bel', .4), up('A', [-.38, .92, -.06], .7, 'che'), NAPE] }),
   // pego pelas costas: gira o tronco para o lado da cabeça de quem agarra e o cotovelo esquerdo vai para trás, na horizontal, até o rosto; a direita segura as mãos dele na cintura
-  cback_el: () => ({ base: 'cback', B: { sp: [6, 34, 0], nk: [-4, 24, 0], al: { u: [.90, .10, -.40], p: [-.6, .1, .8], fl: 120 } }, A: { nk: [-10, 0, -20] }, G: [...ON.cback_el, at('B.el', ['A.hed', .45, [.9, .1, .45], .035], 1.2), rel('B.palm_l', 'B.che', [.12, .16, .20], .5), up('B', [0, .98, .20], .4, 'che')] }),
+  cback_el: () => ({ base: 'cback', B: { sp: [6, 34, 0], nk: [-4, 24, 0], al: { u: [.90, .10, -.40], p: [-.6, .1, .8], fl: 120 } }, A: { nk: [-10, 0, -20] }, G: [...ON.cback_el, at('B.el', ['A.hed', .45, [.9, .1, .45], .035], 1.2), rel('B.palm_l', 'B.che', [.12, .16, .20], .5), face('B', [.86, -.25, .44], .7, 'che')] }),
     clinch_bl: () => ({ base: 'clinch', A: { sp: [10, -14, 4], al: { u: [.45, -.85, -.25], p: [-.4, .3, .85], fl: 95 } }, G: [...ON.clinch, touch('A.che', 'B.che', .6), touch('A.hed', 'B.hed', .5), at('A.palm_l', ['B.bel', .80, [-.75, 0, .65], .045], 1.2), touch('A.hal', 'B.bel', .5), ...HUG('A', 'B', 'r', .7), dir(['B.hed', 0, 0, 1], [0, -.30, -.95], .3)] }),
 });
 /** das costas: um braço continua preso no peito dele e o outro bate por fora, na orelha ou na costela */
