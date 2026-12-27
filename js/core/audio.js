@@ -33,3 +33,13 @@ function voz(f0, f1, dur, v, when = 0) { const t = C.currentTime + when, o = C.c
 /** de meio em meio segundo: um grito solto ou o coro, só enquanto a torcida está soando */
 function amb() { if (!C || C.state !== 'running') return; const v = crowd.gain.value; if (v < .03) return; pt -= .5; if (PL.grito && Math.random() < PL.grito / 120) { const f = 240 + Math.random() * 260; voz(f, f * (.8 + Math.random() * .5), .18 + Math.random() * .22, .012 + v * .03); } if (PL.coro && pt <= 0 && v > .1) { pt = 7 + Math.random() * 6; for (let i = 0; i < 4; i++) for (const d of [1, 1.006, .994, 1.5]) voz(196 * d, (i === 3 ? 147 : 196) * d, .42, .006 + v * .012, i * .5); } }
 { const r0 = SFX.roar; SFX.roar = (v = 1) => r0(v * PL.r); }
+// ---------- entrada ----------
+/** visão de túnel de quem entra: a torcida fica abafada (k de 0 a 1) */
+export function crowdMuffle(k = 0) { if (C && pf) pf.frequency.setTargetAtTime(PL.f * (1 - k) + 340 * k, C.currentTime, .25); }
+/** toque de luvas: couro com couro, curto e fofo */
+SFX.tap = (v = 1) => { burst(700, 1, .05, .22 * v); burst(240, .7, .07, .2 * v, 'lowpass'); tone(150, 80, .06, .12 * v); };
+/** respiração de quem entra: puxa e solta */
+SFX.inhale = (v = 1) => { wind(500, 1100, .8, .7, .05 * v); burst(420, .7, .7, .035 * v, 'bandpass', 1, .85); };
+
+/** vaia para quem vem de fora: muitas vozes graves que escorregam para baixo, sem o brilho do rugido */
+SFX.boo = (v = 1) => { if (!C) return; const t = C.currentTime; crowd.gain.cancelScheduledValues(t); crowd.gain.setTargetAtTime(.2 + v * .16, t, .12); crowd.gain.setTargetAtTime(.13, t + 1.6 + v, .9); for (let i = 0; i < 12 * v; i++) { const f = 150 + Math.random() * 90; voz(f, f * .78, 1.1 + Math.random() * .9, .016 + Math.random() * .012, Math.random() * .7); } };

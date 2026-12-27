@@ -17,7 +17,7 @@ export class Show {
   }
   stop() { if (!this.on) return; this.on = false; this.v.mood = null; const s = this.v.s; s.x = this.x; s.z = this.z; this.v.hist.x = s.x; this.v.hist.z = s.z; }
   /** anda por pontos [[x,y,z],...] no passo da caminhada escolhida; done() no fim */
-  go(path, id, o = {}) { this.start('walk', id, o); this.path = path.map(p => V(...p)); this.i = 0; this.done = o.done; this.mul = o.speed || 1; this.over = o.over; return this; }
+  go(path, id, o = {}) { this.start('walk', id, o); this.path = path.map(p => V(...p)); this.i = 0; this.done = o.done; this.mul = o.speed || 1; this.over = o.over; this.gz = o.gz; this.side = o.side; return this; }
   get speed() { const w = WALK[this.id] || WALK.calmo; return clipOf(w[0]).v * this.v.rig.leg * w[1] * this.mul; }
   step(dt, F, op) {
     this.t += dt; this.dt = dt; const v = this.v, r = v.rig; v.mood = null; this.flat = 0; this.floorY = this.y; this.aim = {}; r.curl.l = r.curl.r = .32;
@@ -55,13 +55,13 @@ export class Show {
   gaze(p, y = 0, z = 0, w = 1) { const r = this.v.rig, h = SI.head, D = yawQ(this.yaw).multiply(E(p, y, z)), I = new THREE.Quaternion(); for (const [n, k] of [['neck_01', .45], ['head', 1]]) { const d = D.clone().multiply(r.W[h].clone().invert()); r.spin(SI[n], I.clone().slerp(d, k * w)); } }
   bend(x, y = 0, z = 0) { const q = yawQ(this.yaw); for (const n of ['spine_01', 'spine_02', 'spine_03']) this.v.rig.spin(SI[n], E(x / 3, y / 3, z / 3).premultiply(q).multiply(q.clone().invert())); }
   turn(to, dt, k = 6) { this.yaw += wrap(to - this.yaw) * (1 - Math.exp(-dt * k)); }
-  free(p, w = 10) { const v = this.v, Q = yawQ(this.yaw), O = V(this.x, this.y, this.z), T = v.state(p); if (!v.S) { v.S = v.grab(Q, O); v.snap = null; } v.chase(v.S, T, w, this.dt); v.free(v.S, Q, O); this.ground(); }
+  free(p, w = 10, now) { const v = this.v, Q = yawQ(this.yaw), O = V(this.x, this.y, this.z), T = v.state(p); if (now) { v.S = v.state(p); v.Vv = null; v.snap = null; } /* now: já nasce na pose (corte de câmera) */ if (!v.S) { v.S = v.grab(Q, O); v.snap = null; } v.chase(v.S, T, w, this.dt); v.free(v.S, Q, O); this.ground(); }
   loose(yq, k) { // braços soltos, balançando para manter o corpo quente
     const v = this.v, r = v.rig, t = v.t; for (const q of 'lr') { const sg = q === 'l' ? 1 : -1; r.ik(SI['upperarm_' + q], r.P[SI.pelvis].clone().add(V(sg * .27, .10 + Math.sin(t * 3.1 + sg) * .03, .16 + Math.sin(t * 2.3 + sg * 1.4) * .05).applyQuaternion(yq)), k, r.P[SI.spine_02].clone().add(V(sg * .5, -.1, -.1).applyQuaternion(yq))); } r.fk(); }
   walk(dt) {
     const v = this.v, r = v.rig, w = WALK[this.id] || WALK.calmo, c = clipOf(w[0]), T = (c.n - 1) / c.fps; let sp = this.speed; let turn = 0; const P = this.path, tg = P && P[this.i];
     if (tg) { const dx = tg.x - this.x, dz = tg.z - this.z, d = Math.hypot(dx, dz), last = this.i === P.length - 1; if (d < (last ? .06 : .25)) { this.i++; if (this.i >= P.length) { this.path = null; const f = this.done; this.done = null; if (f) f(); if (!this.on || this.kind !== 'walk') return this.step(0); } } else { const tu = Math.abs(wrap(Math.atan2(dx, dz) - this.yaw)); this.turn(Math.atan2(dx, dz), dt, 5); if (last && d < .5) sp *= lerp(.45, 1, d / .5); if (tu > .8) { sp *= lerp(1, .2, sm(.8, 1.6, tu)); turn = .75; } /* de costas para onde vai: vira primeiro, anda depois */ const m = Math.min(d, sp * dt); this.x += dx / d * m; this.z += dz / d * m; const dy = tg.y - this.y; this.y += Math.sign(dy) * Math.min(Math.abs(dy), Math.abs(dy) / d * m); } }
-    this.ph += dt * w[1] * this.mul * Math.max(turn, sp / this.speed); sample(w[0], (this.ph % T) * c.fps, v.p); r.set(v.p); r.xform(yawQ(this.yaw), V(this.x, this.y, this.z)); this.gaze(.04, Math.sin(this.t * .55) * .16, 0, .62); const h = this.over || w[2]; if (h && OVER[h]) OVER[h](this, this.t);
+    this.ph += dt * w[1] * this.mul * Math.max(turn, sp / this.speed); sample(w[0], (this.ph % T) * c.fps, v.p); r.set(v.p); r.xform(yawQ(this.yaw), V(this.x, this.y, this.z)); this.gaze(.04, Math.sin(this.t * .55) * (this.gz ?? .16), 0, .62); const h = this.over || w[2]; if (h && OVER[h]) OVER[h](this, this.t);
   }
 }
 /** gestos por cima da caminhada */
@@ -128,3 +128,79 @@ export const WIN = {
     if (!st.s) { st.s = 1; s.x = bx; s.z = bz; const Q = yawQ(out), Of = V(s.x, 0, s.z); v.S = v.grab(Q, Of); v.Vv = null; } const b = Math.sin(t * 6); s.flip = 1; s.free({ hip: [0, H + .10, .0], pel: [0, 180, 0], sp: [4, 0, 0], nk: [-10, 0, 0], hl: [-.42 - .05 * b, H + 1.05 + .05 * b, -.02], hr: [.42 + .05 * b, H + 1.05 - .05 * b, -.02], el: [-.55, H + .75, 0], er: [.55, H + .75, 0], fl: [-.14, H - .62, -.24], fr: [.14, H - .62, -.24], kl: [-.18, H - .05, -.55], kr: [.18, H - .05, -.55] }, 8); v.rig.curl.l = v.rig.curl.r = 1; v.mood = { smile: .9, jaw: .55, brow: 0 };
   },
 };
+// ---------- cerimônia: parada antes do portão, apresentação, toque de luvas e recuo ----------
+// Poses novas usam s.limb (cotovelo dobra no eixo certo). Quem depende de outro corpo recebe em s.tgt.
+/** ponto no rosto de outro corpo (medidas de uma cabeça de raio 11 cm) e ponto em volta do peito dele */
+const faceP = (o, x, y, z) => V(x, y, z).multiplyScalar(o.px.headR / .11).applyQuaternion(o.rig.W[SI.head]).add(o.rig.P[SI.head]), bodyP = (o, x, y, z, seg = 'spine_03') => V(x, y, z).multiplyScalar(o.k).applyQuaternion(yawQ(o.show.yaw)).add(o.rig.P[SI[seg]]);
+/** árbitro solta a luta: braço estendido entre os dois e depois para baixo */
+const solta = (s, t) => { const a = sm(.45, .85, t), d = sm(1.5, 1.75, t); s.limb('r', s.at(-.10, lerp(.08, -.40, d), lerp(.54, .28, d)), a, s.at(-.5, -.32, .08)); s.v.rig.curl.r = .1; s.v.mood = { brow: .7, jaw: d > .1 && d < 1 ? .5 : .1 }; };
+Object.assign(POSE, {
+  /** abraço na equipe antes de subir: de frente, cada um um pouco para a sua direita. Braço direito por cima do ombro do outro e esquerdo por baixo; quem é bem mais alto vai com os dois por cima e o mais baixo com os dois por baixo */
+  abraco(s, t) {
+    s.clip('em_pe', t, { still: 1 }); s.put(); const o = s.tgt?.v, r = s.v.rig; if (!o) return; const k = sm(0, .45, t), my = (r.P[SI.upperarm_l].y + r.P[SI.upperarm_r].y) / 2, his = (o.rig.P[SI.upperarm_l].y + o.rig.P[SI.upperarm_r].y) / 2, h = my - his, pat = t > .65 && t < 1.25 ? Math.max(0, Math.sin((t - .65) * 15.7)) : 0; s.bend(.05 * k); s.gaze(.06, .22 * k, 0, 1);
+    for (const q of 'lr') { const g = q === 'l' ? 1 : -1, over = h > .10 || (h > -.10 && q === 'r'), p = over ? bodyP(o, -g * .11, .07, -.135 - pat * .035) : bodyP(o, -g * .10, -.17, -.135); s.limb(q, p, k, over ? s.at(g * .40, .22, .26) : s.at(g * .48, -.34, .10)); /* a mão dobra no pulso e deita nas costas do outro, em vez de sobrar para trás */ const hi = SI['hand_' + q], cur = r.tip(hi, V()).sub(r.P[hi]).normalize(), want = bodyP(o, g * .08, over ? .05 : -.17, -.15).sub(r.P[hi]).normalize(), qq = new THREE.Quaternion().setFromUnitVectors(cur, want), an = 2 * Math.acos(Math.min(1, Math.abs(qq.w))); r.spin(hi, new THREE.Quaternion().slerp(qq, k * Math.min(1, 1.2 / Math.max(.01, an)))); } r.curl.l = r.curl.r = .3; s.v.mood = { brow: .2, blink: .5 };
+  },
+  /** olhos fechados e queixo um pouco para cima, esperando a vaselina no rosto */
+  olhos(s, t) { s.clip('em_pe', t, { still: 1 }); s.put(); s.gaze(-.10, 0, 0, 1); s.v.rig.curl.l = s.v.rig.curl.r = .8; s.v.mood = { blink: 1, brow: 0 }; },
+  /** homem dos cortes: a ponta dos dedos passa na sobrancelha, na maçã e no nariz de s.tgt.v. Só o braço mexe */
+  passa(s, t) {
+    s.clip('em_pe', t, { still: 1 }); s.put(); const o = s.tgt?.v, r = s.v.rig; if (!o) return; const F = [[.045, .052, .124], [-.045, .052, .124], [-.068, -.008, .112], [0, -.004, .150]], u = clamp((t - .3) / .34, 0, 2.999), i = Math.floor(u), f = sm(.15, .85, u - i), a = faceP(o, ...F[i]).lerp(faceP(o, ...F[i + 1]), f), w = sm(0, .32, t) * (1 - sm(1.42, 1.7, t)), E = SI.lowerarm_r, K = s.v.k;
+    s.gaze(.04, 0, 0, 1); const U = SI.upperarm_r, pole = s.at(-.42, -.36, .22), keep = [0, 1, 2].map(j => r.W[U + j].clone()), wr = a.clone().addScaledVector(a.clone().sub(r.P[E]).normalize(), -.172 * K), tip = V(); for (let n = 0; n < 3; n++) { r.limb(U, wr, pole, 1); wr.add(a).sub(r.tip(SI.hand_r, tip)); } /* acha onde o pulso tem de ficar para a ponta da mão encostar no ponto do rosto; depois volta o braço e mistura */ keep.forEach((q, j) => r.W[U + j].copy(q)); r.fk(); s.limb('r', wr, w, pole); s.limb('l', s.at(.13, -.24, .25), 1, s.at(.46, -.42, 0)); r.curl.r = .08; r.curl.l = .7; s.v.mood = { brow: .5 };
+  },
+  /** mostra os dentes e vira as luvas para o fiscal: palmas para baixo, depois para cima */
+  dentes(s, t) {
+    s.clip('em_pe', t, { still: 1 }); s.put(); s.gaze(.03, 0, 0, 1); const r = s.v.rig, k = sm(.05, .45, t), a = lerp(-1, 1, sm(.75, 1.05, t)) * 1.2 * k; for (const q of 'lr') { const g = q === 'l' ? 1 : -1, i = SI['lowerarm_' + q]; s.limb(q, s.at(g * .15, -.17, .36), k, s.at(g * .44, -.5, .04)); const ax = r.P[i + 1].clone().sub(r.P[i]).normalize(); r.spin(i, new THREE.Quaternion().setFromAxisAngle(ax, -g * a)); }
+    r.curl.l = r.curl.r = .35; s.v.mood = { smile: .9 * sm(0, .3, t) * (1 - sm(.7, 1.0, t)), jaw: .16 * (1 - sm(.7, 1.0, t)), brow: .4 };
+  },
+  /** fiscal: olha as luvas e a boca, aprova com a cabeça */
+  confere(s, t) { s.clip('em_pe', t, { still: 1 }); s.put(); const n = sm(1.0, 1.15, t) * (1 - sm(1.2, 1.4, t)); s.bend(.05); s.gaze(lerp(.02, .26, sm(.3, .7, t)) + n * .12, 0, 0, 1); s.limb('r', s.at(-.12, -.20, .32), sm(.2, .6, t), s.at(-.46, -.42, .04)); s.v.rig.curl.r = .2; s.v.mood = { brow: .5 }; },
+  /** apresentação do humilde: mão no peito e um aceno de cabeça */
+  peito(s, t) { s.clip('em_pe', t); s.put(); const k = sm(0, .4, t) * (1 - sm(1.8, 2.3, t)); s.bend(.14 * k); s.gaze(.10 * k, 0); s.limb('r', s.at(.0, -.03, .17), k, s.at(-.5, -.3, .14)); s.v.rig.curl.r = .1; s.v.mood = { brow: 0, blink: .4 * k }; },
+  /** apresentação do frio: levanta a mão uma vez, sem sorrir */
+  aceno(s, t) { s.clip('em_pe', t); s.put(); const k = sm(0, .4, t) * (1 - sm(1.25, 1.8, t)), n = sm(.5, .68, t) * (1 - sm(.76, 1.05, t)); s.gaze(-.03 + .11 * n, 0); s.limb('r', s.at(-.44, .33, .10), k, s.at(-.52, -.02, -.03)); s.v.rig.curl.r = .12; s.v.mood = { brow: .7 }; }, /* a mão aberta sobe para o lado, longe da cabeça, com o antebraço em pé, e a cabeça dá um aceno curto (antes era punho fechado ao lado da orelha) */
+  /** toque de luvas: o punho direito vai até o meio (s.tgt.p é onde o pulso tem de chegar), encosta e volta. O cotovelo nunca estica de todo */
+  toque(s, t) { s.clip('em_pe', t, { still: 1 }); s.put(); const g = s.tgt || {}, u = t * (g.sp || 1), k = sm(.05, .5, u) * (1 - sm(.85, 1.3, u)), r = s.v.rig; s.bend(.03 + .05 * k); s.gaze(.05 + (s.tall || 0), g.look || 0, 0); if (g.p && k > 0) s.limb('r', g.p, k, s.at(-.38, -.52, .14)); if (g.p2 && k > 0) s.limb('l', g.p2, k, s.at(.40, -.52, .12)); /* o humilde toca com as duas mãos: a esquerda encosta por fora na luva do outro */ r.curl.r = 1; r.curl.l = .9; s.v.mood = { brow: g.brow ?? .8 }; if (k > .96 && !s.st.hit) { s.st.hit = 1; g.hit?.(); } },
+  /** recuo de costas até (s.tgt.x, s.tgt.z): a caminhada calma tocada ao contrário, olhando para a frente, com a guarda subindo. s.tgt.ref: é o árbitro, que estende o braço e solta a luta */
+  recua(s, t) {
+    const v = s.v, r = v.rig, g = s.tgt || {}, c = clipOf('w_calmo'), T = (c.n - 1) / c.fps, nat = c.v * r.leg, dx = (g.x ?? s.x) - s.x, dz = (g.z ?? s.z) - s.z, d = Math.hypot(dx, dz), m = Math.min(d, nat * (g.sp || .62) * s.dt * sm(0, .3, t) * lerp(.4, 1, clamp(d / .3))); if (d > .005) { s.x += dx / d * m; s.z += dz / d * m; s.st.ph = (s.st.ph ?? T * .5) - m / nat; }
+    sample('w_calmo', (((s.st.ph ?? T * .5) % T + T) % T) * c.fps, v.p); r.set(v.p); r.xform(yawQ(s.yaw), V(s.x, s.y, s.z)); s.gaze(.05 + (s.tall || 0), 0, 0, .9); if (g.ref) return solta(s, t); const k = sm(.25, 1.2, t); for (const q of 'lr') s.limb(q, s.at(q === 'l' ? .15 : -.13, .10, .24), k, s.at(q === 'l' ? .40 : -.40, -.42, .10)); r.curl.l = r.curl.r = 1; v.mood = { brow: .9 };
+  },
+});
+// ---------- variações da entrada: jeitos de andar novos, rituais na grade e gestos por temperamento ----------
+// go(..., { gz }) é quanto a cabeça passeia pela torcida (o frio não olha para ninguém); { side } é o lado da grade do corredor (1 esquerda, -1 direita)
+Object.assign(WALK, { bandeira: ['w_calmo', 1.08, 'bandeira'], tapas: ['w_marcha', .86, 'tapas'], torcida: ['w_solto', 1.0, 'torcida'] });
+/** um tapa: a mão vai depressa, encosta um instante e volta devagar */
+const tapa = (T, a) => sm(a, a + .11, T) * (1 - sm(a + .15, a + .42, T));
+Object.assign(OVER, {
+  /** bandeira nos ombros: as duas mãos seguram as pontas do pano na frente do peito, rosto sério (o pano é desenhado por cast.js) */
+  bandeira(s, t) { const b = Math.sin(t * 2.1) * .012; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.limb(q, s.at(g * .185, -.05 + b * g, .185), 1, s.at(g * .46, -.48, .02)); } s.v.rig.curl.l = s.v.rig.curl.r = 1; s.v.mood = { brow: .7 }; },
+  /** tapas no próprio peito: a mão aberta bate no peito do outro lado e volta; duas com a direita, duas com a esquerda. s.slap() é o som */
+  tapas(s, t) { const T = t % 2.6, r = s.v.rig, R = tapa(T, .25) + tapa(T, .78), L = tapa(T, 1.55) + tapa(T, 2.08); if (R > .01) s.limb('r', s.at(.075, -.01, .15), R, s.at(-.50, -.30, .14)); if (L > .01) s.limb('l', s.at(-.075, -.01, .15), L, s.at(.50, -.30, .14)); r.curl.r = lerp(.8, .12, R); r.curl.l = lerp(.8, .12, L); s.bend(-.05 * Math.max(R, L)); s.v.mood = { brow: 1, jaw: .1 + .3 * Math.max(R, L) }; const h = R > .96 || L > .96; if (h && !s.st.h) s.slap?.(); s.st.h = h; },
+  /** chamando a torcida: anda rente à grade do corredor com o braço de fora estendido e a mão aberta, batendo nas mãos de quem estica o braço */
+  torcida(s, t) { const g = s.side || -1, q = g > 0 ? 'l' : 'r', b = Math.max(0, Math.sin(t * 6.3)); s.limb(q, s.at(g * (.60 + b * .03), -.22 - b * .05, .15), sm(0, .6, t), s.at(g * .44, -.54, -.08)); s.v.rig.curl[q] = .05; s.gaze(.03, g * .42 + Math.sin(t * .9) * .12, 0, .8); s.v.mood = { smile: .6, brow: .1 }; },
+  /** selar a grade: anda rente à tela com a mão do lado dela correndo por cima da borda */
+  selar(s, t) { let bd = -9, bn = 0; for (let e = 0; e < 8; e++) { const a = e * Math.PI / 4 + Math.PI / 8, d = s.x * Math.cos(a) + s.z * Math.sin(a); if (d > bd) { bd = d; bn = a; } } const nx = Math.cos(bn), nz = Math.sin(bn), gap = 4.72 - .09 - bd, lf = Math.cos(s.yaw) * nx - Math.sin(s.yaw) * nz, q = lf > 0 ? 'l' : 'r', g = lf > 0 ? 1 : -1, w = sm(0, .5, t) * (1 - sm(.62, .86, gap / s.v.k)) * sm(.2, .5, Math.abs(lf));
+    if (w > .01) s.limb(q, V(s.x + nx * gap + Math.sin(s.yaw) * .14, (s.railY ?? 1.62) + .035, s.z + nz * gap + Math.cos(s.yaw) * .14), w, s.at(g * .50, -.16, -.10)); s.v.rig.curl[q] = .25; s.gaze(.0, g * .25 * w, 0, .8); s.v.mood = { brow: .5 }; },
+});
+Object.assign(POSE, {
+  /** parado com a bandeira nos ombros, queixo alto */
+  bandeira(s, t) { s.clip('em_pe', t); s.put(); s.gaze(-.08, Math.sin(t * .5) * .10, 0, 1); OVER.bandeira(s, t); },
+  /** bate no peito, parado, e grita */
+  tapas(s, t) { s.clip('em_pe2', t); s.put(); s.gaze(-.03, 0, 0, 1); OVER.tapas(s, t * 1.25 + .15); },
+  /** aponta para o céu: para, olha para cima e ergue as duas mãos; o cotovelo nunca estica de todo */
+  ceu(s, t) { s.clip('em_pe', t, { still: 1 }); s.put(); t *= s.tgt?.sp || 1; const k = sm(.1, .75, t) * (1 - sm(2.3, 3.0, t)); s.bend(-.10 * k); s.gaze(.03 - .52 * k, 0, 0, 1); for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.limb(q, s.at(g * .23, .71, .13), k, s.at(g * .50, .30, .46)); } s.v.rig.curl.l = s.v.rig.curl.r = .5; s.v.mood = { brow: 0, blink: .25 * k, up: .4 * k }; },
+  /** toca a lona: ajoelha num joelho só, a mão direita encosta na lona e vai ao peito. Quem levanta é o roteiro (mistura para 'parado') */
+  lona(s, t) { t *= s.tgt?.sp || 1; const c = sm(.55, 1.0, t) * (1 - sm(1.7, 2.1, t)), p = sm(1.8, 2.3, t), hr = V(-.20, .05, .44).lerp(V(-.06, .78, .24), p).lerp(V(-.22, .40, .34), (1 - c) * (1 - p)); s.free({ hip: [0, .45, -.02], pel: [8, 0, 0], sp: [lerp(22, 46, c), 0, 0], nk: [lerp(16, 30, c) - 24 * p, 0, 0], hl: [.19, .60, .46], hr: [hr.x, hr.y, hr.z], el: [.44, .52, .22], er: [-.46, lerp(.5, .34, c), .14], fl: [.14, .08, .40], fr: [-.14, .10, -.48], kl: [.18, .55, .55], kr: [-.17, 0, .02] }, 8); s.v.rig.curl.l = .4; s.v.rig.curl.r = .1; s.v.mood = { brow: 0, blink: .7 }; },
+  /** de cócoras no córner: pés no chão, antebraços nos joelhos, olhando para a frente */
+  agacha(s, t) { const b = Math.sin(t * 1.3) * 1.5; s.free({ hip: [0, .37, -.12], pel: [20, 0, 0], sp: [24 + b, 0, 0], nk: [-22, Math.sin(t * .6) * 6, 0], hl: [.13, .36, .40], hr: [-.13, .36, .40], el: [.32, .50, .26], er: [-.32, .50, .26], fl: [.20, .08, .10], fr: [-.20, .08, .10], kl: [.31, .56, .36], kr: [-.31, .56, .36] }, 7, s.cut && s.t < .05); s.v.rig.curl.l = s.v.rig.curl.r = .45; s.v.mood = { brow: .9 }; },
+  /** sentado em cima da grade, de frente para dentro, braços abertos para a torcida. O lugar (x, z) é a linha da tela e o rumo aponta para fora; a subida não se anima: é corte */
+  nagrade(s, t) { const H = (s.railY ?? 1.62) / s.v.k, b = Math.sin(t * 5.2), k = sm(.0, .5, t); s.flip = 1; s.free({ hip: [0, H + .10, .0], pel: [0, 180, 0], sp: [2, 0, 0], nk: [-8, Math.sin(t * 1.1) * 18, 0], hl: [-.46 - .04 * b, H + lerp(.55, .98, k) + .04 * b, -.06], hr: [.46 + .04 * b, H + lerp(.55, .98, k) - .04 * b, -.06], el: [-.52, H + .66, .10], er: [.52, H + .66, .10], fl: [-.15, H - .62, -.24], fr: [.15, H - .62, -.24], kl: [-.19, H - .05, -.55], kr: [.19, H - .05, -.55] }, 8, s.t < .05); s.v.rig.curl.l = s.v.rig.curl.r = 1; s.v.mood = { smile: .8, jaw: .5, brow: 0 }; },
+  /** apresentação do falador: abre os braços e mostra o peito para um lado e para o outro, sem tirar o pé do lugar */
+  abre(s, t) { s.clip('em_pe', t); s.put(); const k = sm(0, .5, t) * (1 - sm(2.0, 2.6, t)), y = Math.sin(t * 2.1) * .45 * k; s.bend(-.08 * k, y * .5); s.gaze(-.10 * k, y, 0, 1); for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.limb(q, s.at(g * .57, -.08, .10), k, s.at(g * .50, -.44, -.18)); } s.v.rig.curl.l = s.v.rig.curl.r = .1; s.v.mood = { smile: .6 * k, jaw: .3 * k, brow: .2 }; },
+  /** apresentação do explosivo: punhos fechados, corpo para a frente e um grito */
+  ruge(s, t) { s.clip('em_pe2', t); s.put(); const k = sm(.1, .5, t) * (1 - sm(1.9, 2.5, t)), j = Math.sin(t * 31) * .008 * k; s.bend(.16 * k + j); s.gaze(.02 - .15 * k, 0, 0, 1); for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.limb(q, s.at(g * .40, -.36, .13), k, s.at(g * .64, -.22, -.24)); } s.v.rig.curl.l = s.v.rig.curl.r = 1; s.v.mood = { jaw: .8 * k * (.7 + .3 * Math.sin(t * 13)), brow: 1 }; },
+});
+Object.assign(POSE, {
+  /** reverência do ritual na grade: dobra na cintura até o tronco quase deitar, as mãos escorregam pelas coxas até acima dos joelhos, segura um instante e sobe. O quadril vai para trás para o corpo não tombar e os pés não saem do lugar. s.tgt.sp acerta a duração com a batida */
+  curva(s, t) { t *= s.tgt?.sp || 1; const k = sm(.2, 1.0, t) * (1 - sm(1.7, 2.55, t)), L = (a, b) => lerp(a, b, k), H = g => [g * L(.25, .13), L(.86, .66), L(.04, .05)], El = g => [g * L(.28, .31), L(1.14, .93), L(-.03, .22)]; s.free({ hip: [0, L(.92, .90), L(0, -.15)], pel: [L(2, 36), 0, 0], sp: [L(4, 30), 0, 0], nk: [L(0, 8), 0, 0], hl: H(1), hr: H(-1), el: El(1), er: El(-1), fl: [.12, .08, .02], fr: [-.12, .08, .02], kl: [.12, .50, L(.03, -.04)], kr: [-.12, .50, L(.03, -.04)] }, 9); s.v.rig.curl.l = s.v.rig.curl.r = .15; s.v.mood = { brow: 0, blink: .8 * k }; },
+});
