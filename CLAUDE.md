@@ -61,7 +61,7 @@ python3 -m http.server 8080                                           # joga em 
 | Clinch, quedas, chão, finalização | `js/gfx/duo.js`, `bind.js`, `ride.js`, `grips.js` |
 | Nocaute e queda do corpo | `js/gfx/falls.js`, `ragdoll.js` |
 | Corpo, rosto, roupa, luva | `js/gfx/human.js`, `looks.js`, `gear.js`, `tattoo.js`, `tools/sculpt` |
-| Cabelo (61 cortes, degradê, risco, mechas) | `js/gfx/hair.js`, `tools/sculpt/hair.mjs`, `hairkit.mjs`; guia em `docs/CABELO.md` |
+| Cabelo (65 cortes, degradê, risco, mechas) | `js/gfx/hair.js`, `tools/sculpt/hair.mjs`, `hairkit.mjs`; guia em `docs/CABELO.md` |
 | Arenas e torcida | `js/gfx/arena.js`, `places.js`, `crowd.js` |
 | Câmera, juiz, entrada, comemoração | `js/gfx/stage.js`, `show.js`, `entrance.js`, `cast.js` (equipe, cinegrafista, bandeira) |
 | Telas e botões | `js/ui`, `css/game.css` |
