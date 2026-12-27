@@ -48,6 +48,7 @@ python3 -m http.server 8080                                           # joga em 
 | `node tests/ui.mjs tests/roteiros/ligacao.js pasta 1280 720` | o que se escolhe nas telas chega na luta: jeito de andar e ritual do criador, ingresso que enche a casa, rivalidade sem toque de luvas |
 | `node tests/ui.mjs tests/roteiros/ligas.js pasta 800 380 1` | a escada de ligas da carreira, do amador de bairro até a Na Grade, com foto (uns minutos) |
 | `node tests/ui.mjs tests/roteiros/aula.js pasta 800 380 1` | a aula jogada no ringue, o treino e o sparring da carreira (troque por `golpes.js` para a aba Golpes e a luta só com o que ele sabe) |
+| `node tests/ui.mjs tests/roteiros/uniao.js pasta 800 380 1` | a carreira no celular depois da revisão: pausa para a aula, toque de luvas à vista, luva grande e caneleira no amador, lona da liga, conta no vermelho (troque por `saves.js pasta 1280 720` para fechar e reabrir no meio de tudo) |
 | `node tests/golpes.mjs 40` | regras dos golpes aprendidos e equilíbrio do novato de cada origem |
 | `node tools/lab/cabelos.mjs` (veja `docs/CABELO.md`) | folha de fotos de todos os cortes, de quatro lados |
 | `node tools/lab/entradas.mjs pasta nome vegas,gym 0.3` | a cerimônia inteira e o pulo em cada batida terminam no estado certo (troque os nomes das arenas) |
