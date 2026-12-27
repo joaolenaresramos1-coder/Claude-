@@ -31,6 +31,12 @@ Object.assign(ON, {
   cback_kb: [...noR(ON.cback).filter(g => g.a !== 'A.bel'), grip('A.l', 'A.lar', .95, .7)],
 });
 ON.thai_kr = ON.thai_kb;
+/** soco curto de quem domina no tailandês: a mão direita segue puxando a nuca. Soco de quem está com a nuca puxada (lb) e cotovelada para trás de quem foi pego pelas costas (el): quem bate é o B, e a outra mão dele nunca solta */
+Object.assign(ON, {
+  thai_bl: [...ON.thai, flat('A.fr', .6), pos('A.ar', [-.15, .085, -.52], .5, xz), ...palm('A', 'r', ['B.hed', .52, [.35, 0, -1], .030], .8, .4)],
+  thai_lb: [...ON.thai.filter(g => !/B\.palm_l/.test(String(g.p || g.a))), flat('A.fr', .6), pos('A.ar', [-.15, .085, -.52], .5, xz), ...palm('A', 'l', ['B.hed', .62, [-.35, .1, -1], .012], .8, .4), ...palm('A', 'r', ['B.hed', .52, [.35, 0, -1], .030], .8, .4)],
+  cback_el: [...ON.cback, grip('A.l', 'A.lar', .95, .7), grip('B.r', 'A.lar', .66, .7)],
+});
 /** o rosto dele virado para longe do golpe e as mãos abertas: quem cobre recebe na luva (o corpo não chega nesta pose) */
 const TAKE = (x, y = .85, z = -.30) => [...(z > -.5 ? [low('B.hed', .35)] : []), dir(['B.hed', 0, 0, 1], [x, y, z], .5), rel('B.palm_l', 'B.hed', [.16, .02, .07], .5), rel('B.palm_r', 'B.hed', [-.16, .02, .07], .5)];
 /** punho s no rosto; elbow: ponta do cotovelo no rosto, mão junto do próprio peito; ribs: punho na costela */
@@ -64,6 +70,12 @@ Object.assign(HITS, {
   clinch_kb: () => ({ base: 'clinch', A: { q: null, hip: [0, .93, -.30], pel: [-10, 6, 0], sp: [14, 0, 0], nk: [4, 0, -8], ll: { u: [.08, -.99, -.06], p: [0, -.3, -1], fl: 14 }, lr: KNEE }, B: { q: null, hip: [0, .87, .40], pel: [30, 180, 0], sp: [22, 0, 0] }, G: [...ON.clinch_kb, ...knee(['B.bel', .4, [.30, 0, 1], .055]), ...HUG('A', 'B', 'l', .7), ...HUG('A', 'B', 'r', .7), touch('A.hed', 'B.hed', .5), up('A', [0, .98, -.12], .6, 'che'), up('A', [0, .96, -.28], .8)] }),
   thai_kb: () => ({ base: 'thai', A: { q: null, hip: [0, .93, -.26], pel: [-4, 5, 0], sp: [8, 0, 0], nk: [10, 0, 0], ll: { u: [.08, -.99, -.08], p: [0, -.3, -1], fl: 14 }, lr: KNEE }, G: [...ON.thai_kb, ...knee(['B.bel', .5, [.25, 0, 1], .055]), up('A', [0, .995, -.10], .9, 'che'), up('A', [0, .96, -.28], .8)] }),
   cback_kb: () => ({ base: 'cback', A: { q: null, hip: [.02, .88, -.36], pel: [14, 4, 0], sp: [16, 0, 0], ll: { u: [.14, -.97, .18], p: [0, -.3, -1], fl: 24 }, lr: { u: [.10, -.55, .84], p: [0, -.5, -1], fl: 100 } }, G: [...ON.cback_kb, ...knee(['B.thr', .50, [0, 0, -1], .055]), touch('A.hed', 'B.che', .6)] }),
+// soco curto de quem puxa a nuca: a mão esquerda larga a cabeça, o cotovelo desce colado ao corpo e o punho entra na costela, por cima do braço dele
+  thai_bl: () => ({ base: 'thai', A: { sp: [12, -14, 0], al: { u: [.25, -.80, .45], p: [-.35, .25, .9], fl: 75 } }, G: [...ON.thai_bl, at('A.palm_l', ['B.bel', .75, [-1, 0, .25], .080], 1.2), up('A', [0, .995, .08], .6, 'che')] }),
+  // quem está com a nuca puxada: dobrado, joelhos flexionados, solta a mão esquerda do quadril e bate por baixo na barriga
+  thai_lb: () => ({ base: 'thai', B: { sp: [26, -16, 0], al: { u: [.20, -.75, .60], p: [-.2, .5, .85], fl: 85 } }, G: [...ON.thai_lb, at('B.palm_l', ['A.bel', .45, [-.25, 0, 1], .045], 1.2), touch('B.hal', 'A.bel', .5)] }),
+  // pego pelas costas: gira o tronco para o lado da cabeça de quem agarra e o cotovelo esquerdo vai para trás, na horizontal, até o rosto; a direita segura as mãos dele na cintura
+  cback_el: () => ({ base: 'cback', B: { sp: [6, 34, 0], nk: [-4, 24, 0], al: { u: [.90, .10, -.40], p: [-.6, .1, .8], fl: 120 } }, A: { nk: [-10, 0, -20] }, G: [...ON.cback_el, at('B.el', ['A.hed', .45, [.9, .1, .45], .035], 1.2), rel('B.palm_l', 'B.che', [.12, .16, .20], .5), up('B', [0, .98, .20], .4, 'che')] }),
     clinch_bl: () => ({ base: 'clinch', A: { sp: [10, -14, 4], al: { u: [.45, -.85, -.25], p: [-.4, .3, .85], fl: 95 } }, G: [...ON.clinch, touch('A.che', 'B.che', .6), touch('A.hed', 'B.hed', .5), at('A.palm_l', ['B.bel', .80, [-.75, 0, .65], .045], 1.2), touch('A.hal', 'B.bel', .5), ...HUG('A', 'B', 'r', .7), dir(['B.hed', 0, 0, 1], [0, -.30, -.95], .3)] }),
 });
 /** das costas: um braço continua preso no peito dele e o outro bate por fora, na orelha ou na costela */
@@ -214,5 +226,7 @@ export const GRIPS = {
   // ---------- juiz (A) segurando o pulso do lutador ao lado (B) ----------
   juiz_l: () => ({ G: [grip('A.l', 'B.lar', .82, 1, { ro: .25 })] }), juiz_r: () => ({ G: [grip('A.r', 'B.lal', .82, 1, { ro: .25 })] }),
 };
+/** este golpe tem lista própria do que nunca solta? */
+export const ownOn = n => !!ON[n];
 /** pegada pelo nome. Batendo no chão ela vem em duas partes: `guard_on` é o que nunca solta (joelhos, pernas dele em volta) e `guard_hr!` só o que muda no golpe */
 export const grips = (name, p) => { const e = name.endsWith('_on') ? name.slice(0, -3) : name.replace(/!$/, ''), on = ON[e] || ON[name.split('_')[0]]; return name.endsWith('_on') ? { G: on } : name.endsWith('!') ? { G: GRIPS[e](p).G.slice(on.length) } : GRIPS[name](p); };
