@@ -10,19 +10,20 @@ A última reclamação foi: "os personagens ainda têm movimentos estranhos". A 
 | --- | --- |
 | Clinch: cotovelada e soco curto (os dois lutadores) | pronto |
 | Muay thai: joelhada no rosto e cotovelada de quem domina | pronto |
-| Muay thai: soco curto de quem domina | ainda improvisado |
+| Muay thai: soco curto de quem domina | pronto: a mão esquerda larga a nuca, o cotovelo desce colado e o punho entra na costela |
 | Pelas costas: soco na costela | pronto |
 | Joelhada no corpo (clinch, os dois lutadores; muay thai e costas, quem domina) | pronto |
 | Volta dos golpes prontos acima | pronto: o caminho da ida tocado ao contrário, também quando o golpe é cortado no meio |
-| Soco de quem está com a nuca puxada | **falta**, ainda improvisado (já não entra no próprio tronco; o punho para a uns 38 cm do alvo) |
-| Cotovelada para trás de quem foi pego pelas costas | **falta**; já não atravessa o próprio corpo, mas o cotovelo para a uns 19 cm da cabeça |
+| Soco de quem está com a nuca puxada | pronto: dobrado, solta a mão esquerda do quadril do outro e bate de baixo para cima na barriga |
+| Cotovelada para trás de quem foi pego pelas costas | pronto: gira o tronco para o lado da cabeça de quem agarra e o cotovelo esquerdo sobe até o rosto; a direita segura as mãos dele na cintura |
 
-Como fazer os que faltam:
+Todos os golpes agarrados em pé agora têm pose e caminho calculados. Como funciona, para fazer outro:
 
-- `pound()` em `js/gfx/duo.js` toca o golpe calculado, mas só de quem domina (papel A). Para o soco de quem está com a nuca puxada e a cotovelada para trás, precisa aceitar também o papel B.
-- `ON` em `js/gfx/grips.js` diz o que nunca solta durante o golpe. `grips()` procura primeiro a lista do golpe (`ON.clinch_kb`, `ON.thai_kb`, `ON.cback_kb`, `ON.thai_kr`: sem o pé direito de quem bate) e só depois a da posição.
+- `pound()` em `js/gfx/duo.js` toca o caminho `posição>posição_golpe`. O nome do golpe vem de `HIT` (quem domina, papel A) ou de `HITB` (quem não manda, papel B: `thai.cPunch = 'lb'`, `cback.cElbow = 'el'`). Os papéis não trocam: `qb` é quem bate e só muda qual caminho é tocado. Se os dois batem em seguida, vale quem ainda não acertou.
+- Golpe do papel B: em `tools/pose/ways.mjs` a armação leva `of: 1` (quem arma é o B), e a pose em `grips.js` descreve o lado `B:`. O braço esquerdo de quem bate entra em `LEFT` (duo.js) para fechar o punho certo.
+- `ON` em `js/gfx/grips.js` diz o que nunca solta durante o golpe. `grips()` procura primeiro a lista do golpe (`ON.clinch_kb`, `ON.thai_kb`, `ON.cback_kb`, `ON.thai_kr`: sem o pé direito de quem bate; `ON.thai_bl`, `ON.thai_lb`, `ON.cback_el`: sem a mão que bate e com as outras pegadas firmes) e só depois a da posição.
 - Na joelhada, `ride()` e `kq()` recebem `fre: 'r'`: só o pé direito de quem bate segue o caminho, os outros três ficam plantados. Sem isso o pé de apoio patina 4 a 14 cm.
-- Alvos que faltam: punho esquerdo na barriga (`A.bel`) para quem está com a nuca puxada. Na cotovelada para trás, use o cotovelo do lado em que está a cabeça de quem agarra.
+- No muay thai, `NAPE` (grips.js) prende a cabeça de quem está com a nuca puxada ao peito do outro durante o soco: sem isso os dois se levantam na hora de bater.
 - Joelhada na cabeça saindo do clinch comum foi retirada: dava um tranco enorme. Agora ela só sai com a nuca puxada, como na luta de verdade. A lista de golpes por posição é `CLST` em `js/sim/data.js`.
 
 ## 2. Receita de uma pose nova
@@ -50,15 +51,16 @@ bash tools/lab/gc.sh teste "clinch|cKnee|0"
 Medidos com as ferramentas de `tools/lab`. Custo é o quanto o encaixe da dupla está forçado: até 3 passa despercebido.
 
 1. **Cotovelada do clinch entre pesados, na ida:** em parte das vezes o cotovelo entra 8 a 12 cm na cabeça do rival e a mão até 12 cm na própria cabeça, por uns dez quadros. `free()` em `bind.js` troca de solução no meio da ida, e a mistura das duas passa por dentro da cabeça. Proibir a troca durante a ida foi testado: a ida melhora (5 e 8 cm), mas a volta piora (9 cm) e o custo do alto contra o baixo vai de 3 para 5, então ficou como estava. (A volta, que era o defeito número 1, está pronta: 3 a 6 cm, sendo que a pegada parada já encosta 4.)
-2. **Joelhada agarrada, o que sobrou:** no alto contra o baixo o custo é 3,1 e 3,7 (era 9,2). Quando os dois dão joelhada em seguida, a coxa sobe até 17 graus além do que gente dobra, por poucos quadros. Se a queda ou a separação começa no meio da joelhada, há um tranco de 12 a 23 cm por quadro (`corta.mjs`). No muay thai o pé que sobe anda 20 a 25 cm num quadro.
-3. **Pesos-pesados** têm mais trocas forçadas que os outros. Piores: da lateral e da montada para o katagatame ou triângulo de mão (custo perto de 10), costas para montada (8,6), guarda para lateral (7,9).
-4. **Tamanhos muito diferentes:** a cotovelada do baixinho no alto para a uns 22 cm do alvo, e a joelhada no rosto entre pesados a uns 12 (era 23).
-5. **Costas para em pé** tem um pico de custo 43 no meio. No filme parece liso, por isso deixei.
-6. **Pé patinando** aparece em 26% a 45% do tempo no medidor, com pior caso de 8 cm, quase sempre em quedas e trocas. Não investiguei a fundo.
-7. **Braço encostando demais no rival** em 8% a 23% do tempo, conforme a luta; pior caso perto de 15 cm.
-8. **Soco de quem está por baixo no chão** (`gUp`) ainda é improvisado (já desvia do próprio corpo), e é o único golpe que ele tem.
-9. **Lista de ordens do treinador** em janela baixa corta as últimas ordens. Rola com o dedo, mas nada avisa.
-10. **Fotos do elenco** aparecem como quadrado vermelho por um instante até carregar.
+2. **Soco curto do muay thai, soco com a nuca puxada e cotovelada para trás, o que sobrou:** entre mulheres o cotovelo de quem está preso pelas costas entra até 10 cm na cabeça num quadro só, na batida (depois fica em 2); entre pesados a mão que bate encosta 4 cm no próprio peito. O corpo chega dois ou três quadros depois da hora do golpe (em `cels.mjs`, "alvo" é medido na hora e "perto" é o mais perto que chega). Se uma troca de posição começa enquanto o golpe arma, o golpe é abandonado sem bater (luta 33, 82,8 s); se o rival responde na hora da batida, a volta é cortada (tranco de 12 a 19 cm por quadro, igual aos outros golpes).
+3. **Joelhada agarrada, o que sobrou:** no alto contra o baixo o custo é 3,1 e 3,7 (era 9,2). Quando os dois dão joelhada em seguida, a coxa sobe até 17 graus além do que gente dobra, por poucos quadros. Se a queda ou a separação começa no meio da joelhada, há um tranco de 12 a 23 cm por quadro (`corta.mjs`). No muay thai o pé que sobe anda 20 a 25 cm num quadro.
+4. **Pesos-pesados** têm mais trocas forçadas que os outros. Piores: da lateral e da montada para o katagatame ou triângulo de mão (custo perto de 10), costas para montada (8,6), guarda para lateral (7,9).
+5. **Tamanhos muito diferentes:** a cotovelada do baixinho no alto, no clinch, chega atrasada (16 cm na hora do golpe, 5 a 6 logo depois), e a joelhada no rosto entre pesados fica a 12 cm na hora e a 8 logo depois (era 23).
+6. **Costas para em pé** tem um pico de custo 43 no meio. No filme parece liso, por isso deixei.
+7. **Pé patinando** aparece em 26% a 45% do tempo no medidor, com pior caso de 8 cm, quase sempre em quedas e trocas. Não investiguei a fundo.
+8. **Braço encostando demais no rival** em 8% a 23% do tempo, conforme a luta; pior caso perto de 15 cm.
+9. **Soco de quem está por baixo no chão** (`gUp`) ainda é improvisado (já desvia do próprio corpo), e é o único golpe que ele tem.
+10. **Lista de ordens do treinador** em janela baixa corta as últimas ordens. Rola com o dedo, mas nada avisa.
+11. **Fotos do elenco** aparecem como quadrado vermelho por um instante até carregar.
 
 Desempenho em computador com o freio de 4 vezes: cerca de 12 ms por quadro no chão e 2 ms em pé (só a conta do processador).
 
@@ -109,13 +111,14 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | Ferramenta | Para quê |
 | --- | --- |
 | `cz.sh nome "semente\|segundo"` | filme de um momento de uma luta de verdade |
-| `gc.sh nome "clinch\|cElbow\|0"` | golpe agarrado em pé (0 = quem domina, 1 = o outro) |
+| `gc.sh nome "clinch\|cElbow\|0"` | golpe agarrado em pé (0 = quem domina, 1 = o outro); `TOP=1 VIEW=fp` filma pela câmera do jogo com o jogador no papel de quem não manda |
+| `acha.mjs "1,2,3" 120` | acha em lutas de verdade a hora de cada golpe agarrado em pé (`thai-` = quem não manda), para filmar com `cz.sh` |
 | `gs.sh nome "mount\|gPunch\|0"` | golpe no chão |
 | `tr.sh nome "guard\|0\|half\|1.2"` | troca de posição; `half*` é feita por quem está embaixo |
 | `tds.sh nome "double\|3\|s"` | tentativa de queda defendida |
 | `end.sh nome "mount\|KO\|3"`, `kd.sh`, `kb.sh` | fim de luta, golpe que derruba, golpe no corpo ou na perna |
 | `mt.sh`, `costs.sh` | medidor da luta inteira; custo de todas as trocas |
-| `cels.mjs`, `cel.mjs`, `vel.mjs` | mede os golpes agarrados em pé: resumo (parado, ida, batida e volta separados, e quanto o pé de apoio patina), quadro a quadro (na joelhada, também a dobra dos dois joelhos e a canela dentro da coxa), e quanto cada junta anda por quadro |
+| `cels.mjs`, `cel.mjs`, `vel.mjs` | mede os golpes agarrados em pé: resumo (parado, ida, batida e volta separados, distância até o alvo na hora e o mais perto que chega, e quanto o pé de apoio patina), quadro a quadro (na joelhada, também a dobra dos dois joelhos e a canela dentro da coxa), e quanto cada junta anda por quadro |
 | `corta.mjs` | corta o golpe agarrado em seis instantes, de oito jeitos (levou golpe, troca, separação, queda, nocaute, fim do round...), e mede o tranco |
 | `dbg.mjs semente de até` | o que a dupla está fazendo a cada quadro |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
@@ -143,4 +146,4 @@ Cada arena é um prédio diferente, com a produção do tamanho do evento. A tab
 
 ## 7. Sobras para limpar
 
-`key()` e `closest`/`cp` em `duo.js`; em `holds.js`, `HUG`, parte de `WAY`, `DROP.k`, `SUB.k`, `LIMP` e os golpes de `BLOW` que já têm caminho calculado; `tools/pose/guides.mjs`. Confira o uso antes de apagar: `Solo` ainda usa `KNEELUP`, `GETUP`, `STANCE` e `DOWN`, e `gUp` ainda usa `BLOW`.
+`key()` e `closest`/`cp` em `duo.js`; em `holds.js`, `HUG`, parte de `WAY`, `DROP.k`, `SUB.k`, `LIMP` e os golpes de `BLOW` que já têm caminho calculado (em pé, todos: `cPunch`, `cElbow`, `cKnee`, `cKneeH`); `tools/pose/guides.mjs`. Confira o uso antes de apagar: `Solo` ainda usa `KNEELUP`, `GETUP`, `STANCE` e `DOWN`, e `gUp` ainda usa `BLOW`.
