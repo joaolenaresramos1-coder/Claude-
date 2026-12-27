@@ -54,7 +54,7 @@ export const Golpes = {
   /** soma domínio e devolve o que mudou: { k, a (antes), b (depois) } */
   add(f, k, v) { const d = f.dom, a = d[k] ?? 0, b = Math.min(100, r1(a + v)); d[k] = b; return { k, a, b }; },
   /** aula: um golpe escolhido. perf = desempenho na aula jogada (1 = automática); mult = origem, treinador, cansaço */
-  aula(f, c, k, perf = 1, mult = 1) { if (!f.dom || this.falta(f, c, k) || !((f.dom[k] ?? 0) < 100)) return []; return [this.add(f, k, AULA * TM[TEC[k].t] * perf * mult)]; },
+  aula(f, c, k, perf = 1, mult = 1) { if (!f.dom || this.falta(f, c, k) || !((f.dom[k] ?? 0) < 100)) return []; const v = f.dom[k] ?? 0, g = AULA * TM[TEC[k].t] * perf * mult; return [this.add(f, k, v < 55 ? Math.min(g, 69 - v) : g)]; /* golpe bem cru não vira afiado num dia só: a primeira aula para em 69 */ },
   /** quanto uma aula do golpe k rende com a nota perf (sem contar origem, treinador e cansaço) */
   ganho: (k, perf = 1) => AULA * TM[TEC[k].t] * perf,
   /** aula que o treinador sugere: primeiro o que já está em andamento (o mais adiantado), depois um golpe novo da área dele, do degrau mais baixo */
