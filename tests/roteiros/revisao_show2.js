@@ -9,4 +9,4 @@ if (r.pick) { await ev(async ([d, i]) => { app.sv.d.opt.q = .3; app.quality?.();
   await p.waitForFunction('app.st.mode==="match" && app.st.ph==="entr"', null, { timeout: 90000 });
   T('vermelho = lutador ' + await ev(() => app.st.red) + ' (o campeão é o lutador 0) | córner: ' + await ev(() => app.F.f.map(f => f.def.name + ' ' + f.def.corner + ' ' + f.def.rec).join(' / ')) + ' | primeiro a entrar: lutador ' + await ev(() => app.st.en.i));
   await fast(60, 'app.st.en && app.st.en.ph>=2'); await fast(0.8); await shot('campeao_entra_primeiro');
-  await fast(90, 'app.st.ph==="intro" && app.st.ist>=0'); await fast(1.5); await shot('apresentado_primeiro'); T('apresentado primeiro: lutador ' + await ev(() => app.st.cen?.k ?? '?') + ' | faixa "' + await ev(() => document.querySelector('.lt')?.innerText.replace(/\n/g, ' | ').slice(0, 80)) + '"'); }
+  await fast(90, 'app.st.ph==="intro" && app.st.ist>=0'); await fast(1.5); await shot('apresentado_primeiro'); T('apresentado primeiro: lutador ' + await ev(() => app.st.cen?.ord[app.st.cen.k] ?? '?') + ' | faixa "' + await ev(() => document.querySelector('.lt')?.innerText.replace(/\n/g, ' | ').slice(0, 80)) + '"'); }
