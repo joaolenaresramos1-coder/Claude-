@@ -62,12 +62,15 @@ export class Rig {
     const b = this.b.bones; for (let i = 0; i < NS; i++) { const p = PARENT[i], o = this.bone[i]; if (p < 0) { o.position.copy(this.hip); o.quaternion.copy(this.W[i]); } else o.quaternion.copy(q1.copy(this.W[p]).invert()).multiply(this.W[i]); }
     for (const s of 'lr') {
       // torção distribuída: antebraço segue a mão, braço devolve torção perto do ombro
-      const h = b['hand_' + s].quaternion, ax = this.restDir[SI['lowerarm_' + s]]; const tw = b['lowerarm_tw_' + s]; const d = h.x * ax.x + h.y * ax.y + h.z * ax.z; q3.set(ax.x * d, ax.y * d, ax.z * d, h.w); if (q3.lengthSq() > 1e-6) { q3.normalize(); tw.quaternion.identity().slerp(q3, .8); }
-      const u = b['upperarm_' + s], ux = this.restDir[SI['upperarm_' + s]], e = u.quaternion, dd = e.x * ux.x + e.y * ux.y + e.z * ux.z; q3.set(ux.x * dd, ux.y * dd, ux.z * dd, e.w); const ut = b['upperarm_tw_' + s];
-      if (q3.lengthSq() > 1e-6) { q3.normalize(); q2.identity().slerp(q3, .6); ut.quaternion.copy(q2); /* base do braço torce menos */ const inv = q2.clone().invert(); e.multiply(inv); const la = b['lowerarm_' + s]; la.quaternion.premultiply(q2); this.fixElbow(la, s, q2); }
+      // a torção é um ângulo que continua o do quadro anterior: perto de meia volta a pele não troca de lado de repente (só depois de passar 40 graus da meia volta),
+      // e quando troca o osso de torção vai aos poucos (a pele desenrola em vez de pular; o cotovelo fica no mesmo lugar, porque o antebraço compensa)
+      const M = (this._tw ||= { l: [0, 0, 0, 0], r: [0, 0, 0, 0] })[s], turn = (y, x, k, f) => { let a = 2 * Math.atan2(y, x); a -= Math.round((a - M[k + 2]) / 6.2832) * 6.2832; if (Math.abs(a) > 3.84) a -= Math.round(a / 6.2832) * 6.2832; M[k + 2] = a; const g = a * f; const d = g - M[k], m = Math.max(.12, Math.abs(d) * .12); return M[k] = this._twn ? M[k] + Math.max(-m, Math.min(m, d)) : g; };
+      const h = b['hand_' + s].quaternion, ax = this.restDir[SI['lowerarm_' + s]]; const tw = b['lowerarm_tw_' + s]; const d = h.x * ax.x + h.y * ax.y + h.z * ax.z; if (d * d + h.w * h.w > 1e-6) tw.quaternion.setFromAxisAngle(ax, turn(d, h.w, 1, .8));
+      const u = b['upperarm_' + s], ux = this.restDir[SI['upperarm_' + s]], e = u.quaternion, dd = e.x * ux.x + e.y * ux.y + e.z * ux.z; const ut = b['upperarm_tw_' + s];
+      if (dd * dd + e.w * e.w > 1e-6) { q2.setFromAxisAngle(ux, turn(dd, e.w, 0, .6)); ut.quaternion.copy(q2); /* base do braço torce menos */ const inv = q2.clone().invert(); e.multiply(inv); const la = b['lowerarm_' + s]; la.quaternion.premultiply(q2); this.fixElbow(la, s, q2); }
       if (this._cur[s] !== this.curl[s]) { this._cur[s] = this.curl[s]; this.fingers(s, this.curl[s]); }
     }
-    this.toes(); this.b.helpers();
+    this._twn = 1; this.toes(); this.b.helpers();
   }
   /** ponta do pé: dobra para ficar deitada na lona quando o calcanhar sobe */
   toes(y0 = this.ground || 0) {
