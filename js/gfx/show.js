@@ -63,7 +63,13 @@ export class Show {
   dur(n, k = 1) { const c = clipOf(n); return (c.n - 1) / c.fps / k; }
   /** ponto em volta do peito, no rumo do corpo */
   at(x, y, z, seg = 'spine_03') { return V(x, y, z).multiplyScalar(this.v.k).applyQuaternion(yawQ(this.yaw)).add(this.v.rig.P[SI[seg]]); }
-  arm(q, p, w = 1, pole) { const sg = q === 'l' ? 1 : -1, r = this.v.rig, i = SI['upperarm_' + q]; pole ||= this.at(sg * .55, -.25, -.15); if (w < 1) pole = r.P[i + 1].clone().lerp(pole, sm(0, .7, w)); /* o cotovelo sai de onde está, junto com a mão */ (this.aim ||= {})[q] = [w, pole]; if (w < .002) return; r.ik(i, p, w, pole); r.fk(); const m = sm(0, .5, w), H = hinge(r, i); /* a dobra do cotovelo vai para o eixo certo conforme a mão chega; com pouco peso o braço ainda é o do clipe */ for (let j = 0; j < 3; j++) r.W[i + j].slerp(H[j], m); r.fk(); }
+  arm(q, p, w = 1, pole) { const sg = q === 'l' ? 1 : -1, r = this.v.rig, i = SI['upperarm_' + q]; pole ||= this.at(sg * .55, -.25, -.15); if (w < 1) pole = r.P[i + 1].clone().lerp(pole, sm(0, .7, w)); /* o cotovelo sai de onde está, junto com a mão */ (this.aim ||= {})[q] = [w, pole]; if (w < .002) return; if (w < .999) p = this.arc(i, p, w, sg); r.ik(i, p, 1, pole); r.fk(); const m = sm(0, .5, w), H = hinge(r, i); /* a dobra do cotovelo vai para o eixo certo conforme a mão chega; com pouco peso o braço ainda é o do clipe */ for (let j = 0; j < 3; j++) r.W[i + j].slerp(H[j], m); r.fk(); }
+  /** caminho da mão até o alvo: um arco em volta do ombro (pela frente ou pelo lado, conforme o alvo), não uma reta, que passaria colada no ombro e dobraria o cotovelo todo no meio */
+  arc(i, p, w, sg) {
+    const r = this.v.rig, S = r.P[i], a = r.P[i + 2].clone().sub(S), b = p.clone().sub(S), la = a.length(), lb = b.length(); if (la < .02 || lb < .02) return p; a.divideScalar(la); b.divideScalar(lb);
+    const g = (x, y, k) => { const an = x.angleTo(y), s = Math.sin(an); return s < .02 ? x.clone().lerp(y, k).normalize() : x.clone().multiplyScalar(Math.sin((1 - k) * an) / s).addScaledVector(y, Math.sin(k * an) / s).normalize(); };
+    const m = V(sg * .3, 0, .3).applyQuaternion(yawQ(this.yaw)).add(V(b.x, 0, b.z)).add(V(a.x, 0, a.z).multiplyScalar(.5)).normalize(), M = g(g(a, b, .5), m, sm(1.3, 2.2, a.angleTo(b))); return g(g(a, M, w), g(M, b, w), w).multiplyScalar(lerp(la, lb, w)).add(S);
+  }
   /** braço inteiro com a dobra no eixo certo do cotovelo: é o que o encaixe com outro corpo (Grab) consegue seguir */
   limb(q, p, w, pole) { const r = this.v.rig, i = SI['upperarm_' + q]; if (w < 1) pole = r.P[i + 1].clone().lerp(pole, sm(0, .7, w)), p = r.P[i + 2].clone().lerp(p, w); r.limb(i, p, pole, 1); (this.aim ||= {})[q] = [1, pole]; }
   /** vira a mão: d = para onde apontam os dedos, b = para onde olha o dorso, os dois no rumo do corpo. O punho dobra no máximo 65 graus a partir do antebraço */
