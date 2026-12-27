@@ -1,0 +1,3 @@
+# gp.sh nome golpe[,golpe...] : filme de golpes soltos em pé, um por linha de vista, do começo ao fim do golpe. env VIEW C (colunas) W H R TY SA (opções do golpe em json)
+. "$(dirname "$0")/base.sh"; o=$1; M=$(node -e 'const q=JSON.parse(process.argv[2]||"{}");console.log(JSON.stringify(process.argv[1].split(",").map(s=>{const[a,d]=s.split(":");return [a,+d||0,q]})))' "$2" "$SA")
+timeout ${TMO:-400} node tests/film.mjs $S/$o "{\"seed\":${SD:-3},\"n\":0,\"moves\":$M,\"cols\":${C:-14},\"view\":\"${VIEW:-topo,cara,fp}\",\"w\":${W:-150},\"h\":${H:-150},\"R\":${R:-1.7},\"ty\":${TY:-1.35}${EX}}"; ls -la $S/$o.jpg
