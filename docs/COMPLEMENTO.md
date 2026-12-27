@@ -12,16 +12,17 @@ A última reclamação foi: "os personagens ainda têm movimentos estranhos". A 
 | Muay thai: joelhada no rosto e cotovelada de quem domina | pronto |
 | Muay thai: soco curto de quem domina | ainda improvisado |
 | Pelas costas: soco na costela | pronto |
-| Volta dos cinco golpes acima | pronto: o caminho da ida tocado ao contrário, também quando o golpe é cortado no meio |
-| Joelhada no corpo (clinch, muay thai e costas) | **falta**, ainda improvisada |
+| Joelhada no corpo (clinch, os dois lutadores; muay thai e costas, quem domina) | pronto |
+| Volta dos golpes prontos acima | pronto: o caminho da ida tocado ao contrário, também quando o golpe é cortado no meio |
 | Soco de quem está com a nuca puxada | **falta**, ainda improvisado (já não entra no próprio tronco; o punho para a uns 38 cm do alvo) |
 | Cotovelada para trás de quem foi pego pelas costas | **falta**; já não atravessa o próprio corpo, mas o cotovelo para a uns 19 cm da cabeça |
 
 Como fazer os que faltam:
 
 - `pound()` em `js/gfx/duo.js` toca o golpe calculado, mas só de quem domina (papel A). Para o soco de quem está com a nuca puxada e a cotovelada para trás, precisa aceitar também o papel B.
-- `ON` em `js/gfx/grips.js` diz o que nunca solta durante o golpe. Na joelhada o pé direito tem de ficar livre, então ela precisa de uma lista própria, sem esse pé. `grips()` escolhe a lista pelo nome da posição: dá para criar uma exceção por golpe.
-- Alvos que eu ia usar: joelho direito na barriga (`B.bel`, frente) no clinch e no muay thai; joelho direito atrás da coxa (`B.thr`, lado de trás) pelas costas; punho esquerdo na barriga (`A.bel`) para quem está com a nuca puxada. Na cotovelada para trás, use o cotovelo do lado em que está a cabeça de quem agarra.
+- `ON` em `js/gfx/grips.js` diz o que nunca solta durante o golpe. `grips()` procura primeiro a lista do golpe (`ON.clinch_kb`, `ON.thai_kb`, `ON.cback_kb`, `ON.thai_kr`: sem o pé direito de quem bate) e só depois a da posição.
+- Na joelhada, `ride()` e `kq()` recebem `fre: 'r'`: só o pé direito de quem bate segue o caminho, os outros três ficam plantados. Sem isso o pé de apoio patina 4 a 14 cm.
+- Alvos que faltam: punho esquerdo na barriga (`A.bel`) para quem está com a nuca puxada. Na cotovelada para trás, use o cotovelo do lado em que está a cabeça de quem agarra.
 - Joelhada na cabeça saindo do clinch comum foi retirada: dava um tranco enorme. Agora ela só sai com a nuca puxada, como na luta de verdade. A lista de golpes por posição é `CLST` em `js/sim/data.js`.
 
 ## 2. Receita de uma pose nova
@@ -32,6 +33,8 @@ H="--import ./tools/pose/hook.mjs"; M=tools/pose/dados/medidas.json; G=tools/pos
 node $H tools/lab/rep.mjs nome 40
 # 2. calcule com mais sorteios e grave em js/gfx/poses.js
 node $H tools/pose/bake.mjs $M nome 60 > /tmp/p.json && node tools/pose/add.mjs /tmp/p.json
+# 2b. só um ajuste numa pose já gravada? retoca.mjs parte dela e não troca o lado dos braços (o sorteio do bake pode cruzar os braços)
+node $H tools/pose/retoca.mjs $M nome > /tmp/p.json && node tools/pose/add.mjs /tmp/p.json
 # 3. caminho até ela (o meio do golpe vem de armed() em tools/pose/ways.mjs). Bom: nota até 1,5 e "entra" até 3 cm
 NN=10 PIOR=1 node $H tools/pose/band.mjs $M $G /tmp/c.json "clinch>clinch_kb" 20 3
 # 4. veja a tira
@@ -47,9 +50,9 @@ bash tools/lab/gc.sh teste "clinch|cKnee|0"
 Medidos com as ferramentas de `tools/lab`. Custo é o quanto o encaixe da dupla está forçado: até 3 passa despercebido.
 
 1. **Cotovelada do clinch entre pesados, na ida:** em parte das vezes o cotovelo entra 8 a 12 cm na cabeça do rival e a mão até 12 cm na própria cabeça, por uns dez quadros. `free()` em `bind.js` troca de solução no meio da ida, e a mistura das duas passa por dentro da cabeça. Proibir a troca durante a ida foi testado: a ida melhora (5 e 8 cm), mas a volta piora (9 cm) e o custo do alto contra o baixo vai de 3 para 5, então ficou como estava. (A volta, que era o defeito número 1, está pronta: 3 a 6 cm, sendo que a pegada parada já encosta 4.)
-2. **Joelhada no corpo no clinch:** custo 5 a 8, os corpos dão um pulinho.
+2. **Joelhada agarrada, o que sobrou:** no alto contra o baixo o custo é 3,1 e 3,7 (era 9,2). Quando os dois dão joelhada em seguida, a coxa sobe até 17 graus além do que gente dobra, por poucos quadros. Se a queda ou a separação começa no meio da joelhada, há um tranco de 12 a 23 cm por quadro (`corta.mjs`). No muay thai o pé que sobe anda 20 a 25 cm num quadro.
 3. **Pesos-pesados** têm mais trocas forçadas que os outros. Piores: da lateral e da montada para o katagatame ou triângulo de mão (custo perto de 10), costas para montada (8,6), guarda para lateral (7,9).
-4. **Tamanhos muito diferentes:** a joelhada no rosto entre pesados e a cotovelada do baixinho no alto param a uns 22 cm do alvo.
+4. **Tamanhos muito diferentes:** a cotovelada do baixinho no alto para a uns 22 cm do alvo, e a joelhada no rosto entre pesados a uns 12 (era 23).
 5. **Costas para em pé** tem um pico de custo 43 no meio. No filme parece liso, por isso deixei.
 6. **Pé patinando** aparece em 26% a 45% do tempo no medidor, com pior caso de 8 cm, quase sempre em quedas e trocas. Não investiguei a fundo.
 7. **Braço encostando demais no rival** em 8% a 23% do tempo, conforme a luta; pior caso perto de 15 cm.
@@ -112,7 +115,7 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `tds.sh nome "double\|3\|s"` | tentativa de queda defendida |
 | `end.sh nome "mount\|KO\|3"`, `kd.sh`, `kb.sh` | fim de luta, golpe que derruba, golpe no corpo ou na perna |
 | `mt.sh`, `costs.sh` | medidor da luta inteira; custo de todas as trocas |
-| `cels.mjs`, `cel.mjs`, `vel.mjs` | mede os golpes agarrados em pé: resumo (parado, ida, batida e volta separados), quadro a quadro, e quanto cada junta anda por quadro |
+| `cels.mjs`, `cel.mjs`, `vel.mjs` | mede os golpes agarrados em pé: resumo (parado, ida, batida e volta separados, e quanto o pé de apoio patina), quadro a quadro (na joelhada, também a dobra dos dois joelhos e a canela dentro da coxa), e quanto cada junta anda por quadro |
 | `corta.mjs` | corta o golpe agarrado em seis instantes, de oito jeitos (levou golpe, troca, separação, queda, nocaute, fim do round...), e mede o tranco |
 | `dbg.mjs semente de até` | o que a dupla está fazendo a cada quadro |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
