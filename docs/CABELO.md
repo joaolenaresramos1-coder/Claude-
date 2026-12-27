@@ -103,7 +103,7 @@ O "antes" do elenco (`ANTES.json`) se faz no código de antes da frente: `git ar
 4. **Sorteio** (só corte novo): peso na tabela `HNEW` de `js/world/look.js`, por grupo (`afr`, `asi`, `eur`, `lat`) e sexo (`h`, `f`). Não mexa em mais nada de `genLook`: a ordem do sorteio não pode mudar. Corte comprido ou preso: ponha `fade: 0` no `HAIRX` ou acrescente o id em `LONGH`, para não sair com a lateral na máquina.
 5. **Olhar**: folha de perto (homem e mulher), degradês, loiro, extremos, chapéu, barba, dentro da luta e foto do elenco. Comparar com `antes_*.jpg`.
 6. **Provar**: `elenco_cabelo.mjs compara`, `troca.mjs --confere`, os dois `tests/ui.mjs tests/roteiros/telas.js`, `tests/world.mjs 7 carreira`.
-7. Se o arquivo `assets/human.b64.json` crescer, ajuste `TOTAL` em `js/main.js`: é a soma em bytes dos arquivos de `assets/` que o jogo baixa (`ls -l assets`), arredondada. Hoje 2,80 milhões.
+7. Se o arquivo `assets/human.b64.json` crescer, ajuste `TOTAL` em `js/main.js`: é a soma em bytes dos arquivos de `assets/` que o jogo baixa (`ls -l assets`), arredondada. Hoje 2,88 milhões.
 
 ## O kit
 
@@ -301,3 +301,13 @@ node tests/ui.mjs tests/roteiros/elenco.js PASTA 1280 720        # tela Elenco d
 - **Segunda cor**: no mid fade tinge o alto inteiro (`c2: 1`); no cacheado comprido, da orelha para baixo. Marcada por ponta, virava confete.
 - **Peso**: mid fade 1.853 triângulos, cacheado comprido 2.118 (o mais pesado do catálogo). `human.b64.json` tem 1.730 KB (783 KB comprimido).
 - **Ainda fraco**: com faixa de cabeça, as mechas de trás do mid fade cruzam a faixa em pedaços; a testa do cacheado comprido é uma fila de cachos curtos, sem fio caindo no rosto.
+
+## Retoque depois da quinta crítica
+
+- **Americano, costas**: casca em tom de base e quatro levas de mechas compridas em leque, saindo de um redemoinho fora do centro. `skip(a, v)` em `thatch` pula mechas de um lugar sem mudar o sorteio das outras (a frente ficou igual).
+- **Moicano sem espelho** (`sym: 0`): `two()` faz cada leva dos dois lados com sorteios diferentes. A franja cai em mechas por cima da emenda da testa. A segunda cor tinge o alto inteiro (por ponta virava confete).
+- **High fade, Militar e Cadete**: `NAP` e `napo` = fileiras de mechinhas largas, de ponta cortada, deitadas. Tufo em pé virava pino, com fenda escura na testa.
+- **Moicano cacheado** sem espelho. Em `curls`, `both: 1` = os dois lados; abaixo de 1,70 m atrás o cacho prende no pescoço (sem isso ele cresce com a cabeça e some dentro da casca) e continua aparecendo debaixo do boné. Na família `b`, abaixo da linha alta não há fileira útil atrás: para descer até o pescoço use v de 3,0 a 3,4 com ângulo de 145 a 180.
+- **Faixa na cabeça com o Mid fade**: atrás, a faixa passa por cima do cabelo (`BAND` em `js/gfx/hair.js`). Outro corte com a faixa em pedaços: ponha o id ali.
+- **Raspado de fio claro em pele clara**: a sombra usa a raiz, mais escura que o fio (`cl` e `RC` em `js/gfx/gear.js`).
+- Continua fraco: o Moicano, o Mid fade e o Cacheado comprido passam de 1.700 triângulos; com boné, uma ponta de mecha da nuca do Moicano sai um pouco da borda; Topete e Pompadour ainda têm a frente lisa.

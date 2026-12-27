@@ -26,7 +26,7 @@ function crest(M, { t0 = 22, t1 = 200, n = 10, h, wd, saw = .6, lean = .3, sw = 
 /** pedras de cacho espalhadas pela casca. L = lista [ângulo, fileira, raio, altura, giro] (giro opcional em radianos; FLAT deixa uma aresta para baixo, para a franja não sair em bicos) · C = o que cap() devolveu · T(v) = grossura da casca ali · sink = quanto a pedra afunda na casca */
 function curls(M, C, L, T, { n = 5, k = .62, sink = .005, seed = 3, tones = [base, claro, base, escuro], out = K.out, both = 0 } = {}) {
   const rn = rnd(seed), v0 = M.P.length, f0 = M.tris; L.forEach(([a, v, r, h, rot], j) => { const s = C.at(a, v), up = out(s.p), c = add(s.p, up, Math.max(LIFT, T(v, a) - sink)), tn = tones[j % tones.length], sk = add(s.p, up, LIFT), rr = rn() * 6.28;
-    M.held(s.lv || (both && s.p[1] < 1.70 && Math.abs(a) > 100 ? 4 : 0) /* na nuca o cacho prende no pescoço, como em thatch */, sk, () => gem(M, c, up, r, h, { n, k, rot: rot ?? rr, tone: () => tn })); });
+    const low = both && s.p[1] < 1.70 && Math.abs(a) > 100; M.held(s.lv || (low ? 4 : 0) /* na nuca o cacho prende no pescoço, como em thatch */, sk, () => gem(M, c, up, r, h, { n, k, rot: rot ?? rr, tone: () => low ? tn | fica : tn /* a nuca sai por baixo do boné */ })); });
   if (!both) M.clampX(v0, f0);
 }
 /** rabo: tubo de seis lados pelo meio das costas da cabeça (só a metade x≥0). S = onde nasce · pts = [[sobe, vai para trás, largura, altura, balanço]...] a partir de S */
