@@ -112,6 +112,7 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `cels.mjs`, `cel.mjs` | mede os golpes agarrados em pé, resumo ou quadro a quadro |
 | `dbg.mjs semente de até` | o que a dupla está fazendo a cada quadro |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
+| `festa.mjs saida.jpg '{...}'`, `fim3.mjs` | tirinha de pose, caminhada, comemoração, banco ou veredito; três nocautes seguidos medindo pernas e tranco (seção 6e) |
 
 ## 6b. Arenas: como cada lugar é montado
 
@@ -163,6 +164,24 @@ Tudo em `js/gfx/entrance.js` (classes `Entrance` e `Center`); `js/gfx/stage.js` 
 - **Som**: a música começa abafada (`Music.muffle(1)`), abre na aparição, corta seca para o locutor (`Music.stop(.1)`) e a torcida cala no último segundo antes do "lutem".
 - **Folha de comparação**: `node tools/lab/tiras.mjs saida.jpg` faz uma tira por entrada (8 de exemplo, ou uma lista em JSON).
 - **Falta nas telas** (não mexi em `js/ui` nem em `looks.js`): o criador não tem campo de ritual nem os 3 jeitos novos (`RITS` e `WAYS` estão exportados para isso), e a faixa de nome mostra o jeito base (`GAITS[show.gait]`), não o novo.
+
+## 6e. Fora da luta: como o corpo passa de uma pose para outra
+
+Banco do intervalo, comemoração, árbitro, veredito, caminhadas e poses da entrada. Tudo em `js/gfx/show.js`, `js/gfx/fighter.js` (`blend`, `stand`, `sit`) e, em `js/gfx/stage.js`, `toBreak`, `referee`, `verdict` e `stepVerdict`.
+
+- **Corte de câmera nasce pronto, câmera que acompanha passa devagar.** Na ida para o banco a câmera corta: o lutador já aparece sentado (`toBreak` não mistura). Onde a câmera acompanha (vitória, árbitro, grade) a passagem é contínua.
+- **Mistura junta por junta** (`FighterView.blend`): fora da luta cada osso vai pelo giro em relação ao osso de cima, não pelo giro no mundo. Era o giro no mundo que fazia o corpo torcer e voar entre duas poses sem parentesco.
+- **Quem vai comemorar primeiro baixa a guarda e se vira** (`Show.turnIn`, `hold`): o corpo sai do rumo em que estava e chega ao novo com passos; a comemoração só começa depois.
+- **Pés plantados** (`Show.plant`): nas poses em pé cada pé fica onde pisou e só sai com um passo, um de cada vez. Roda depois da mistura, por isso troca de pose não escorrega. Os pés plantados valem só enquanto o modo está ligado: ao religar, começam do zero (`start` zera `ft`).
+- **Braço**: `Show.arm` monta o braço com a dobra no eixo do cotovelo (`hinge`), a mão vai até o alvo em arco em volta do ombro (`arc`) e mão e antebraço não entram no tronco (`clear`). Mãos com palma e dedo: `Show.hand`, `index`.
+- **Reverência** (`Show.bow`): dobra no quadril com a perna quase reta e a bacia indo para trás; as mãos apoiam na frente das coxas dando a volta por fora.
+- **Corrida** (`w_corre`) e outros clipes vinham da captura com joelho e pé espelhados acima de 90 graus. `node --import ./tools/pose/hook.mjs tools/lab/clipe_pe.mjs` conserta os clipes; pode repetir, e **tem de rodar de novo se alguém trocar `assets/clips.b64.json`**.
+- **Grade** (`WIN.grade`): tabela de quadros-chave (tempo, bacia, giro, coluna, pescoço, mãos, cotovelos, pés, joelhos). Sobe de frente, vira de lado, ergue o joelho à frente, passa a perna, fica a cavalo e vira para dentro. Alvo de joelho ou pé nunca pode andar em linha reta rente ao quadril: põe um quadro-chave no meio.
+- **Pulo com os braços no alto** (`WIN.bracos`, também no fim da estrela e do mortal): no agachamento os braços descem com o tronco e sobem no impulso.
+- **Árbitro**: troca de pose com passos, olha para a frente, corre com passos. Corpo calmo que muda de lugar num corte zera a velocidade (`stand`), senão as pernas esticam por um quadro.
+- **Veredito**: a câmera dá a volta por fora dos corpos (`stepVerdict`).
+- **Conferir**: `node tools/lab/festa.mjs saida.jpg '{"L":["win:grade","walk:corrida","pose:curva"],"corpos":"mpf","guarda":1,"vistas":"fl"}'` faz a tirinha de qualquer pose, caminhada ou comemoração (ou de uma luta: `"cena":"ko"`, `"banco"`, `"pontos"`; as opções estão no começo do arquivo); `node tools/lab/fim3.mjs` roda três nocautes seguidos e mede pernas e tranco do árbitro, de quem perdeu e de quem venceu (tem de dar "certo"); `TMO=900 bash tools/lab/juntas.sh nome entrada festa intervalo` e `... nome fins nocautes` medem tudo, e `python3 tools/lab/juntas_fino.py tools/lab/saida/nome_juntas.json 'win:|entrada |intro |juiz |pose:'` dá a tabela pose por pose.
+- **Sobrou** (medido, pequeno): ao levantar da flexão os pés pulam para a frente em dois quadros (pé rolado); o pulo da comemoração dobra a coluna num ponto só (vem do clipe `pulo`); o trono senta de pernas cruzadas com a coxa girada 36 graus além do limite; o cotovelo ainda rola fora do eixo em algumas caminhadas (`encarada`, `ginga`, `forte`, `ombro`), sem aparecer no filme. Levantar depois de cair (`up sobe`) é da frente do chão.
 
 ## 7. Sobras para limpar
 
