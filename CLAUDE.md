@@ -45,6 +45,7 @@ python3 -m http.server 8080                                           # joga em 
 | `node tests/ui.mjs tests/roteiros/resposta.js pasta 1280 720` | cada desfecho de golpe responde por som, câmera, partícula, corpo e vibração |
 | `node tests/ui.mjs tests/roteiros/cabelo.js pasta 1280 720` | aba Cabelo do criador (corte, degradê, risco), com foto |
 | `node tools/lab/cabelos.mjs` (veja `docs/CABELO.md`) | folha de fotos de todos os cortes, de quatro lados |
+| `node tools/lab/entradas.mjs pasta nome vegas,gym 0.3` | a cerimônia inteira e o pulo em cada batida terminam no estado certo (troque os nomes das arenas) |
 | `JT=120 TMO=900 bash tools/lab/juntas.sh nome lutas:21,33` | mede cada junta contra o limite de gente (braço e perna virando errado) e filma o pior caso |
 | `bash tools/lab/cz.sh nome "21\|7"` | filme quadro a quadro de uma luta em `tools/lab/saida/rm.jpg` |
 | `MT=40 bash tools/lab/mt.sh m 21 33` | mede braço atravessando, tranco e pé escorregando |
@@ -62,7 +63,7 @@ python3 -m http.server 8080                                           # joga em 
 | Corpo, rosto, roupa, luva | `js/gfx/human.js`, `looks.js`, `gear.js`, `tattoo.js`, `tools/sculpt` |
 | Cabelo (61 cortes, degradê, risco, mechas) | `js/gfx/hair.js`, `tools/sculpt/hair.mjs`, `hairkit.mjs`; guia em `docs/CABELO.md` |
 | Arenas e torcida | `js/gfx/arena.js`, `places.js`, `crowd.js` |
-| Câmera, juiz, entrada, comemoração | `js/gfx/stage.js`, `show.js`, `entrance.js` |
+| Câmera, juiz, entrada, comemoração | `js/gfx/stage.js`, `show.js`, `entrance.js`, `cast.js` (equipe, cinegrafista, bandeira) |
 | Telas e botões | `js/ui`, `css/game.css` |
 | Carreira e academia | `js/world`, `js/ui/career.js`, `gym.js` |
 
