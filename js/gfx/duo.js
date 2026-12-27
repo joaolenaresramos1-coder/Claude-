@@ -225,7 +225,14 @@ export class Duo {
   blow(S, F, i, dt) {
     if (F.res?.method === 'SUB' && F.sub && F.res.w !== i) return this.tap(S, dt); S.tp = 0; const s = S.v.s, A = s.act, ov = S.ov, B = A && A.k === 'str' && !A.feint && this.hs?.A !== A && !(STANDP.includes(F.pos) && F.isTop(s) | F.pos === 'clinch' && path(`${F.pos}>${F.pos}_${HIT[A.id]}`)) ? BLOW[A.id || A.s.id] : null; if (!B) { const e = ex(-dt * 11); for (const n in ov) ov[n] *= e; return null; }
     const T = A.t * A.sp, h = A.s.hit, e = A.s.end, u = T < h ? T / h - 1 : Math.min(1, (T - h) / (e - h)), q = A.arm || S.v.side(A.s.side), g = q === 'l' ? 1 : -1, am = F.isTop(s) || STANDP.includes(F.pos) ? HOLD[F.pos]?.amp ?? 1 : 1, O = this.s[1 - i]; for (const n in B.k) ov[n] = spl([[-1, 0], ...B.k[n], [1, 0]], u) * (n === 'sy' || n === 'sz' || n === 'ny' || n === 'hx' ? g : 1) * am;
-    const env = sm(-1, -.7, u) * (1 - sm(.45, 1, u)); if (B.t === 'knee') return { leg: q, legs: (a, kn, H, pq, L1, L2) => this.knee(S, O, A, u, a, kn, H, pq, L1, L2) }; const up = STANDP.includes(F.pos); return { hand: q, arms: (w, el, cq) => this.punch(S, O, A, B, u, env, q, g, w, el, cq, up) };
+    const env = sm(-1, -.7, u) * (1 - sm(.45, 1, u)); if (B.t === 'knee') return { leg: q, legs: (a, kn, H, pq, L1, L2) => this.knee(S, O, A, u, a, kn, H, pq, L1, L2) }; const up = STANDP.includes(F.pos); return { hand: q, arms: (w, el, cq) => this.own(S, q, g, cq, this.punch(S, O, A, B, u, env, q, g, w, el, cq, up), sm(-1, -.8, u) * (1 - sm(.75, 1, u)), B.t === 'elbow') };
+  }
+  /** a mão e o antebraço do golpe improvisado passam por fora do próprio tronco e da própria cabeça: o que cair dentro sai pelo lado mais perto, puxando para o lado do braço. fix: o cotovelo é que bate, então só a mão desvia, girando em volta dele */
+  own(S, q, g, cq, R, k, fix) {
+    if (k <= 0) return R; const { w, e } = R, L2 = w.distanceTo(e), F = S.v.px.fist[q], la = S.v.px.caps[capI('la' + q)] || S.v.px.caps[q === 'l' ? 5 : 10], out = V(g, 0, .35).normalize().applyQuaternion(cq), p = V(), ab = V(), n = V(), C = S.v.px.caps.slice(0, 4).map(c => ({ A: this.toP(c.A), B: this.toP(c.B), r: c.r }));
+    for (let it = 0; it < 3; it++) for (const [t, r] of [[1, F.r * .85], [.5, la.r * .85]]) for (const c of C) { /* t: 1 = a mão, 0,5 = o meio do antebraço */
+      p.lerpVectors(e, w, t); if (t === 1) p.addScaledVector(n.subVectors(w, e).normalize(), F.c.length() * .8); ab.subVectors(c.B, c.A); const x = clamp(n.subVectors(p, c.A).dot(ab) / Math.max(1e-6, ab.lengthSq())); n.copy(p).sub(c.A).addScaledVector(ab, -x).addScaledVector(out, .02 * S.k); const d = c.r + r - n.length(); if (d <= 0) continue; n.setLength(d * k * (fix ? .4 : .8)); if (fix) { w.addScaledVector(n, 1 / t).sub(e).setLength(L2).add(e); continue; } w.add(n); if (t < 1) e.add(n); else e.addScaledVector(n, .35); }
+    return R;
   }
   /** ponto do rival que o golpe procura: rosto ou costela; se ele cobre, a luva dele */
   aim(S, O, A, q, g, from) {
