@@ -9,6 +9,7 @@ export class Fighter {
   constructor(def, i) {
     this.def = def; this.i = i; this.a = { ...def.attr }; this.south = !!def.south; this.name = def.name;
     this.kr = (def.height || 178) / 178; this.pr = ((def.reach || def.height || 178) / 180);
+    this.rad = .142 * Math.sqrt((def.kg || 77) / 80 * 180 / (def.height || 178)); // raio do peito, pelo peso e pela altura (confere com o corpo desenhado: 0,125 nos 52 kg, 0,142 nos 80, 0,164 nos 118)
     const fit = def.fit ?? 1; // condição física de camp
     this.stM = 100 * lerp(.8, 1, fit); this.st = this.stM; this.hp = { head: 100, body: 100, legL: 100, legR: 100 }; this.mx = { head: 100, body: 100, legL: 100, legR: 100 };
     for (const k in def.injury || {}) if (this.mx[k]) { this.mx[k] -= def.injury[k]; this.hp[k] = this.mx[k]; }
@@ -36,7 +37,9 @@ export class Fight {
   constructor(da, db, o = {}) {
     this.o = { rounds: 3, roundSec: 300, clock: 2.5, dmg: 1, stam: 1, doctor: true, tell: [1, 1], ...o }; this.R = new RNG(o.seed); this.f = [new Fighter(da, 0), new Fighter(db, 1)]; if (o.ban?.length) for (const f of this.f) f.ban = o.ban; /* ban: técnicas que as regras desta luta proíbem para os dois */
     this.round = 1; this.t = 0; this.time = 0; this.mode = 'stand'; this.pos = null; this.top = 0; this.tr = null; this.sub = null; this.ev = []; this.score = [[0, 0], [0, 0], [0, 0]]; this.cards = []; this.res = null; this.ctl = [null, null]; this.idle = 0; this.cage = 0; this.posT = 0; this.downI = -1; this.downT = 0;
-    const real = this.o.roundSec / this.o.clock; this.ds = this.o.dmg * 1.17 * Math.pow(120 / real, .45); this.reset();
+    const real = this.o.roundSec / this.o.clock; this.ds = this.o.dmg * 1.17 * Math.pow(120 / real, .45);
+    /* o mais perto que dois ficam em pé: 0,74 m até os médios; dali para cima cresce com a soma dos dois peitos (pesados 0,85), senão os grandes ficam peito com peito */
+    this.gap = clamp(.74 + 2.6 * (this.f[0].rad + this.f[1].rad - .29), .74, .92); this.reset();
   }
   emit(type, d = {}) { this.ev.push({ type, t: this.t, ...d }); }
   reset() { const [a, b] = this.f; a.x = 0; a.z = -1.6; b.x = 0; b.z = 1.6; for (const f of this.f) { f.vx = f.vz = 0; f.act = f.q = null; f.stun = 0; f.lean = { x: 0, y: 0, b: 0 }; f.wl = { x: 0, y: 0, b: 0 }; f.wantBlock = f.block = 0; f.mv = { f: 0, s: 0 }; f.push = null; f.yaw = f.i ? Math.PI : 0; } this.mode = 'stand'; this.pos = null; this.tr = this.sub = this.drop = this.G = null; this.downI = -1; this.rising = false; }
@@ -153,7 +156,7 @@ export class Fight {
       const sx = dz, sz = -dx, r = 1 - Math.exp(-dt * 12); f.vx += (dx * vf + sx * vs - f.vx) * r; f.vz += (dz * vf + sz * vs - f.vz) * r; f.x += f.vx * dt; f.z += f.vz * dt; f.st = Math.max(4, f.st - Math.hypot(f.vx, f.vz) * dt * .5);
       f.wall = 0; for (let k = 0; k < 8; k++) { const an = k * Math.PI / 4 + Math.PI / 8, nx = Math.cos(an), nz = Math.sin(an), q = f.x * nx + f.z * nz - CAGE; if (q > -.25) f.wall = 1; if (q > 0) { f.x -= nx * q; f.z -= nz * q; } }
     }
-    const nd = this.dist(), min = this.downI >= 0 ? 1.0 : .74; if (nd < min) { const dx = (b.x - a.x) / (nd || 1), dz = (b.z - a.z) / (nd || 1), p = (min - nd) / 2; a.x -= dx * p; a.z -= dz * p; b.x += dx * p; b.z += dz * p; }
+    const nd = this.dist(), min = this.downI >= 0 ? 1.0 : this.gap; if (nd < min) { const dx = (b.x - a.x) / (nd || 1), dz = (b.z - a.z) / (nd || 1), p = (min - nd) / 2; a.x -= dx * p; a.z -= dz * p; b.x += dx * p; b.z += dz * p; }
   }
   resolve(f, o, A) {
     const s = A.s, R = this.R, kick = s.limb === 'foot', gr = this.mode === 'grap', P = gr ? POS[this.pos] : null, d = this.dist();
