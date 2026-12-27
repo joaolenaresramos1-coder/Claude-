@@ -64,5 +64,7 @@ export const LIGAS = [
   { n: 'Liga Brasa', s: 'nacional', d: 'Nacional, com TV', lv: [50, 58], pay: [2500, 6000], wk: [6, 8], ar: ['rio'], cost: .6, fk: .45, tw: 3, tk: [50, .15, 300], hc: 60, rg: '3 rounds de 5 minutos (cinturão em 5), regras profissionais', up: 'Cinturão da Liga, ou olheiro cheio' },
   { n: 'Noite do Contrato', s: 'contrato', d: 'Uma luta só, na frente do dono da Na Grade', lv: [55, 60], pay: [5000, 5000], wk: [4, 4], ar: ['gym'], pl: 'Estúdio da Na Grade', cost: .6, fk: .7, hc: 70, mk: .25, rg: '3 rounds de 5 minutos, regras profissionais', up: 'Nocaute ou finalização dá contrato; por decisão, só com o olheiro em 75' },
   { n: 'Na Grade', s: 'Na Grade', d: 'A liga principal', cost: 1, fk: 1, rg: '3 rounds de 5 minutos (cinturão e luta principal em 5), regras profissionais', up: 'Ranking, cinturão e contrato. Três derrotas seguidas devolvem à Liga Brasa' }];
+/** com o que a carreira começa (dinheiro, fãs, fama e moral): o mesmo número vale para Career.start e para a ficha de inscrição do criador */
+export const INICIO = org => { const o = ORIG[org] || {}; return { cash: o.cash || 4000, fans: o.fans || 150, hype: o.hype || 6, morale: o.morale || 60 }; };
 /** o que o olheiro anota depois de cada luta (medidor de 0 a 100 em cada degrau) */
 export const OLH = { win: 12, fin: 8, r1: 4, seq: 5, top: 3, loss: -15, miss: -10, tix: 3 };

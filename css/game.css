@@ -227,3 +227,7 @@ html.big :is(#ui, #over, #hb, #toast, .bug, .fig, .rg, .wr, .say, .tip, .gr, .lt
 @media (max-height: 480px) { .lg-s { padding: 6px 10px; margin-bottom: 6px; } .lg-s b { font-size: 20px; } .lg-s p, .lg-s small { font-size: 13px; } .lg-s > svg { width: 26px; height: 26px; } }
 @media (max-width: 520px) { .lg-s { grid-template-columns: auto minmax(0, 1fr); } .lg-s .btn { grid-column: 1 / -1; } }
 .lg-rk { background: var(--paper2); padding: 8px 12px; margin-bottom: 10px; border-left: 6px solid var(--gold, #c98a06); font-size: 15px; }
+/* demonstração da aula: sem barras de fôlego (o Pular ficava por cima delas); em tela baixa a fala vai para baixo, à esquerda do Pular, e não tapa a cabeça de quem mostra */
+.au-d .fig { visibility: hidden; } @media (max-height: 520px) { .au-d .tip.b, .au-d .tch .tip.b { left: calc(14px + var(--sl)); right: auto; top: auto; bottom: calc(12px + var(--sb)); transform: none; width: auto; max-width: min(560px, calc(100vw - 190px - var(--sl) - var(--sr))); text-align: left; padding: 7px 14px; } }
+/* botões da carreira no toque: 44 px no mínimo */
+html.tc :is(.scr, .modal) :is(.btn, .btn.sm, .chip) { min-height: 44px; }

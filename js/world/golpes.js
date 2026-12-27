@@ -3,8 +3,9 @@
 // Lutador sem f.dom (elenco, academia, carreira antiga) sabe tudo afiado: nada aqui mexe nele.
 import { TEC, MODS } from '../sim/data.js';
 /** quanto rende: a aula escolhida (um golpe), o treino da semana (todos os da modalidade que ele está aprendendo), cada acerto em luta ou sparring e o teto por luta */
-export const AULA = 24, TREINO = 6, ACERTO = 3, TETO = 10;
-/** aula deixada com o treinador (sem jogar) rende menos que a jogada: 24 x 0,7. A jogada vai de 0,85 a 1,45 (20 a 35 num fundamento) */
+export const AULA = 16, TREINO = 4, ACERTO = 3, TETO = 10;
+/** aula deixada com o treinador (sem jogar) rende menos que a jogada: 16 x 0,7. A jogada vai de 0,85 a 1,45 (14 a 23 num fundamento).
+ *  Meta: um fundamento novo fica afiado em 4 a 6 semanas. Por isso cada golpe só tem uma aula por semana (c.au) e repetir o treino da mesma modalidade na semana ensina metade, depois um quarto (c.tr) */
 export const AUTO = .7;
 /** fundamento rende inteiro; intermediário e avançado demoram mais */
 const TM = [1, .6, .35], TL = [1, .8, .6];
@@ -46,6 +47,10 @@ export const Golpes = {
   mestre: (c, m) => CMOD[c.co] === m || (!!c.camp && KMOD[c.camp.k] === m),
   /** por que ainda não dá para treinar a técnica (texto curto), ou null se está liberada */
   falta(f, c, k) { const T = TEC[k], d = f.dom; if (!d || !T) return null; if (T.req && !((d[T.req] ?? 0) >= 70)) return `Pede ${TEC[T.req].n} afiado`; if (T.t === 2 && !this.mestre(c, T.m)) return `Pede treinador ou camp de ${MODS[T.m].toLowerCase()}`; return null; },
+  /** já teve aula deste golpe nesta semana? (uma por semana: o corpo precisa de tempo para fixar) */
+  feita: (c, k) => !!c?.au?.includes(k),
+  /** quanto o treino da modalidade m ainda ensina de golpe nesta semana: inteiro, metade, um quarto */
+  repete: (c, m) => [1, .5][c?.tr?.[m] || 0] ?? .25,
   /** soma domínio e devolve o que mudou: { k, a (antes), b (depois) } */
   add(f, k, v) { const d = f.dom, a = d[k] ?? 0, b = Math.min(100, r1(a + v)); d[k] = b; return { k, a, b }; },
   /** aula: um golpe escolhido. perf = desempenho na aula jogada (1 = automática); mult = origem, treinador, cansaço */
@@ -53,7 +58,7 @@ export const Golpes = {
   /** quanto uma aula do golpe k rende com a nota perf (sem contar origem, treinador e cansaço) */
   ganho: (k, perf = 1) => AULA * TM[TEC[k].t] * perf,
   /** aula que o treinador sugere: primeiro o que já está em andamento (o mais adiantado), depois um golpe novo da área dele, do degrau mais baixo */
-  sugere(f, c) { if (!f.dom) return null; const d = f.dom, L = Object.keys(TEC).filter(k => (d[k] ?? 0) < 70 && !this.falta(f, c, k)), m = CMOD[c.co], sc = k => (d[k] > 0 ? 100 + d[k] : 0) + (TEC[k].m === m ? 20 : 0) - TEC[k].t * 30; return L.length ? L.sort((a, b) => sc(b) - sc(a))[0] : null; },
+  sugere(f, c) { if (!f.dom) return null; const d = f.dom, L = Object.keys(TEC).filter(k => (d[k] ?? 0) < 70 && !this.falta(f, c, k) && !this.feita(c, k)), m = CMOD[c.co], sc = k => (d[k] > 0 ? 100 + d[k] : 0) + (TEC[k].m === m ? 20 : 0) - TEC[k].t * 30; return L.length ? L.sort((a, b) => sc(b) - sc(a))[0] : null; },
   /** nota da aula jogada no ringue: feito = quanto dos passos foi cumprido (0 a 1; quem sai no meio ganha só a parte que fez), limpo = quanto das tentativas saiu do jeito certo (0 a 1) */
   nota: (feito, limpo) => Math.round(Math.max(0, Math.min(1, feito)) * (.85 + .6 * Math.max(0, Math.min(1, limpo * 1.2))) * 100) / 100,
   /** nota do treino da modalidade jogado no ringue: quem faz tudo rende 50% a mais que o automático; quem faz pouco rende menos */
