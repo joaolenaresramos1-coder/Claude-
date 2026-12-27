@@ -3,8 +3,8 @@
 // Lutador sem f.dom (elenco, academia, carreira antiga) sabe tudo afiado: nada aqui mexe nele.
 import { TEC, MODS } from '../sim/data.js';
 /** quanto rende: a aula escolhida (um golpe), o treino da semana (todos os da modalidade que ele está aprendendo), cada acerto em luta ou sparring e o teto por luta */
-export const AULA = 16, TREINO = 4, ACERTO = 3, TETO = 10;
-/** aula deixada com o treinador (sem jogar) rende menos que a jogada: 16 x 0,7. A jogada vai de 0,85 a 1,45 (14 a 23 num fundamento).
+export const AULA = 18, TREINO = 4, ACERTO = 3, TETO = 10;
+/** aula deixada com o treinador (sem jogar) rende menos que a jogada: 18 x 0,7. A jogada vai de 0,85 a 1,45 (15 a 26 num fundamento).
  *  Meta: um fundamento novo fica afiado em 4 a 6 semanas. Por isso cada golpe só tem uma aula por semana (c.au) e repetir o treino da mesma modalidade na semana ensina metade, depois um quarto (c.tr) */
 export const AUTO = .7;
 /** fundamento rende inteiro; intermediário e avançado demoram mais */
