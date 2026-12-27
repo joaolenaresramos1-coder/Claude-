@@ -151,7 +151,7 @@ export class Stage {
       this.later(.2, () => { if (this.ph === 'verdict') R.go([at(-1.1, -.30), at(-2.7, -.70)], 'calmo', { blend: .45, done: () => R.start('pose', 'aplaude', { yaw: see(R), blend: .55 }) }); }); this.later(.4, () => { if (this.ph === 'verdict') L.go([at(-.25, -1.7), at(-.8, -3.2)], 'calmo', { blend: .45, done: () => L.start('pose', 'triste', { yaw: see(L), blend: .55 }) }); });
     }); } }
   // ---------- intervalo ----------
-  toBreak() { this.ph = 'break'; this.pt = 0; this.first = true; this.arena.stool.forEach(s => s.visible = true); this.coach.b.root.visible = true; this.clean(); for (const v of this.views) { v.rag = v.up = null; v.out = false; } this.emit({ type: 'phase', ph: 'break' }); }
+  toBreak() { this.ph = 'break'; this.pt = 0; this.first = true; this.arena.stool.forEach(s => s.visible = true); this.coach.b.root.visible = true; this.clean(); for (const v of this.views) { v.rag = v.up = null; v.out = false; if (v.show.on) v.show.stop(); v.mode = ''; v.snap = null; v.S = null; v.feet = null; } /* a câmera corta para o banco: ninguém vê a passagem, cada um já nasce sentado */ this.emit({ type: 'phase', ph: 'break' }); }
   resume() { this.duo.reset(); this.ph = 'fight'; this.pt = 0; this.arena.stool.forEach(s => s.visible = false); this.coach.b.root.visible = false; for (const v of this.views) { v.mode = ''; v.feet = null; v.snap = null; v.S = null; } this.first = true; }
   // ---------- quadro ----------
   frame(dt) { this.t += dt; if (this.todo.length) { for (const q of this.todo) q[0] -= dt; const go = this.todo.filter(q => q[0] <= 0); this.todo = this.todo.filter(q => q[0] > 0); go.forEach(q => q[1]()); } if (this.mode === 'studio') this.fStudio(dt); else if (this.mode === 'match') this.fMatch(dt); }

@@ -4,11 +4,17 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), c
 const E = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ')), yawQ = a => new THREE.Quaternion().setFromAxisAngle(Y, a);
 /** caminhada: clipe, ritmo e o que os braços e a cabeça fazem */
 export const WALK = { calmo: ['w_calmo', 1.12], marcha: ['w_marcha', .82], ginga: ['w_ginga', 1.05], corrida: ['w_corre', .80], danca: ['w_salta', 1.0, 'danca'], sombra: ['w_ombro', 1.0, 'sombra'], oracao: ['w_lento', 1.25, 'oracao'], bracos: ['w_solto', 1.0, 'bracos'], encarada: ['w_macho', 1.35, 'encarada'], capuz: ['w_marra', 1.05, 'cabeca'], forte: ['w_forte', 1.4], ombro: ['w_ombro', 1.0] };
+/** giros que o braço (ou a perna) teria com a dobra no eixo certo, para as juntas onde estão agora */
+const hinge = (r, i) => { const K = [0, 1, 2].map(j => r.W[i + j].clone()); r.limb(i, r.P[i + 2].clone(), r.P[i + 1].clone(), 1); const H = [0, 1, 2].map(j => r.W[i + j].clone()); K.forEach((q, j) => r.W[i + j].copy(q)); r.fk(); return H; };
+/** leva a mão a outro ponto sem torcer o braço: o giro de cada osso em volta de si mesmo continua o mesmo em relação à dobra do cotovelo */
+const carry = (r, i, p, pole) => { const a = r.P[i + 1].clone().sub(r.P[i]).normalize(), b = r.P[i + 2].clone().sub(r.P[i + 1]).normalize(); if (a.dot(b) > .99) { r.ik(i, p, 1, pole); return r.fk(); } const O = hinge(r, i).map((q, j) => q.invert().multiply(r.W[i + j])); r.ik(i, p, 1, pole); r.fk(); hinge(r, i).forEach((q, j) => r.W[i + j].copy(q).multiply(O[j])); return r.fk(); };
 const DANCE = ['d_salsa', 'd_frango', 'd_maca', 'd_twist', 'd_russa2'];
 export class Show {
   constructor(v) { this.v = v; this.on = false; this.x = 0; this.y = 0; this.z = 0; this.yaw = 0; this.t = 0; this.id = ''; this.seed = 0; this.path = null; this.ph = 0; }
   /** liga o modo: id de caminhada, pose ou comemoração */
-  start(kind, id, o = {}) { const v = this.v; if (!this.on) { this.x = o.x ?? v.s.x; this.z = o.z ?? v.s.z; this.y = o.y ?? 0; this.yaw = o.yaw ?? v.s.yaw; } else for (const k of ['x', 'y', 'z', 'yaw']) if (o[k] !== undefined) this[k] = o[k]; const live = this.on || v.mode; this.on = true; this.kind = kind; this.id = id; this.t = 0; this.st = {}; this.mul = 1; this.over = null; if (!(this.ph >= 0)) this.ph = 0; this.seed = o.seed || 0; this.path = null; if (o.cut) v.sho = null; this.face = o.face; this.tgt = o.tgt || null; this.cut = live && !o.cut ? 0 : 1; if (live && !o.cut) v.blend(o.blend ?? .4); else v.snap = null; v.rag = v.up = null; v.S = null; v.Vv = null; this.fit = 1; if (kind === 'win' && o.lane) this.lane(o.lane); return this; }
+  start(kind, id, o = {}) { const v = this.v, y0 = this.on ? this.yaw + (this.yo || 0) : v.s.yaw; if (!this.on) { this.x = o.x ?? v.s.x; this.z = o.z ?? v.s.z; this.y = o.y ?? 0; this.yaw = o.yaw ?? v.s.yaw; } else for (const k of ['x', 'y', 'z', 'yaw']) if (o[k] !== undefined) this[k] = o[k]; const live = this.on || v.mode; this.on = true; this.kind = kind; this.id = id; this.t = 0; this.st = {}; this.mul = 1; this.over = null; if (!(this.ph >= 0)) this.ph = 0; this.seed = o.seed || 0; this.path = null; if (o.cut) v.sho = null; this.face = o.face; this.tgt = o.tgt || null; this.cut = live && !o.cut ? 0 : 1; if (live && !o.cut) v.blend(o.blend ?? .4); else v.snap = null; v.rag = v.up = null; v.S = null; v.Vv = null; this.fit = 1; if (kind === 'win' && o.lane) this.lane(o.lane); this.turnIn(live && !o.cut && kind !== 'walk' ? wrap(y0 - this.yaw) : 0, kind === 'win'); return this; }
+  /** o corpo não gira no lugar de uma vez: parte do rumo em que estava (yo) e chega ao novo em alguns passos. Quem vai comemorar primeiro baixa a guarda e se vira (hold); a comemoração começa depois */
+  turnIn(d, win) { this.yo = this.y0 = Math.abs(d) > .02 ? d : 0; this.yt = 0; this.yd = clamp(Math.abs(d) / 3.3, .2, .95); this.hold = win && this.cut === 0 ? Math.max(.34, this.yd + .06) : 0; this.wt = 0; if (this.cut) this.ft = null; }
   /** comemoração que anda (mortal, piruetas, gorila): escolhe um rumo com espaço até a grade, longe de quem está perto e de lado para a câmera; se faltar chão, anda menos */
   lane({ near = [], cam }) {
     const c = clipOf({ mortal: 'mortal', soco: 'gorila', estrela: this.seed % 2 ? 'estrela2' : 'estrela' }[this.id]); if (!c) return; const L = this.v.rig.leg / 8000, P = []; for (let i = 0; i < c.n; i += 4) P.push([(c.h[i * 3] - c.h[0]) * L, (c.h[i * 3 + 2] - c.h[2]) * L]);
@@ -20,8 +26,20 @@ export class Show {
   go(path, id, o = {}) { this.start('walk', id, o); this.path = path.map(p => V(...p)); this.i = 0; this.done = o.done; this.mul = o.speed || 1; this.over = o.over; this.gz = o.gz; this.side = o.side; return this; }
   get speed() { const w = WALK[this.id] || WALK.calmo; return clipOf(w[0]).v * this.v.rig.leg * w[1] * this.mul; }
   step(dt, F, op) {
-    this.t += dt; this.dt = dt; const v = this.v, r = v.rig; v.mood = null; this.flat = 0; this.floorY = this.y; this.aim = {}; r.curl.l = r.curl.r = .32;
-    if (this.kind === 'walk') this.walk(dt); else if (this.kind === 'win') (WIN[this.id] || WIN.bracos)(this, this.t, op), this.dodge(op, dt); else (POSE[this.id] || POSE.parado)(this, this.t, op); this.girdle(); this.clear();
+    this.t += dt; this.dt = dt; const v = this.v, r = v.rig; v.mood = null; this.flat = 0; this.floorY = this.y; this.aim = {}; this.base = 0; r.curl.l = r.curl.r = .32; if (this.yo) { this.yt += dt; this.yo = this.yt >= this.yd ? 0 : this.y0 * (1 - sm(0, 1, this.yt / this.yd)); } const yo = this.yo || 0; this.yaw += yo;
+    if (this.kind === 'walk') this.walk(dt); else if (this.kind === 'win') {
+      const x = this.x, z = this.z; if (this.hold) { if (this.t < this.hold) { this.clip('em_pe', this.t, { still: 1 }); this.put(); this.gaze(.02, 0, 0, .85); v.mood = { smile: .4 * sm(0, this.hold, this.t), brow: .3 }; } else { this.wt = this.t; this.hold = 0; v.blend(.34); v.S = v.Vv = null; this.st = {}; } }
+      if (!this.hold) (WIN[this.id] || WIN.bracos)(this, this.t - this.wt, op); this.dodge(op, dt); if (this.hold && this.t < 1.3 && Math.hypot(this.x - x, this.z - z) > .002) this.hold = Math.max(this.hold, this.t + .1); /* ainda está saindo de cima de quem caiu */
+    } else (POSE[this.id] || POSE.parado)(this, this.t, op); this.girdle(); this.clear(); this.yaw -= yo; if (this.base) { this.fg = {}; for (const q of 'lr') { const i = SI['foot_' + q]; this.fg[q] = { p: r.P[i].clone(), q: r.W[i].clone() }; } }
+  }
+  /** pés plantados nas poses em pé: cada pé fica colado onde pisou e só sai do lugar com um passo, um de cada vez. Roda depois da mistura de poses (fighter.js), por isso a troca de pose e a virada do corpo não escorregam */
+  plant(dt) {
+    const v = this.v, r = v.rig, G = this.fg, K = v.k; if (!this.base || !G) { this.ft = null; return; } const yw = q => { const d = V(0, 0, 1).applyQuaternion(q); return Math.atan2(d.x, d.z); }, o = v.pw;
+    if (!this.ft) { this.ft = {}; for (const q of 'lr') { const i = SI['foot_' + q], c = this.cut || !o || o.P[i].distanceTo(G[q].p) > .9 * K; this.ft[q] = { p: (c ? G[q].p : o.P[i]).clone(), q: (c ? G[q].q : o.W[i]).clone(), st: 0 }; } }
+    const F = this.ft; for (const q of 'lr') { const f = F[q], g = G[q]; f.e = Math.hypot(f.p.x - g.p.x, f.p.z - g.p.z) / K + Math.abs(wrap(yw(f.q) - yw(g.q))) * .22 + Math.max(0, f.p.y - g.p.y - .02) * 1.5; if (f.st > 0) { f.st += dt / .25; const u = sm(0, 1, f.st); f.p.copy(f.a).lerp(g.p, u); f.q.copy(f.qa).slerp(g.q, u); if (f.st >= 1) { f.st = 0; f.p.copy(g.p); f.q.copy(g.q); } else f.p.y += Math.sin(Math.PI * f.st) * .05 * K; } }
+    const q = F.l.e > F.r.e ? 'l' : 'r', f = F[q], h = F[q === 'l' ? 'r' : 'l']; if (!f.st && (!h.st || h.st > .85) && f.e > .085) { f.st = .001; f.a = f.p.clone(); f.qa = f.q.clone(); }
+    let dn = 0; for (const s of 'lr') { const i = SI['thigh_' + s], A = r.P[i], p = F[s].p, L = (r.off[i + 1].length() + r.off[i + 2].length()) * .992, hz = Math.hypot(A.x - p.x, A.z - p.z); if (hz < L) dn = Math.max(dn, A.y - p.y - Math.sqrt(L * L - hz * hz)); } if (dn > 0) { r.hip.y -= dn; r.fk(); }
+    for (const s of 'lr') { const i = SI['thigh_' + s], y = yw(F[s].q); r.limb(i, F[s].p, r.P[i + 1].clone().add(V(Math.sin(y), 0, Math.cos(y)).multiplyScalar(.35)), 1); r.W[i + 2].copy(F[s].q); } r.fk();
   }
   /** comemorando perto de quem está caído: contorna o corpo dele em vez de pisar em cima */
   dodge(op, dt) {
@@ -29,23 +47,23 @@ export class Show {
     const m = .46 * this.v.k; if (d >= m) return; if (d < .01) n.set(-this.z, 0, this.x); n.normalize().multiplyScalar(Math.min(m - d, 1.6 * dt)); this.x += n.x; this.z += n.z;
   }
   /** ombro no lugar (ver FighterView.lower). A mão que tinha destino, cintura ou braço cruzado, volta para ele */
-  girdle() { const r = this.v.rig, H = {}; for (const q in this.aim) { const i = SI['upperarm_' + q]; H[q] = [r.P[i + 2].clone(), r.P[i + 1].clone(), r.W[i + 1].clone()]; } if (!this.v.lower(this.dt)) return; for (const q in H) { const i = SI['upperarm_' + q], [p, e, f] = H[q], [w, pole] = this.aim[q]; if (w < .02) continue; r.ik(i, r.P[i + 2].clone().lerp(p, w), 1, e.lerp(pole, .35)); r.W[i + 2].premultiply(r.W[i + 1].clone().multiply(f.invert())); } r.fk(); }
+  girdle() { const r = this.v.rig, H = {}; for (const q in this.aim) { const i = SI['upperarm_' + q]; H[q] = [r.P[i + 2].clone(), r.P[i + 1].clone()]; } if (!this.v.lower(this.dt)) return; for (const q in H) { const i = SI['upperarm_' + q], [p, e] = H[q], [w] = this.aim[q]; if (w < .02) continue; carry(r, i, r.P[i + 2].clone().lerp(p, w), e); } }
   /** mão e antebraço nunca entram no próprio tronco: em gente larga, a mão na cintura fica por fora */
   clear() {
     const v = this.v, r = v.rig, C = v.px.up(r); for (const q of 'lr') {
       const i = SI['upperarm_' + q], en = C.find(c => c.k === 'F' && c.side === q), lo = C.find(c => c.s === i + 1); for (let it = 0; it < 2; it++) {
         const M = V(), E = V(); let hit = 0; for (const c of C) if (c.k === 'T') { let d = closest(en.A, en.B, c.A, c.B), p = en.r * (.62 + .38 * r.curl[q]) + c.r + .004 - d; if (p > 0) { hit = 1; E.addScaledVector(cp.n, p); } d = closest(lo.A, lo.B, c.A, c.B); p = lo.r + c.r - .012 - d; if (p > 0) { hit = 1; M.addScaledVector(cp.n, p * (1.2 - cp.s * .8)); E.addScaledVector(cp.n, p * cp.s); } }
-        if (!hit) break; const f = r.W[i + 1].clone(); r.ik(i, r.P[i + 2].clone().add(E.clampLength(0, .14)), 1, r.P[i + 1].clone().add(M.clampLength(0, .12))); r.W[i + 2].premultiply(r.W[i + 1].clone().multiply(f.invert())); r.fk(); v.px.up(r);
+        if (!hit) break; carry(r, i, r.P[i + 2].clone().add(E.clampLength(0, .14)), r.P[i + 1].clone().add(M.clampLength(0, .12))); v.px.up(r);
       }
     }
   }
   put(o = {}) { const v = this.v; v.rig.xform(yawQ(this.yaw + (o.yaw || 0)), V(this.x, this.y, this.z)); if (o.floor !== 0) this.ground(); }
   ground() { const v = this.v, r = v.rig, y = this.y; if (y) { r.hip.y -= y; r.fk(); } v.px.floor(r); if (y) { r.hip.y += y; r.fk(); } }
-  clip(n, t, o = {}) { const v = this.v, c = clipOf(n), T = (c.n - 1) / c.fps; let u = t * (o.k || 1); u = c.lp ? u % T : clamp(u, 0, T - .001); sample(n, u * c.fps, v.p); if (this.fit < 1) { v.p.hip.x *= this.fit; v.p.hip.z *= this.fit; } if (o.still) { v.p.hip.x = v.p.hip.z = 0; } v.rig.set(v.p); return u >= T - .01; }
+  clip(n, t, o = {}) { this.base = /^em_pe/.test(n) ? 1 : 0; const v = this.v, c = clipOf(n), T = (c.n - 1) / c.fps; let u = t * (o.k || 1); u = c.lp ? u % T : clamp(u, 0, T - .001); sample(n, u * c.fps, v.p); if (this.fit < 1) { v.p.hip.x *= this.fit; v.p.hip.z *= this.fit; } if (o.still) { v.p.hip.x = v.p.hip.z = 0; } v.rig.set(v.p); return u >= T - .01; }
   dur(n, k = 1) { const c = clipOf(n); return (c.n - 1) / c.fps / k; }
   /** ponto em volta do peito, no rumo do corpo */
   at(x, y, z, seg = 'spine_03') { return V(x, y, z).multiplyScalar(this.v.k).applyQuaternion(yawQ(this.yaw)).add(this.v.rig.P[SI[seg]]); }
-  arm(q, p, w = 1, pole) { const sg = q === 'l' ? 1 : -1, r = this.v.rig, i = SI['upperarm_' + q]; pole ||= this.at(sg * .55, -.25, -.15); if (w < 1) pole = r.P[i + 1].clone().lerp(pole, sm(0, .7, w)); /* o cotovelo sai de onde está, junto com a mão */ r.ik(i, p, w, pole); (this.aim ||= {})[q] = [w, pole]; r.W[i + 2].slerp(r.W[i + 1].clone(), w * .8); r.fk(); }
+  arm(q, p, w = 1, pole) { const sg = q === 'l' ? 1 : -1, r = this.v.rig, i = SI['upperarm_' + q]; pole ||= this.at(sg * .55, -.25, -.15); if (w < 1) pole = r.P[i + 1].clone().lerp(pole, sm(0, .7, w)); /* o cotovelo sai de onde está, junto com a mão */ (this.aim ||= {})[q] = [w, pole]; if (w < .002) return; r.ik(i, p, w, pole); r.fk(); const m = sm(0, .5, w), H = hinge(r, i); /* a dobra do cotovelo vai para o eixo certo conforme a mão chega; com pouco peso o braço ainda é o do clipe */ for (let j = 0; j < 3; j++) r.W[i + j].slerp(H[j], m); r.fk(); }
   /** braço inteiro com a dobra no eixo certo do cotovelo: é o que o encaixe com outro corpo (Grab) consegue seguir */
   limb(q, p, w, pole) { const r = this.v.rig, i = SI['upperarm_' + q]; if (w < 1) pole = r.P[i + 1].clone().lerp(pole, sm(0, .7, w)), p = r.P[i + 2].clone().lerp(p, w); r.limb(i, p, pole, 1); (this.aim ||= {})[q] = [1, pole]; }
   /** dobra o punho no rumo do corpo */
@@ -79,10 +97,10 @@ const up = (s, w, b = 0) => { for (const q of 'lr') { const g = q === 'l' ? 1 : 
 /** poses paradas: apresentação, encarada, menu */
 export const POSE = {
   parado(s, t) { s.clip('em_pe', t, { still: 0 }); s.put(); s.gaze(.02, Math.sin(t * .4) * .06, 0, .85); },
-  luta(s, t) { const v = s.v; const sp = 34, u = (t * 9) % (sp * 2); sample('idle', 6 + (u > sp ? sp * 2 - u : u), v.p); v.p.hip.x *= .25; v.p.hip.z *= .25; v.rig.set(v.p); v.rig.curl.l = v.rig.curl.r = 1; s.put(); },
+  luta(s, t) { const v = s.v; s.base = 1; const sp = 34, u = (t * 9) % (sp * 2); sample('idle', 6 + (u > sp ? sp * 2 - u : u), v.p); v.p.hip.x *= .25; v.p.hip.z *= .25; v.rig.set(v.p); v.rig.curl.l = v.rig.curl.r = 1; s.put(); },
   marra(s, t) { s.clip('em_pe', t); s.put(); const w = sm(0, .5, t); s.arm('l', s.at(-.035, -.095, .235), w, s.at(.5, -.42, .06)); s.arm('r', s.at(.045, -.035, .285), w, s.at(-.5, -.36, .10)); s.wrist('l', 0, .75 * w, .15 * w); s.wrist('r', 0, -.75 * w, -.15 * w); s.gaze(-.06, Math.sin(t * .5) * .12); s.v.rig.curl.l = s.v.rig.curl.r = .8; s.v.mood = { brow: .9 }; },
   cintura(s, t) { s.clip('em_pe', t); s.put(); s.gaze(-.02, Math.sin(t * .45) * .12); for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .23, .04, .06, 'pelvis'), 1, s.at(g * .7, .1, -.2, 'spine_01')); } s.v.rig.curl.l = s.v.rig.curl.r = .8; },
-  aquece(s, t) { s.clip('em_pe', t, { still: 1 }); const h = Math.max(0, Math.sin(t * 8.5)), r = s.v.rig; r.xform(yawQ(s.yaw), V(s.x, s.y + h * .075, s.z)); s.bend(.06 - h * .05); if (h < .15) { r.hip.y -= .03; r.fk(); s.ground(); } s.gaze(.07, Math.sin(t * .8) * .12); s.v.rig.curl.l = s.v.rig.curl.r = 1; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .26, -.42 + Math.sin(t * 9 + g) * .05, .16)); } },
+  aquece(s, t) { s.clip('em_pe', t, { still: 1 }); s.base = 0; const h = Math.max(0, Math.sin(t * 8.5)), r = s.v.rig; r.xform(yawQ(s.yaw), V(s.x, s.y + h * .075, s.z)); s.bend(.06 - h * .05); if (h < .15) { r.hip.y -= .03; r.fk(); s.ground(); } s.gaze(.07, Math.sin(t * .8) * .12); s.v.rig.curl.l = s.v.rig.curl.r = 1; for (const q of 'lr') { const g = q === 'l' ? 1 : -1; s.arm(q, s.at(g * .26, -.42 + Math.sin(t * 9 + g) * .05, .16)); } },
   acena(s, t) { s.clip('em_pe', t); s.put(); s.gaze(0); OVER.acena(s, t); },
   /** encarada: dedo na cara do rival, com o cotovelo dobrado para a mão parar antes dele */
   dedo(s, t) { s.clip('em_pe', t); s.put(); s.gaze(.05, .04); const k = Math.max(0, Math.sin(t * 5.2)) * (t < 3.2 ? 1 : 0); s.arm('r', s.at(-.05, .21 + .035 * k, .50), sm(0, .3, t), s.at(-.6, -.38, .1)); s.v.mood = { brow: 1, jaw: .08 + .22 * k }; },
