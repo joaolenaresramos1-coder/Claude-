@@ -119,14 +119,19 @@ export class Entrance {
   lights(dt) {
     const { A, s } = this, small = A.A.small, n = this.ph, w = (n < 5 ? this.v : this.f).show, pos = V(w.x, w.y, w.z), fl = s.fx.flash(), r = s.r; r.toneMappingExposure += (this.ex - r.toneMappingExposure) * Math.min(1, dt * (this.ex < .5 ? 12 : 3.2));
     if (this.named && n > 0) { this.foot = n < 8 ? pos : null; if (n < 8) A.spot(pos, { c1: small ? WARM : this.c1, i: 150, f: 560, c2: small ? '#000000' : this.c2, fl: this.fxk === 'raio' ? .55 + fl * 1.3 : 1 }); /* galpão: uma luz só */ else A.spot(pos, { c1: WARM, c2: WARM, i: 110, f: 640 }); } if (this.t % 4 < dt) A.cheer = Math.min(1, A.cheer + .45); if (this.named) A.cheer = Math.max(A.cheer, .42);
+    if (this.fpn) this.eyes(pos); A.hall = this.fpn; // quem entra em primeira pessoa precisa ver o corredor
     const tv = this.fpn ? 1 : 0; if (tv !== this.tv0) { this.tv0 = tv; crowdMuffle(tv); this.bt = .2; } this.tk += (tv - this.tk) * Math.min(1, dt * 5); s.fx.tunnel(this.tk * .82); if (tv && (this.bt -= dt) <= 0) { this.bt = 1.75; SFX.inhale(1); } // visão de túnel: bordas escuras, torcida abafada e a própria respiração
   }
+  /** luz do corredor quando a câmera são os olhos de quem entra: o canhão vem de trás dele e abre à frente (rosto do cinegrafista, piso, grade de gente), e as duas cores lavam os lados da passarela. Usa as mesmas luzes do spot(), só muda para onde apontam */
+  eyes(p) { const A = this.A, D = A.D, X = A.S, f = A.fo; f.position.set(p.x + D.x * 2.2 - X.x * .9, p.y + 4.6, p.z + D.z * 2.2 - X.z * .9); f.target.position.set(p.x - D.x * 2.9, p.y + .6, p.z - D.z * 2.9); f.angle = .42; f.intensity = 300; for (const [l, g] of [[A.k2, 1], [A.k3, -1]]) { l.position.set(p.x - D.x * 1.2 + X.x * g * .4, p.y + 3.6, p.z - D.z * 1.2 + X.z * g * .4); l.target.position.set(p.x - D.x * 4.6 + X.x * g * 2.6, p.y + .4, p.z - D.z * 4.6 + X.z * g * 2.6); l.angle = .75; } }
   /** o árbitro durante a entrada: lá dentro esperando, ou do lado de fora fazendo o homem dos cortes e o fiscal na parada */
   refs(R, dt) {
     const q = this.rs, r = R.s; if (q) { R.b.root.visible = true; if (q !== this.rq) { this.rq = q; R.show.start('pose', q.id, { x: q.p.x, y: q.p.y, z: q.p.z, yaw: q.yaw, cut: 1, tgt: q.tgt }); R.feet = null; } R.update(dt, null, null); return; }
     if (this.rq) { this.rq = null; R.show.on = false; R.mode = ''; R.feet = null; R.snap = null; } R.b.root.visible = this.inside; if (this.inside) { r.x = 2.6; r.z = .4; r.yaw = -PI / 2; R.update(dt, null, null, { relax: 1 }); }
   }
 }
+/** distância da câmera que põe w metros de cada lado do centro dentro da largura da tela em pé, com o campo fov (o palco ainda abre 1.4 vez na apresentação) */
+const fitW = (w, fov, asp) => w / (Math.tan(fov * 1.4 * PI / 360) * asp);
 /** distância do pulso até a frente da luva fechada, para corpo de 1,80 m */
 const FIST = .118;
 /** apresentação (azul primeiro, vermelho por último), fala do árbitro no centro, toque de luvas, recuo de costas e "lutem" */
@@ -137,6 +142,17 @@ export class Center {
     for (let i = 0; i < 2; i++) { const p = s.corner(i), v = s.views[i]; v.b.root.visible = true; v.b.hideHead(false); if (s.walk[i]) s.walk[i].b.root.visible = false; v.show.start('pose', 'aquece', { x: p.x, z: p.z, y: 0, yaw: i ? PI : 0, cut: 1 }); } for (const k in s.crew) s.crew[k].b.root.visible = false; R.b.root.visible = true; R.show.on = false; R.mode = ''; R.feet = null; Object.assign(R.s, { x: 1.9, z: 0, yaw: -PI / 2 });
   }
   end() { }
+  /** luvas no toque: cada punho direito para a uma luva de distância do ponto de encontro */
+  touch() { const M = this.M, vs = this.s.views; for (let i = 0; i < 2; i++) { const v = vs[i], e = v.rig.P[SI.lowerarm_r], d = M.clone().sub(e); if (d.lengthSq() < 1e-6) continue; this.G[i].p.copy(M).addScaledVector(d.normalize(), -FIST * v.k); const p2 = this.G[i].p2; if (p2) { const y = v.show.yaw, m2 = M.clone().add(V(Math.sin(y) * .05 + Math.cos(y) * .125, -.01, Math.cos(y) * .05 - Math.sin(y) * .125).multiplyScalar(v.k)), d2 = m2.clone().sub(v.rig.P[SI.lowerarm_l]); p2.copy(m2).addScaledVector(d2.normalize(), -FIST * v.k); } /* a mão esquerda do humilde encosta por fora na luva do outro */ } }
+  /** último segundo antes do "lutem": silêncio */
+  quiet(u) { if (u > this.T[4] - 1.05 && !this.hush) { this.hush = 1; crowdLevel(.04); } }
+  /** câmeras do centro na tela em pé. A tabela dos dois tapa a parte de baixo da tela: a mira desce para os corpos ficarem na metade de cima. No recuo os dois não cabem de perfil: a câmera fica por trás do ombro de quem joga (ou do lutador 1) e o rival recua lá na frente */
+  tall(k, u) {
+    const s = this.s, S = this.shot, asp = s.cam.aspect, big = Math.max(...s.views.map(v => v.k)), D = w => Math.min(4.35, fitW(w * big, S.fov, asp)); S.fov = 36;
+    if (k === 2) { const a = (u - 1.3) * .05, d = D(this.half + .40); S.p.set(-Math.cos(a) * d, 1.5, Math.sin(a) * d); S.t.set(0, .92, 0); return; }
+    if (k === 3) { this.touch(); const d = D(this.half + .24); S.p.set(-d, this.M.y + .22, 0); S.t.set(0, this.M.y - .28, 0); return; }
+    this.quiet(u); const g = s.o.human === 0 ? -1 : 1; S.p.set(-1.25 * g, 1.75, 4.1 * g); S.t.set(-.02 * g, 1.0, .35 * g); S.fov = 40;
+  }
   step() {
     const s = this.s, t = s.pt, dt = Math.max(0, t - (this.lt ?? t)); this.lt = t; let k = 0, a = 0; while (k < this.T.length && t >= a + this.T[k]) a += this.T[k++]; if (k >= this.T.length) { this.soft = 1; s.seq = []; s.advance(); return; }
     if (k !== this.k) { this.k = k; s.ist = k; s.first = true; this.open(k); this.c2 = 1; } else if (this.c2) { this.c2 = 0; this.shot.cut = 1; } this.frame(k, t - a, dt);
@@ -155,13 +171,13 @@ export class Center {
     for (let i = 0; i < 2; i++) vs[i].show.start('pose', 'recua', { tgt: { x: 0, z: i ? 1.6 : -1.6 }, blend: .25 }); R.show.start('pose', 'recua', { tgt: { x: 1.92, z: .3, ref: 1, sp: .5 }, blend: .3 }); A.house = 1; crowdLevel(.25); // um instante de silêncio antes do "lutem"
   }
   frame(k, u, dt) {
-    const s = this.s, A = s.arena, S = this.shot, vs = s.views; void dt; S.k = 6;
+    const s = this.s, A = s.arena, S = this.shot, vs = s.views; void dt; S.k = 6; if (k > 1 && s.cam.aspect < 1) return this.tall(k, u);
     if (k < 2) { // de baixo para cima, do lado de dentro da grade
       const i = this.ord[k], v = vs[i], c = s.corner(i), K = v.b.height / 1.8, w = u < .04 ? V(c.x, 1.49 * K, c.z) /* no primeiro quadro o corpo ainda não foi para a pose nova */ : v.rig.P[SI.neck_01], g = Math.sign(c.z), sd = k ? 1 : -1; S.p.set(w.x + sd * (.9 + u * .05), 1.0 * K, w.z - g * (2.25 - u * .08)); S.t.set(w.x + sd * .12, 1.33 * K, w.z); S.fov = 37;
       if (u > 1.1 && !this.g) { this.g = 1; const d = s.F.f[i].def, sh = s.o.shows?.[i] || {}; v.show.start('pose', GEST[d.temper] || GESTG[sh.gait] || 'aceno', { blend: .4 }); SFX.roar(.7); A.cheer = .8; } return;
     }
     if (k === 2) { const a = (u - 1.3) * .07; S.p.set(-Math.cos(a) * 2.75, 1.5, Math.sin(a) * 2.75); S.t.set(0, 1.34, 0); S.fov = 34; return; } // perfil dos dois, com o árbitro no vão
-    if (k === 3) { const M = this.M; for (let i = 0; i < 2; i++) { const v = vs[i], e = v.rig.P[SI.lowerarm_r], d = M.clone().sub(e); if (d.lengthSq() < 1e-6) continue; this.G[i].p.copy(M).addScaledVector(d.normalize(), -FIST * v.k); const p2 = this.G[i].p2; if (p2) { const y = v.show.yaw, m2 = M.clone().add(V(Math.sin(y) * .05 + Math.cos(y) * .125, -.01, Math.cos(y) * .05 - Math.sin(y) * .125).multiplyScalar(v.k)), d2 = m2.clone().sub(v.rig.P[SI.lowerarm_l]); p2.copy(m2).addScaledVector(d2.normalize(), -FIST * v.k); } /* a mão esquerda do humilde encosta por fora na luva do outro */ } S.p.set(-2.0, M.y + .2, .0); S.t.set(0, M.y + .09, 0); S.fov = 33; return; }
-    if (u > this.T[4] - 1.05 && !this.hush) { this.hush = 1; crowdLevel(.04); } /* o último segundo antes do "lutem" é de silêncio */ S.p.set(-3.75, 1.75, 2.0); S.t.set(.3, 1.12, 0); S.fov = 40; // recuo: os dois de costas para os córneres e o braço do árbitro descendo
+    if (k === 3) { const M = this.M; this.touch(); S.p.set(-2.0, M.y + .2, .0); S.t.set(0, M.y + .09, 0); S.fov = 33; return; }
+    this.quiet(u); S.p.set(-3.75, 1.75, 2.0); S.t.set(.3, 1.12, 0); S.fov = 40; // recuo: os dois de costas para os córneres e o braço do árbitro descendo
   }
 }
