@@ -1,0 +1,12 @@
+// revisão das entradas: o campeão fica mesmo no córner vermelho (entra por último) no jogo de verdade?
+// uso: node tests/ui.mjs tests/roteiros/revisao_show2.js pasta 800 380 1
+// 1) conta, em todas as categorias, em quantas disputas campeão x um dos 5 primeiros o palco daria o vermelho ao desafiante (pela conta de cartel de redOf em js/gfx/stage.js);
+// 2) abre uma dessas disputas do jeito que as telas abrem (belt, título "Disputa de cinturão", quem joga é o campeão) e fotografa quem entra primeiro e a faixa do nome.
+const T = m => console.log(m); p.on('pageerror', e => console.log('ERRO', e.message.slice(0, 300)));
+await start(); const r = await ev(() => { const w = app.base(), sc = d => (d.champ ? 1e3 : 0) + (d.w || 0) - 1.4 * (d.l || 0) + (d.hype || 0) * .05, out = []; let n = 0, bad = 0, pick = null; for (const d in w.div) { const R = app.ranked(d), c = R[0]; if (!c) continue; for (const x of R.slice(1, 6)) { n++; if (sc(x) > sc(c) + .01) { bad++; if (!pick && d[0] === 'm') pick = [d, R.indexOf(x)]; out.push(`${d}: campeão ${c.name} ${c.w}-${c.l} (${sc(c).toFixed(1)}) x ${x.name} ${x.w}-${x.l} (${sc(x).toFixed(1)})`); } } } return { n, bad, pick, out: out.slice(0, 8), champ: Object.values(w.f).filter(f => f.champ).length }; });
+T(`disputas campeão x top 5: ${r.n}; o desafiante ficaria de vermelho em ${r.bad}; lutadores com a marca "champ" na ficha: ${r.champ}`); r.out.forEach(T);
+if (r.pick) { await ev(async ([d, i]) => { app.sv.d.opt.q = .3; app.quality?.(); const { ready } = await import('/js/world/world.js'), { bout } = await import('/js/ui/bout.js'), R = app.ranked(d); bout(app, { a: ready(R[0]), b: ready(R[i]), human: 0, cam: 'fp', arena: 'vegas', title: 'Disputa de cinturão', belt: 1, intro: true, entr: true, seed: 8, rounds: 5, lvl: 1 }); }, r.pick);
+  await p.waitForFunction('app.st.mode==="match" && app.st.ph==="entr"', null, { timeout: 90000 });
+  T('vermelho = lutador ' + await ev(() => app.st.red) + ' (o campeão é o lutador 0) | córner: ' + await ev(() => app.F.f.map(f => f.def.name + ' ' + f.def.corner + ' ' + f.def.rec).join(' / ')) + ' | primeiro a entrar: lutador ' + await ev(() => app.st.en.i));
+  await fast(60, 'app.st.en && app.st.en.ph>=2'); await fast(0.8); await shot('campeao_entra_primeiro');
+  await fast(90, 'app.st.ph==="intro" && app.st.ist>=0'); await fast(1.5); await shot('apresentado_primeiro'); T('apresentado primeiro: lutador ' + await ev(() => app.st.cen?.k ?? '?') + ' | faixa "' + await ev(() => document.querySelector('.lt')?.innerText.replace(/\n/g, ' | ').slice(0, 80)) + '"'); }
