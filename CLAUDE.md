@@ -21,7 +21,7 @@ Jogo de MMA em primeira pessoa no navegador (three.js, sem instalar nem compilar
 
 - Quem conta o que aconteceu é o som (um para cada desfecho: limpo, bloqueio, canela, vento do erro), a tremida, a parada no impacto do golpe forte, o respingo, a poeira na guarda, a reação do corpo e a vibração. Fica em `handle()` e `whiff()` de `js/gfx/stage.js`, `js/core/audio.js`, `js/gfx/fx.js`, `js/gfx/stand.js` (`hit`, `miss`, `jar`) e `js/ui/pad.js`.
 - Ficaram, e desligam na opção "Avisos na tela": a seta vermelha de onde vem o golpe, o aviso "Queda! Segure..." e a régua de distância.
-- Ficaram as legendas que dizem algo novo: queda, posição, corte, knockdown, finalização, árbitro. **Falta ele dizer** se quer tirar também "X defendeu a queda." e "X não deixou passar." (listas `stuff` e `deny` em `js/ui/calls.js`).
+- Ficaram as legendas que dizem algo novo: queda, posição, corte, knockdown, finalização, árbitro. As duas de defesa ("X defendeu a queda." e "X não deixou passar.") também saíram, a pedido dele: a queda defendida responde com o baque dos corpos, a torcida e a vibração; a passagem barrada no chão, com o som da pegada (claro quando é você que trava, surdo quando é o rival), a piscada da caixa de posição e um toque de vibração.
 - Ninguém ouviu os sons novos nem sentiu a vibração num celular de verdade: o teste só confere que cada um toca na hora certa. Se ele reclamar de volume ou timbre, é em `js/core/audio.js`.
 
 ## Começar
@@ -68,8 +68,7 @@ python3 -m http.server 8080                                           # joga em 
 
 ## Por onde continuar
 
-1. Perguntar a ele sobre as duas legendas de defesa que ficaram (ali em cima).
-2. Terminar os golpes agarrados em pé que ainda são improvisados (lista e receita no complemento).
-3. Fazer a volta do golpe usar o mesmo caminho da ida, para a mão não raspar na cabeça.
-4. Corrigir as trocas de posição mais feias dos pesos-pesados.
-5. Depois, detalhe visual e conteúdo novo: a lista de ideias está no complemento.
+1. Terminar os golpes agarrados em pé que ainda são improvisados (lista e receita no complemento).
+2. Fazer a volta do golpe usar o mesmo caminho da ida, para a mão não raspar na cabeça.
+3. Corrigir as trocas de posição mais feias dos pesos-pesados.
+4. Depois, detalhe visual e conteúdo novo: a lista de ideias está no complemento.
