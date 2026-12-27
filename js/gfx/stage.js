@@ -70,6 +70,8 @@ export class Stage {
   endMatch() { for (const v of [...this.views, ...this.walk]) if (v) { v.b.root.removeFromParent(); v.b.dispose(); } this.views = []; this.walk = []; this.en = null; this.F = null; this.rp = null; this.mode = 'none'; this.todo = []; if (this.belt) this.belt = null; this.fx?.clear(); this.arena?.spot(null); if (this.arena) this.arena.stool.forEach(s => s.visible = false); if (this.coach) this.coach.b.root.visible = false; if (this.crew) for (const k in this.crew) this.crew[k].b.root.visible = false; this.arena?.cast?.end(); /* figurantes da entrada */ }
   emit(e) { this.o?.on?.(e); }
   /** ordem da cerimônia: o azul entra primeiro e o vermelho por último. Em luta comum só a entrada de quem joga é inteira (sem jogador, a do vermelho) e a outra vira resumo; luta principal ou de cinturão tem as duas inteiras */
+  /** quem seria o vermelho nesta luta (0 ou 1), para a tela pintar o cartaz antes de a luta ser montada */
+  whoRed(F, o) { return redOf(F, o); }
   plan() { const o = this.o, r = this.red, b = 1 - r, hu = o.human, full = i => this.main || (hu >= 0 ? i === hu : i === r); this.seq = o.entr ? [['e', b, full(b), 0], ['e', r, full(r), 1], 'intro'] : o.intro === false ? [] : ['intro']; }
   /** próxima etapa: entradas, apresentação, luta */
   advance() {
