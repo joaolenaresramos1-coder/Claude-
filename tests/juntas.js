@@ -240,6 +240,7 @@ export function estado(F, st, v, lab, anda, corte, cort) {
   if (m === 'rag') return ['nocaute (física)', 'rag ' + (v.rag?.st || '')];
   if (m === 'up') return ['levanta', 'up ' + (v.up?.go ? 'sobe' : 'caído')];
   if (ph === 'intro' || ph === 'entr') return ['apresentação', ph + ' em pé'];
+  if (m === 'stand' && (st.rst || (st.rsd && ph === 'end'))) return ['descanso em pé', 'descanso em pé ' + (ph === 'end' ? 'decisão' : 'gongo')]; // depois do gongo, antes do banco ou do veredito (stage.js toRest, stand.js rs)
   if (ph === 'end' || ph === 'verdict') return ['pose do fim', ph + ' em pé'];
   if (!F) return ['pé', 'pé'];
   if (F.mode === 'grap' || (D?.on && (m === 'cl' || m === 'gr'))) {
