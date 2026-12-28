@@ -54,6 +54,7 @@ python3 -m http.server 8080                                           # joga em 
 | `JT=120 TMO=900 bash tools/lab/juntas.sh nome lutas:21,33` | mede cada junta contra o limite de gente (braço e perna virando errado) e filma o pior caso |
 | `bash tools/lab/cz.sh nome "21\|7"` | filme quadro a quadro de uma luta em `tools/lab/saida/rm.jpg` |
 | `MT=40 bash tools/lab/mt.sh m 21 33` | mede braço atravessando, tranco e pé escorregando |
+| `node tools/lab/fim3.mjs` | três nocautes seguidos: árbitro, perdedor e vencedor sem perna torta nem tranco (tem de dar "certo"); tirinha de qualquer pose com `tools/lab/festa.mjs` (complemento, 6e) |
 
 **Olhe sempre o filme quadro a quadro.** Número bom com movimento feio já aconteceu, e o contrário também.
 
