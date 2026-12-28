@@ -66,7 +66,7 @@ POSE.iv_luta = (s, t) => {
     else if (S.k === 'fama') { lean -= .10 * on * big; pit -= .13 * on * big; smile = .4 * on; brow = .7; } else { pit += .07 * on * Math.max(0, Math.sin(u * 4.4)); smile = .15 * on; }
   }
   s.bend(lean, tw); s.gaze(pit, yw, rol, 1); hands();
-  if (A?.k === 'luva') { const u = t - A.t0, e = bell(u, 0, 1.7, .45, .5), q = sm(.45, 1.25, u), p = faceP(v, lerp(.06, -.065, q), .215, .15); s.limb('r', p, e, s.at(-.56, .02, .30)); r.curl.r = .8; } /* as costas da luva passam na testa, de um lado para o outro */
+  if (A?.k === 'luva') { const u = t - A.t0, e = bell(u, 0, 1.7, .45, .5), q = sm(.45, 1.25, u), p = faceP(v, lerp(.06, -.065, q), .185, .15); s.limb('r', p, e, s.at(-.56, .02, .30)); r.curl.r = .8; } /* as costas da luva passam na testa, de um lado para o outro */
   if (S) gesture(s, S, t - S.t0, big, tp, lose, g);
   v.mood = { brow, jaw: cl(jaw, 0, .9), smile, pain, blink };
 };
@@ -79,7 +79,7 @@ function gesture(s, S, u, big, tp, lose, g) {
     if (sw) dir.applyAxisAngle(Yv, -.75 * sw).normalize(); /* o falador varre o braço da câmera para a arquibancada */ const p = sh.clone().addScaledVector(dir, L * (.80 + jab)), dl = loc(sh.clone().add(dir)); s.limb('r', p, e, s.at(-.55, -.30, .10)); s.hand('r', V(dl.x, .04, dl.z), V(-.3, 1, 0), e); if (e > .25) s.index('r'); return;
   }
   if (S.k === 'agradece') {
-    const e1 = bell(u, .1, tp === 'hum' || tp === 'cool' || lose ? d : 1.35, .3, .35); if (e1 > .002) { s.limb('r', s.at(.05, -.04, .165), e1, s.at(-.50, -.32, .14)); r.curl.r = lerp(r.curl.r, .12, e1); } /* mão aberta no peito */
+    const e1 = bell(u, .1, tp === 'hum' || tp === 'cool' || lose ? d : 1.35, .3, .35); if (e1 > .002) { s.limb('r', s.at(-.02, -.09, .17), e1, s.at(-.50, -.32, .14)); r.curl.r = lerp(r.curl.r, .12, e1); } /* mão aberta no peito */
     if (!lose && (tp === 'loud' || tp === 'wild')) { const e2 = bell(u, 1.15, d, .4, .4); if (e2 > .002) { s.limb('r', s.at(-.58, -.05, .12), e2, s.at(-.50, -.46, -.18)); s.limb('l', s.at(.40, -.30, .10), e2 * .8, s.at(.52, -.5, -.16)); r.curl.r = lerp(r.curl.r, .1, e2); r.curl.l = lerp(r.curl.l, .15, e2); } } return; /* braço aberto para a arquibancada; o do lado do microfone abre baixo */
   }
   if (S.k === 'fama') {
@@ -124,10 +124,10 @@ export class Interview {
     // equipe atrás: o treinador do córner em todo lugar; mais um com balde e o cinegrafista no ginásio; nas arenas, outro da equipe
     const c = this.c = s.team(i), cp = C.clone().addScaledVector(n, -.92).addScaledVector(L, -.62); for (const k in s.crew) s.crew[k].b.root.visible = false; c.b.root.visible = true; c.show.start('pose', 'parado', { x: cp.x, z: cp.z, y: 0, yaw: yn + .25, cut: 1 });
     const shirt = i === s.red ? '#8c1420' : '#16408f'; this.ex = []; const ex = (kind, p, yaw, q) => { const e = new Extra(A.g, { kind, shirt, h: 1.74, skin: '#b9784e', ...q }); e.move(p, yaw, .016); this.ex.push(e); };
-    if (prod > 0) { ex('balde', C.clone().addScaledVector(n, -1.38).addScaledVector(L, .22), yn + .1, { skin: '#844d2f', h: 1.77 }); const p = Pp.clone().addScaledVector(L, 1.25).addScaledVector(n, .55); ex('camera', p, Math.atan2(C.x - p.x, C.z - p.z), { shirt: '#3b4252', pants: '#22252d', skin: '#e8b78f', h: 1.75 }); }
-    if (prod > 1) ex('livre', C.clone().addScaledVector(n, -1.2).addScaledVector(L, -1.35), yn + .3, { skin: '#dba27a', h: 1.70 });
+    if (prod > 0) { ex('balde', at(-2.95, .5), yn - .05, { skin: '#844d2f', h: 1.77 }); const p = Pp.clone().addScaledVector(L, 1.25).addScaledVector(n, .55); ex('camera', p, Math.atan2(C.x - p.x, C.z - p.z), { shirt: '#3b4252', pants: '#22252d', skin: '#e8b78f', h: 1.75 }); }
+    if (prod > 1) ex('livre', at(-2.75, -2.5), yn + .4, { skin: '#dba27a', h: 1.70 });
     // casa: luz de luta, torcida mais baixa, música lá no fundo
-    A.house = .78; A.spot(null); crowdLevel(lose ? .16 : .26); const w = F.res.w; if (w >= 0 && s.o.shows?.[w]) Music.play(s.o.shows[w].song, { from: 'drop', vol: lose ? .10 : .16 }); this.frame(0); s.first = true;
+    A.house = .78; A.spot(null); crowdLevel(lose ? .16 : .26); const w = F.res.w; if (w >= 0 && s.o.shows?.[w]) Music.play(s.o.shows[w].song, { from: 'drop', vol: lose ? .10 : .16 }); this.aim = this.crowdAim(); this.frame(0); s.first = true;
   }
   later(d, f) { this.todo.push([this.t + d, f]); }
   /** o apresentador pergunta: microfone na boca dele por d segundos; depois oferece ao lutador. first: abre olhando para a câmera */
@@ -156,10 +156,12 @@ export class Interview {
     const g = this.gh, e = this.kt - this.kw; this.kw += Math.sign(e) * Math.min(Math.abs(e), dt / .62); g.k = sm(0, 1, this.kw); /* o microfone leva uns 0,6 s de uma boca à outra */ g.cam.copy(this.s.cam.position); this.gm.cam.copy(this.s.cam.position);
     this.h.update(dt, null, null); this.c.update(dt, null, null); this.frame(dt);
   }
+  /** onde a torcida de perto é mais cheia (fatia de 30 graus com mais gente até 24 m): é para lá que o corte da reação olha */
+  crowdAim() { const P = this.A.cw?.people; if (!P?.count) return null; const m = P.instanceMatrix.array, N = Math.min(P.count, m.length / 16), B = 12, H = Array.from({ length: B }, () => [0, 0, 0, 0]); for (let i = 0; i < N; i++) { const x = m[i * 16 + 12], y = m[i * 16 + 13], z = m[i * 16 + 14], r = Math.hypot(x, z); if (r < 5 || r > 24 || y > 6) continue; const h = H[Math.floor((Math.atan2(x, z) + PI) / (2 * PI) * B) % B], w = 1 / (1 + r * .08); h[0] += w; h[1] += x * w; h[2] += y * w; h[3] += z * w; } const b = H.reduce((a, h) => h[0] > a[0] ? h : a, H[0]); return b[0] > 1.5 ? V(b[1] / b[0], b[2] / b[0], b[3] / b[0]) : null; }
   /** câmeras: plano dos dois, mais perto na resposta, corte curto para a torcida. Nenhuma gira: só o balanço de mão do palco */
   frame() {
     const s = this.s, S = this.shot, n = this.n, L = this.L, asp = s.cam.aspect, me = this.me, H = this.h, hm = me.rig.P[SI.head], hh = H.rig.P[SI.head], sd = s.side?.isConnected ? s.side.getBoundingClientRect() : null, free = sd && sd.left < innerWidth * .12 ? cl(sd.top / innerHeight, .35, 1) : 1, fit = (y0, y1, w, fov) => Math.max((y1 - y0) / (free * 2 * Math.tan(fov * PI / 360)), w / (2 * Math.tan(fov * PI / 360) * asp));
-    if (this.mode === 'crowd') { const far = this.A.A.small ? 7.5 : 12; S.fov = asp < 1 ? 58 : 46; S.p.copy(n).multiplyScalar(.6).addScaledVector(L, -1.5); S.p.y = 1.75; S.t.copy(n).multiplyScalar(far).addScaledVector(L, far * .45); S.t.y = this.A.A.small ? 1.6 : 3.4; S.k = 9; return; }
+    if (this.mode === 'crowd') { const a = this.aim; if (a) { const r = Math.hypot(a.x, a.z), u = V(a.x / r, 0, a.z / r), rc = Math.min(2.6, r - 3), d = r - rc; S.fov = cl(2 * Math.atan2(asp < 1 ? 4.4 : 3.3, d) * 180 / PI, 26, 52); S.p.copy(u).multiplyScalar(rc); S.p.y = 1.8; S.t.copy(a); S.t.y = a.y + 1.0; /* a câmera fica dentro da grade, olhando por cima do ombro para a arquibancada mais cheia */ } else { const far = this.A.A.small ? 7.5 : 12; S.fov = asp < 1 ? 58 : 46; S.p.copy(n).multiplyScalar(.6).addScaledVector(L, -1.5); S.p.y = 1.75; S.t.copy(n).multiplyScalar(far).addScaledVector(L, far * .45); S.t.y = this.A.A.small ? 1.6 : 3.4; } S.k = 9; return; }
     if (this.mode === 'me') { const top = hm.y + .36 * me.k, y0 = hm.y - .50 * me.k, fov = asp < 1 ? 40 : 30, d = cl(fit(y0, top, 1.05 * me.k, fov), 1.5, 4.2), c = hm.clone().addScaledVector(L, .16); S.fov = fov; S.p.copy(c).addScaledVector(n, d).addScaledVector(L, .30); S.p.y = hm.y + .06; S.t.copy(c); S.t.y = (y0 + top) / 2; S.k = 5; return; }
     const c = hm.clone().lerp(hh, .5), top = Math.max(hm.y + .37 * me.k, hh.y + .36), y0 = Math.min(hm.y, hh.y) - (asp < 1 ? .95 : .62), w = Math.hypot(hm.x - hh.x, hm.z - hh.z) + .95 * me.k, fov = asp < 1 ? 44 : 34, d = cl(fit(y0, top, w, fov), 2.2, 4.45); S.fov = fov; S.p.copy(c).addScaledVector(n, d).addScaledVector(L, .10); S.p.y = 1.46; S.t.copy(c); S.t.y = (y0 + top) / 2; S.k = 4;
   }
