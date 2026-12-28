@@ -89,6 +89,15 @@ Object.assign(HITS, {
   back_er: () => ({ base: 'back', A: { sp: [26, 26, 0], ar: FOLD }, G: [...ON.back, lock, at('A.er', ['B.hed', .55, [-1, .1, .35], .035], 1.1), bend('r', 118), at('A.palm_l', ['B.che', .45, [.2, 0, 1], .02], .7), ...TAKE(.5, .35, -.78)] }),
   back_bl: () => ({ base: 'back', A: { sp: [28, -14, 0], al: { u: [.35, -.65, .67], p: [-.95, 0, .3], fl: 85 } }, G: [...ON.back, lock, at('A.palm_l', ['B.bel', .55, [1, 0, .35], .045], 1.2), touch('A.hal', 'B.bel', .5), ...keep, rel('B.palm_l', 'B.hed', [.12, .04, .15], .6), rel('B.el', 'B.che', [.30, .02, .12], .5)] }), // o cotovelo dele abriu
 });
+/** soco de quem está por BAIXO no chão (papel B): a mão que está livre em cada posição larga a pegada e bate na cabeça de quem está por cima; o resto da posição fica como na pose parada (as metas dela seguem valendo, menos as da mão que bate).
+ * lateral: a esquerda (a de longe) sobe em gancho curto na têmpora; meia-guarda: a esquerda sai das costas dele e bate na orelha; montada: a esquerda sobe reta no queixo, com o ombro saindo da lona; costas: a direita vai para trás por cima do próprio ombro */
+const mine = (n, s) => GRIPS[n](0).G.filter(g => !new RegExp(`^B\\.(palm_)?${s}$`).test(String(g.h || (Array.isArray(g.p) ? g.p[0] : g.p) || (Array.isArray(g.a) ? g.a[0] : g.a)))), bendB = (s, v, w = 2) => ({ t: 'ang', b: 'B', i: s === 'l' ? 19 : 26, v, w }), ufist = (s, d, w = 1.2) => [at(`B.palm_${s}`, ['A.hed', .5, d, .045], w), touch(`B.ha${s}`, 'A.hed', .6)];
+Object.assign(HITS, {
+  side_ul: () => ({ base: 'side', B: { al: { u: [.85, -.20, .45], p: [-.5, .3, .8], fl: 110 } }, G: [...ON.side, ...mine('side', 'l'), ...ufist('l', [-1, .3, -.1]), bendB('l', 105, 1)] }),
+  half_ul: () => ({ base: 'half', B: {}, G: [...ON.half, ...mine('half', 'l'), ...ufist('l', [-1, .1, .1]), bendB('l', 100, 1)] }),
+  mount_ul: () => ({ base: 'mount', B: { sp: [30, 10, 0], nk: [26, 0, 0], al: { u: [.10, .10, .99], p: [-.4, .8, .3], fl: 30 } }, G: [...ON.mount, ...mine('mount', 'l'), ...ufist('l', [.04, -.54, .85]), bendB('l', 32)] }),
+  back_ur: () => ({ base: 'back', B: { ar: { u: [.50, .60, -.30], p: [-.6, .5, -.6], fl: 125 } }, G: [...ON.back, ...mine('back', 'r'), ...ufist('r', [-1, .1, .3]), bendB('r', 120, 1)] }),
+});
 export const GRIPS = {
   // ---------- chão ----------
   // guarda fechada: ajoelhado entre as pernas dele, uma mão prende o braço, a outra arma o soco
