@@ -193,7 +193,7 @@ Folha da foto do dono ao lado do jogo: `python3 tools/lab/ref_lado.py FOTO.jpg J
 
 | Comando | Tem de dar |
 | --- | --- |
-| `node tools/sculpt/troca.mjs --confere 816ebb0 'REGEX_DOS_SEUS_CORTES'` | "nada mudou fora de ..." |
+| `node tools/sculpt/troca.mjs --confere REV 'REGEX_DOS_SEUS_CORTES'` (REV = o commit de antes; a expressão casa com `p.nome.m`) | "nada mudou fora de ..." |
 | `node tools/lab/elenco_cabelo.mjs compara ANTES.json DEPOIS.json` | "só cabelo, degradê, risco e cor do cabelo mudaram" |
 | `node tests/ui.mjs tests/roteiros/telas.js PASTA 1280 720` e `... 800 380 1` | "nenhum erro" |
 | `node tests/ui.mjs tests/roteiros/cabelo.js PASTA 1280 720` | "nenhum erro" |
@@ -207,6 +207,7 @@ E olhar as folhas: o julgamento é pelo olho.
 - `js/gfx/fighter.js`: uma linha nova de `import` e a condição de `setTails`, que agora também aceita `tail: 1` da tabela `HAIRX`.
 - `js/gfx/gear.js`, `js/world/look.js`, `js/ui/maker.js`: uma linha de `import` do cabelo novo em cada um.
 - `js/main.js`: só o número `TOTAL` da barra de carregamento.
+- `js/gfx/human.js` (acabamento): linhas novas logo depois de `add`: `add.hair` e `HSH` (luz das faces do cabelo viradas para baixo ou para dentro).
 - `js/ui/nav.js` (etapa final): uma condição em `move`. Para baixo a partir de uma fila de fichas que rola de lado (`.chips.row`) o cursor do controle vai para o botão de baixo; antes rolava a página e ficava parado na fila.
 
 ## Mecha que afina, tufo grosso e o que as fotos do dono ensinaram
@@ -310,4 +311,25 @@ node tests/ui.mjs tests/roteiros/elenco.js PASTA 1280 720        # tela Elenco d
 - **Moicano cacheado** sem espelho. Em `curls`, `both: 1` = os dois lados; abaixo de 1,70 m atrás o cacho prende no pescoço (sem isso ele cresce com a cabeça e some dentro da casca) e continua aparecendo debaixo do boné. Na família `b`, abaixo da linha alta não há fileira útil atrás: para descer até o pescoço use v de 3,0 a 3,4 com ângulo de 145 a 180.
 - **Faixa na cabeça com o Mid fade**: atrás, a faixa passa por cima do cabelo (`BAND` em `js/gfx/hair.js`). Outro corte com a faixa em pedaços: ponha o id ali.
 - **Raspado de fio claro em pele clara**: a sombra usa a raiz, mais escura que o fio (`cl` e `RC` em `js/gfx/gear.js`).
-- Continua fraco: o Moicano, o Mid fade e o Cacheado comprido passam de 1.700 triângulos; com boné, uma ponta de mecha da nuca do Moicano sai um pouco da borda; Topete e Pompadour ainda têm a frente lisa.
+- O que esta lista dizia que continuava fraco (peso, ponta no boné, frente lisa do Topete e do Pompadour) foi tratado na seção seguinte.
+
+## Acabamento: riscos pretos, sombra da franja, topete, faixa e peso
+
+- **Risco preto em cabelo claro** não era cor errada: era face do cabelo que nenhum refletor alcança (fundo de mecha, tampa da frente da crista, lado de dentro do rabo). A luz do ambiente é fraca, então ela saía quase preta. `add.hair` em `js/gfx/human.js` vira a normal dessas faces para fora da cabeça (a de baixo sobe, a de dentro gira) e escurece a cor delas um tom (`HSH`), para o cabelo claro não ficar chapado. Só muda a luz; a malha é a mesma. `drawHairNew` chama `add.hair` com o eixo da cabeça.
+- **Mancha marrom na testa do Moicano loiro** era sombra projetada na pele pelo fundo fechado das mechas soltas da franja (não é pintura: `paint()` não pinta nada nos cortes novos). Prova: `sombra=0` em `tools/lab/cabelos.mjs` faz a mancha sumir. Em `lock`, `closed: 2` fecha só o pedaço da raiz; `thatch` usa isso em toda mecha `free`. A ponta aberta não projeta sombra e a raiz fechada tapa o vão visto de baixo.
+- **Topete, Pompadour e Low fade** (`quiff()`): sem espelho (`sym: 0`), e a placa da frente coberta por `ramp()`: 7 mechas compridas e 5 curtas deitadas na rampa, da linha do cabelo até a crista. Mecha `free` reta para cima não serve (entra na rampa ou vira espinho); `pull` em `lock`/`thatch` vira a ponta para trás. Essas mechas são fechadas por baixo inteiras (`closed: 1`): com só a raiz fechada, a ponta que passa da crista ficava oca vista de trás e sobravam lascas soltas no ar. Aqui a sombra cai no cabelo, não na pele, então não mancha.
+- **Faixa na cabeça**: `BAND` em `js/gfx/hair.js` virou tabela `{corte: ângulo a partir do qual a faixa passa por cima do cabelo}` (Mid fade 92, Moicano 92, Cacheado comprido 38). A face da casca que cruza a faixa deita na pele e a mecha presa que cruza some. Com boné ou gorro, o cabelo é apertado contra a cabeça perto da borda e abre de novo 3 cm abaixo: a nuca do Moicano sai fina de debaixo do boné.
+- **Peso**: `tools/lab/cabelo_visto.mjs` pinta cada face do cabelo com o próprio número e fotografa o lutador de 220 lados, com cada degradê, boné, gorro, faixa, cabeça no máximo e no mínimo e o pescoço dobrado. A face que quase nunca aparece entra em `tools/sculpt/hair_oculto.json`, e `tools/sculpt/hair.mjs` deixa essas faces de fora (confere o número de faces e uma soma da peça inteira: se a receita mudou, avisa e não corta nada). Com o número na cor (`look.hdbg = 3`) o cabelo não passa por `add.hair`: o escurecimento estragava o número e um terço das faces parecia nunca aparecer.
+  - Só 1% a 8% das faces nunca aparecem. Para caber em 1.500 foi preciso tirar também as que aparecem pouco (`min=` em pixels na melhor foto; um pixel é meio milímetro). Usado: Cacheado comprido `min=96 minb=96` (saem também faces que balançam: confira o balanço na luta); Moicano `min=16`; Moicano cacheado `min=2`; Topete, Pompadour e Low fade `min=8`; Mid fade `min=32` (mulher) e `64` (homem) mais `mecha=` com `alvo=1500`, que tira a mecha inteira quase toda coberta pelas outras.
+  - Ficou: Mid fade 1.496, Moicano 1.447 (mulher 1.435), Cacheado comprido 1.510 (mulher 1.475), Moicano cacheado 1.365. Fotos de antes e depois em seis vistas: iguais ao olho.
+  - **Refazer depois de mexer na receita de um desses cortes** (a lista antiga deixa de valer):
+
+```bash
+SEM_CORTE=1 node tools/sculpt/hair.mjs m PASTA corte && SEM_CORTE=1 node tools/sculpt/hair.mjs f PASTA corte && node tools/sculpt/troca.mjs PASTA   # peça inteira no pacote
+node tools/lab/cabelo_visto.mjs cortes=corte px=CONTAGEM.json grava=0          # fotografa (1 a 3 min por corte e sexo) e guarda a contagem
+node tools/lab/cabelo_visto.mjs de=CONTAGEM.json cortes=corte g=m min=32 grava=1   # sem fotografar: escolhe o limite e grava a lista (só com a peça inteira no pacote)
+node tools/sculpt/hair.mjs m PASTA corte && node tools/sculpt/hair.mjs f PASTA corte && node tools/sculpt/troca.mjs PASTA                           # peça magra no pacote
+```
+
+- **O arquivo cresceu mesmo assim**: `assets/human.b64.json` foi de 1.808 KB para 1.853 KB (comprimido, 830 KB para 865 KB). O emagrecimento tirou uns 33 KB e o Topete, o Pompadour e o Low fade sem espelho puseram 66 KB (peça sem espelho guarda os dois lados). O tempo de abrir com o processador freado 4 vezes (`node tools/lab/abrir.mjs 4 4`) ficou igual, dentro do ruído da máquina: 3,2 a 3,5 s antes, 2,8 a 3,9 s depois.
+- Continua fraco (gravidade 1, não mexido para não arriscar os três cortes aprovados): a faixa de trás do Moicano, vista de quina, aparece como um fio fino ao lado da orelha; no cabelo preto, as faces do alto de trás viradas para o refletor ficam cinza-claro (Americano e Moicano); o Mid fade de costas em cabelo preto tem blocos atravessados; Cacheado comprido homem ficou em 1.510 triângulos.
