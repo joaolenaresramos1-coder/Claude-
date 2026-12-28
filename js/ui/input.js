@@ -25,7 +25,7 @@ export class Input {
   /** esquece o que foi apertado antes; botão que ainda está preso não conta de novo */
   clear() { this.mash = this.mh = 0; this.hit = {}; this.ph = {}; this.d = {}; this.seen = Pad.n.slice(); }
 }
-export function pickStrike(limb, q, e, b) { if (limb === 0) return b ? (q ? 'bHookL' : 'bJab') : q && e ? 'spinF' : q ? 'hookL' : e ? 'upL' : 'jab'; if (limb === 1) return b ? (q ? 'bHookR' : 'bCross') : q && e ? 'elbow' : q ? 'hookR' : e ? 'upR' : 'cross'; if (limb === 2) return q ? 'hkL' : b ? 'bkL' : e ? 'teepL' : 'lkL'; return q ? 'hkR' : b && e ? 'side' : b ? 'bkR' : e ? 'teep' : 'lkR'; }
+export function pickStrike(limb, q, e, b) { if (limb === 0) return b ? (q ? 'bHookL' : 'bJab') : q && e ? 'spinF' : q ? 'hookL' : e ? 'upL' : 'jab'; if (limb === 1) return b ? (q ? 'bHookR' : 'bCross') : q && e ? 'elbow' : q ? 'hookR' : e ? 'upR' : 'cross'; if (limb === 2) return q ? 'hkL' : b ? 'bkL' : e ? 'teepL' : 'lkL'; return q && b ? 'spinK' : q ? 'hkR' : b && e ? 'side' : b ? 'bkR' : e ? 'teep' : 'lkR'; }
 /** na finalização qualquer botão serve */
 const MASH = ['block', 'p1', 'p2', 'k1', 'k2', 'sub', 'sub2', 'hook', 'upper', 'body', 'td', 'clinch'];
 export class Human {

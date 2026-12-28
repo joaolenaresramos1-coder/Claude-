@@ -56,7 +56,7 @@ export class Fight {
   alt(f, id) {
     if (this.mode !== 'stand') return id; const d = this.dist();
     if ((id === 'bkL' || id === 'bkR') && d < this.gap + .16 && f.can(TOF.kneeB)) return 'kneeB';
-    if (id === 'spinF' && !f.can(TOF.spinF)) return 'hookL'; /* quem não sabe o giratório (ou a liga proíbe) solta o golpe que o botão dava antes */
+    if (id === 'spinF' && !f.can(TOF.spinF)) return 'hookL'; if (id === 'spinK' && !f.can(TOF.spinK)) return 'hkR'; /* quem não sabe o giratório (ou a liga proíbe) solta o golpe que o botão dava antes */
     return id;
   }
   strike(f, id, o = {}) {
