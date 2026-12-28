@@ -13,17 +13,21 @@ const fx = x => { const e = Object.fromEntries(Object.entries(x || {}).map(([k, 
 export function entrevista(app, w, F, save) {
   return new Promise(fim => {
     const st = app.st, c = w.c, me = w.f[c.id], el = t => ela(t, me.g === 'f'); if (!c.q?.length || !F?.res || st.mode !== 'match' || st.F !== F) return fim(0);
-    let vivo = 1, i = 0, r = null, t0 = 0, iv = null; const n = c.q.length; try { iv = st.talk({ i: 0, onEnd: () => { if (vivo) { vivo = 0; app.over.onclick = null; } } }); } catch (e) { console.error(e); try { st.iv?.end(); } catch { /* já saiu */ } st.iv = null; } if (!iv) return fim(0);
+    let vivo = 1, i = 0, r = null, t0 = 0, iv = null, m = c.q.length; /* m: perguntas que faltam */ const n = m; try { iv = st.talk({ i: 0, onEnd: () => { if (vivo) { vivo = 0; app.over.onclick = null; } } }); } catch (e) { console.error(e); try { st.iv?.end(); } catch { /* já saiu */ } st.iv = null; } if (!iv) return fim(0);
     const ask = () => { const q = c.q[0], t = el(q.q); iv.ask(cl(1.2 + t.length * .05, 1.8, 4.2), i === 0); app.voice.say(t, { rate: 1.02, pitch: .9, cut: 1 }); t0 = performance.now(); };
     const draw = () => {
-      const q = c.q[0], B = r ? `<div class="iv-s"><div><p class="iv-t">“${esc(el(r.t))}”</p><div class="iv-r" style="--d:${r.at.toFixed(2)}s"><p class="note k">${esc(el(r.r))}</p><p class="iv-fx">${fx(r.x)}</p></div></div><button class="btn r w" data-z="ok">${c.q.length ? 'Próxima pergunta' : 'Sair da grade'}</button></div>`
+      const q = c.q?.[0], B = r ? `<div class="iv-s"><div><p class="iv-t">“${esc(el(r.t))}”</p><div class="iv-r${r.ja ? ' ja' : ''}" style="--d:${r.at.toFixed(2)}s"><p class="note k">${esc(el(r.r))}</p><p class="iv-fx">${fx(r.x)}</p></div></div><button class="btn r w" data-z="ok">${m ? 'Próxima pergunta' : 'Sair da grade'}</button></div>`
         : `<h2 class="iv-q">${esc(el(q.q))}</h2><div class="iv-a">${q.a.map((a, j) => `<button class="act" data-z="a:${j}"><b>“${esc(el(a.t))}”</b></button>`).join('')}</div>`;
       app.over.innerHTML = `<div class="res iv" data-pg="${i}${r ? 'r' : ''}"><section class="panel" role="dialog" aria-label="Entrevista ${i}${r ? 'r' : ''}"><p class="iv-h"><b>Entrevista na grade</b><span>${r ? 'Você disse' : `Pergunta ${i + 1} de ${n}`}</span></p>${B}</section></div>`; st.side = $('.res .panel', app.over); $('[data-z]', app.over)?.focus({ preventScroll: true });
     };
     app.over.onclick = e => {
-      const b = e.target.closest('[data-z]'); if (!b || !vivo) return; const [k, v] = b.dataset.z.split(':');
-      if (k === 'a' && !r) { if (performance.now() - t0 < 450) return; /* o toque que fechou a tela anterior não responde por engano */ const a = c.q[0].a[+v]; if (!a) return; const x = Career.answer(w, a.e); c.q.shift(); save(); i++; app.voice.stop(); SFX.ui(); if (a.e.call && w.f[a.e.call]?.look) iv.rival(w.f[a.e.call].look); /* o desafiado aparece na beira da grade */ r = { ...a, x, at: iv.answer(tomDe(a, x), cl(1.5 + el(a.t).length * .04, 2.2, 3.8)) }; draw(); }
-      else if (k === 'ok' && r) { r = null; SFX.ui(); if (c.q.length) { ask(); return draw(); } vivo = 0; app.over.onclick = null; if (!c.next) Career.afterCall(w); c.q = null; save(); fim(1); }
+      const b = e.target.closest('[data-z]'); if (!b || !vivo) return; const [k, v] = b.dataset.z.split(':'), now = e.timeStamp > 0 ? e.timeStamp : performance.now(); /* a hora em que o dedo tocou, não a hora em que a página conseguiu atender: num aparelho engasgado o segundo toque de um toque duplo chega atrasado */
+      if (k === 'a' && !r) { if (now - t0 < 450) return; /* o toque que fechou a tela anterior não responde por engano */ const a = c.q[0].a[+v]; if (!a) return; const x = Career.answer(w, a.e), riv = a.e.call && w.f[a.e.call]?.look; c.q.shift(); m = c.q.length; if (!m) { if (!c.next) Career.afterCall(w); c.q = null; } /* a última resposta já fecha a conta: fechar o jogo na tela da reação não perde a proposta do rival nem deixa a fila presa */ save(); app.voice.stop(); SFX.ui(); if (riv) iv.rival(riv, a.e.call === c.last?.op); /* o desafiado aparece na beira da grade; se é o rival desta luta, ele já está ali dentro e responde de onde está */ r = { ...a, x, t1: now, at: iv.answer(tomDe(a, x), cl(1.5 + el(a.t).length * .04, 2.2, 3.8)) }; draw(); }
+      else if (k === 'ok' && r) {
+        const u = now - r.t1; if (u < 700) return; /* o segundo toque de um toque duplo cai em cima deste botão: não pula a reação */
+        if (!r.ja && u < r.at * 1000) { r.ja = 1; r.t1 = now - 250; $('.iv-r', app.over)?.classList.add('ja'); return; } /* seguiu antes de a torcida reagir: a reação e o que mudou aparecem na hora, e só o toque seguinte segue */
+        r = null; i++; SFX.ui(); if (m) { ask(); return draw(); } vivo = 0; app.over.onclick = null; fim(1);
+      }
     };
     ask(); draw();
   });
