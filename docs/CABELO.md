@@ -332,4 +332,28 @@ node tools/sculpt/hair.mjs m PASTA corte && node tools/sculpt/hair.mjs f PASTA c
 ```
 
 - **O arquivo cresceu mesmo assim**: `assets/human.b64.json` foi de 1.808 KB para 1.854 KB (comprimido, 830 KB para 868 KB). O emagrecimento tirou uns 33 KB e o Topete, o Pompadour e o Low fade sem espelho puseram quase 70 KB (peça sem espelho guarda os dois lados). O tempo de abrir com o processador freado 4 vezes (`node tools/lab/abrir.mjs 4 4`) ficou igual, dentro do ruído da máquina: 3,2 a 3,5 s antes, 2,8 a 3,9 s depois.
-- Continua fraco (gravidade 1, não mexido para não arriscar os três cortes aprovados): a faixa de trás do Moicano, vista de quina, aparece como um fio fino ao lado da orelha; no cabelo preto, as faces do alto de trás viradas para o refletor ficam cinza-claro (Americano e Moicano); o Mid fade de costas em cabelo preto tem blocos atravessados; Cacheado comprido homem ficou em 1.510 triângulos; com a faixa na cabeça, o Moicano loiro em pele escura mostra um pouco de pele logo acima da faixa, atrás; Mid fade e Pompadour têm um ou dois furinhos de poucos pixels vistos de muito perto.
+- Continua fraco (gravidade 1, não mexido para não arriscar os três cortes aprovados; o fio fino do Moicano e a pele acima da faixa foram consertados depois, veja a seção seguinte): a faixa de trás do Moicano, vista de quina, aparece como um fio fino ao lado da orelha; no cabelo preto, as faces do alto de trás viradas para o refletor ficam cinza-claro (Americano e Moicano); o Mid fade de costas em cabelo preto tem blocos atravessados; Cacheado comprido homem ficou em 1.510 triângulos; com a faixa na cabeça, o Moicano loiro em pele escura mostra um pouco de pele logo acima da faixa, atrás; Mid fade e Pompadour têm um ou dois furinhos de poucos pixels vistos de muito perto.
+
+## Moicano mais baixo (pedido do dono: "de frente tá muito alto, muito inchado")
+
+- **Medir antes de mexer**: `tools/lab/cabelo_alto.py` mede, na foto de frente com cabelo magenta, a altura do topo acima da linha do cabelo dividida pela altura do rosto e a largura do cabelo dividida pela cabeça nas têmporas. O crânio raspado já sobe 0,21 do rosto: o que passa disso é cabelo.
+
+```bash
+node tools/lab/cabelos.mjs SAIDA g=m cortes=raspado,moicano,frohawk,americano "cor=#ff00ff" "vistas=@0:0" w=500 h=800 zoom=1 lado=9 barra=0 sombra=0
+python3 tools/lab/cabelo_alto.py SAIDA_1.jpg raspado,moicano,frohawk,americano 694     # queixo: 694 no homem, 720 na mulher
+```
+
+| Corte | Antes (altura / largura) | Agora |
+| --- | --- | --- |
+| Moicano, homem | 0,61 / 1,14 | 0,38 / 0,99 |
+| Moicano, mulher | 0,62 / 1,15 | 0,40 / 1,03 |
+| Moicano cacheado, homem | 0,46 / 1,18 | 0,39 / 1,11 |
+| Moicano cacheado, mulher | 0,47 / 1,19 | 0,40 / 1,11 |
+| Americano (não mexido) | 0,47 / 1,36 | igual |
+
+- **O que baixou o Moicano** (receita `moicano` em `tools/sculpt/hair.mjs`): a casca do alto foi de 25/41/47/44 mm para 10/14/15/14; o reforço da frente de 13 para 5 mm, e a frente só avança (não sobe); a casca debaixo da franja de 28 para 17 mm (era ela que abria as "asas" na têmpora); as mechas do alto levantam 3 mm (eram 6 a 9) e correm deitadas para a frente; a franja solta cai para a frente e para baixo, sem abrir para os lados. O comprimento (testa até a nuca), a meia-lua e a nuca comprida são os mesmos. Os de crista (clássico, punk, degradê) são altos de propósito e não mudaram.
+- **Fio fino ao lado da orelha**: as mechas da faixa de trás eram abertas por baixo e, de quina pela frente, a gente via o lado de dentro delas (o jogo só desenha a face de fora): sobravam lascas finas. Agora essas levas são fechadas por baixo (`closed: 1`) e atrás da orelha aparece massa cheia.
+- **Faixa na cabeça com o Moicano** (`js/gfx/hair.js`): o cabelo apertado pela faixa ficava exatamente na altura da pele esculpida, e a pele de verdade da cabeça passava na frente: abria um clarão de pele acima da faixa, que gritava no cabelo loiro em pele escura. Agora, fora da faixa, o cabelo apertado fica de 4 a 9 mm por cima da pele (só afunda debaixo do pano). Os pontos de face que tem ponto acima e abaixo da faixa continuam rentes, senão a aresta passa por cima do pano.
+- Listas de faces escondidas refeitas: Moicano `min=32` (1.495 homem, 1.439 mulher), Moicano cacheado `min=2` (1.340 / 1.324). Inteiro contra magro em 10 vistas e 4 cores: 63 e 263 pixels diferentes em 6,6 milhões.
+- **Low fade continua sem espelho**: testei voltar ao espelhado de antes. Poupa só 15 KB (0,8% do arquivo) e traz de volta a emenda no meio da testa.
+- **Não feito**: visto de uns 28 graus de baixo, o Americano e o Mid fade ainda mostram o fundo entre a testa e a franja (o Moicano novo não mostra mais). A causa é a ponta aberta das mechas soltas; fechar a ponta traz de volta a sombra serrilhada na testa. O conserto certo é pôr as faces de baixo num segundo material que não projeta sombra (`shadowSide`), em `js/gfx/human.js`.
