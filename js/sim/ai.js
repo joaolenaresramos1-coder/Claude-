@@ -31,14 +31,17 @@ export class AI {
   pickStrike(d) {
     const { me, op, p, R } = this, hurtLeg = 1 - Math.min(op.hp.legL, op.hp.legR) / 100, sPun = me.A('box') / 70, sK = me.A('kick') / 70, lh = me.legHurt(); const w = {};
     const T = R.w({ head: p.head * (op.rock > 0 ? 2.5 : 1), body: p.body * (1 + (1 - op.hp.body / 100) * .5), leg: p.leg * (1 + hurtLeg * .8) * (op.rock > 0 ? .2 : 1) }), k = p.kick * sK * (1 - lh * .7), pu = (1 - p.kick) * sPun, pw = p.power;
-    if (me.dom || me.ban) return this.pickKnown(T, d, pu, k, pw); if (T === 'leg') return R.w({ lkR: .65, lkL: .35 }); if (T === 'head') Object.assign(w, { jab: pu * lerp(3.2, .9, pw), cross: pu * 2, hookL: pu * lerp(1.1, 1.9, pw) * (d < 1.15 ? 1 : .3), hookR: pu * lerp(.3, 1.9, pw), upR: pu * (d < 1.05 ? 1 : .1), upL: pu * (d < 1 ? .6 : .05), hkR: k * lerp(.35, .9, pw), hkL: k * .35, elbow: d < .92 ? pu * .8 : 0 });
+    if (me.dom || me.ban) return this.pickKnown(T, d, pu, k, pw); if (T === 'leg') return R.w({ lkR: .65, lkL: .35 }); if (T === 'head') Object.assign(w, { jab: pu * lerp(3.2, .9, pw), cross: pu * 2, hookL: pu * lerp(1.1, 1.9, pw) * (d < 1.15 ? 1 : .3), hookR: pu * lerp(.3, 1.9, pw), upR: pu * (d < 1.05 ? 1 : .1), upL: pu * (d < 1 ? .6 : .05), hkR: k * lerp(.35, .9, pw), hkL: k * .35, elbow: d < .92 ? pu * .8 : 0, ...this.rare(d, pu, k, pw) });
     else Object.assign(w, { bJab: pu * .7, bCross: pu * 1.1, bHookL: pu * (d < 1.1 ? 1.5 : .2), bHookR: pu * (d < 1.1 ? 1 : .2), bkR: k * 1.5, bkL: k * .8, teep: k * lerp(.3, 1.6, p.range), teepL: k * .5, side: k * .4, kneeB: d < 1.02 ? k * (.7 + p.clinch * 1.5) : 0 /* colado: joelhada no lugar do chute que não cabe */ });
     return R.w(w);
   }
+  /** golpes especiais na cabeça (giratório): pouco, só para abrir o ataque (nunca emendado: a sequência escolhe com d = 1), com fôlego, na distância do golpe e sem o rival batendo. Mais no rival balançado e em quem tem estilo para isso */
+  rare(d, pu, k, pw) { const { me, op } = this, ok = !op.act && me.st > 38 && me.rock <= 0, sf = { kbx: 1.7, ko: 1.2, cnt: 1.2, box: .7, mt: .8, sam: .6, wre: .3, bjj: .3 }[me.def.style] ?? 1, hot = op.rock > 0 || op.stun > 0 ? 2 : 1;
+    return { spinF: ok && d > 1.02 && d < 1.5 ? pu * .13 * (.6 + pw) * sf * hot : 0 }; }
   /** lutador de carreira: monta as mesmas listas, tira o que ele não sabe e, se o alvo pedido ficou vazio, bate onde sabe. Jab e direto todo mundo tem */
   pickKnown(T, d, pu, k, pw) {
     const { me, p, R } = this, ok = w => { for (const s in w) if (!me.can(TOF[s]) || !(w[s] > 0)) delete w[s]; return Object.keys(w).length ? w : null; };
-    const L = { leg: () => ({ lkR: .65, lkL: .35 }), head: () => ({ jab: pu * lerp(3.2, .9, pw), cross: pu * 2, hookL: pu * lerp(1.1, 1.9, pw) * (d < 1.15 ? 1 : .3), hookR: pu * lerp(.3, 1.9, pw), upR: pu * (d < 1.05 ? 1 : .1), upL: pu * (d < 1 ? .6 : .05), hkR: k * lerp(.35, .9, pw), hkL: k * .35, elbow: d < .92 ? pu * .8 : 0 }), body: () => ({ bJab: pu * .7, bCross: pu * 1.1, bHookL: pu * (d < 1.1 ? 1.5 : .2), bHookR: pu * (d < 1.1 ? 1 : .2), bkR: k * 1.5, bkL: k * .8, teep: k * lerp(.3, 1.6, p.range), teepL: k * .5, side: k * .4, kneeB: d < 1.02 ? k * (.7 + p.clinch * 1.5) : 0 }) };
+    const L = { leg: () => ({ lkR: .65, lkL: .35 }), head: () => ({ jab: pu * lerp(3.2, .9, pw), cross: pu * 2, hookL: pu * lerp(1.1, 1.9, pw) * (d < 1.15 ? 1 : .3), hookR: pu * lerp(.3, 1.9, pw), upR: pu * (d < 1.05 ? 1 : .1), upL: pu * (d < 1 ? .6 : .05), hkR: k * lerp(.35, .9, pw), hkL: k * .35, elbow: d < .92 ? pu * .8 : 0, ...this.rare(d, pu, k, pw) }), body: () => ({ bJab: pu * .7, bCross: pu * 1.1, bHookL: pu * (d < 1.1 ? 1.5 : .2), bHookR: pu * (d < 1.1 ? 1 : .2), bkR: k * 1.5, bkL: k * .8, teep: k * lerp(.3, 1.6, p.range), teepL: k * .5, side: k * .4, kneeB: d < 1.02 ? k * (.7 + p.clinch * 1.5) : 0 }) };
     const w = ok(L[T]()) || ok(L.head()) || ok(L.body()) || ok(L.leg()); return w ? R.w(w) : me.can('jab') ? 'jab' : 'cross';
   }
   decide() {

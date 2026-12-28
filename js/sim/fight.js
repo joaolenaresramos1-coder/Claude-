@@ -56,6 +56,7 @@ export class Fight {
   alt(f, id) {
     if (this.mode !== 'stand') return id; const d = this.dist();
     if ((id === 'bkL' || id === 'bkR') && d < this.gap + .16 && f.can(TOF.kneeB)) return 'kneeB';
+    if (id === 'spinF' && !f.can(TOF.spinF)) return 'hookL'; /* quem não sabe o giratório (ou a liga proíbe) solta o golpe que o botão dava antes */
     return id;
   }
   strike(f, id, o = {}) {
@@ -144,7 +145,7 @@ export class Fight {
       if (A.k === 'str') {
         if (A.off === undefined && !A.feint && this.mode === 'stand' && T >= A.s.hit * .35) A.off = this.R.p(this.acc(f, o, A.s)) ? 0 : 1; /* já sai torto ou certo: o corpo mostra */
         if (!A.done && T >= A.s.hit) { A.done = true; if (A.sp !== A.sp0) { A.sp = A.sp0; A.t = T / A.sp; } /* só a subida é lenta */ if (A.feint) f.act = null; else this.resolve(f, o, A); }
-        if (f.act === A && (T >= A.s.end || (A.done && f.q && this.mode === 'stand' && f.dom && !f.can(f.combo >= 2 ? 'combo' : 'onetwo') ? false : A.done && f.q && T >= A.s.hit + (A.s.end - A.s.hit) * this.flow(A.s, STR[f.q.id])))) { f.act = null; f.lastStr = 0; f.gpT = this.t; }
+        if (f.act === A && (T >= A.s.end || (A.done && f.q && this.mode === 'stand' && f.dom && !f.can(f.combo >= 2 ? 'combo' : 'onetwo') ? false : A.done && f.q && T >= A.s.hit + (A.s.end - A.s.hit) * this.flow(A.s, STR[f.q.id])))) { f.act = null; f.lastStr = 0; f.gpT = this.t; if (A.miss && A.s.open) f.stun = Math.max(f.stun, A.s.open); /* giratório ou voador que errou: fica um instante sem defesa (de costas, ou caindo do pulo) */ }
       }
       else if (A.k === 'td') { if (!A.done && T >= A.hit) { A.done = true; this.resolveTD(f, o, A); } if (f.act === A && T >= A.end) f.act = null; }
       else if (A.k === 'cl') { if (!A.done && T >= A.hit) { A.done = true; if (this.dist() < 1.15 && !(o.act?.k === 'str' && o.act.s.type === 'push')) { const p = clamp(.62 + (f.A('cli') - o.A('cli')) * .006 + (o.act ? .15 : 0) - (o.lean.b > .5 ? .5 : 0) - (o.mv.f < -.4 ? .22 : 0) - f.raw('clinch') * .18, .1, .95); if (this.R.p(p)) { this.mode = 'grap'; this.pos = 'clinch'; this.top = f.i; this.posT = 0; f.add('clinch'); f.used('clinch'); for (const g of this.f) g.act = g.q = null; this.sep(.62); this.emit('pos', { pos: 'clinch', top: f.i }); } } } if (f.act === A && T >= A.end) f.act = null; }
@@ -193,7 +194,7 @@ export class Fight {
   acc(f, o, s) { const kick = s.limb === 'foot' || s.type === 'knee'; return clamp(.86 + (f.A(kick ? 'kick' : 'box') - o.A('def')) * .0035 - f.fat * .14 + (o.stun > 0 || o.rock > 0 ? .15 : 0) - (s.type === 'hkick' ? .1 : 0) - f.blind * .18 - clamp(Math.hypot(o.vx, o.vz) - .7, 0, 1) * .10 - (f.act?.rw || 0) * (.04 + f.fat * .12), .42, .97); }
   /** em que ponto da volta o próximo golpe da combinação já pode sair */
   flow(a, b) { const k = q => q.limb === 'foot' || q.limb === 'knee'; return k(a) ? .78 : a.side === b.side ? .72 : k(b) ? .5 : .36; }
-  miss(f, o, s, why) { if (why === 'slip') { o.add('evaded'); o.used('slip'); this.drain(f, s.st * .5); } this.emit('miss', { f: f.i, o: o.i, s: s.id, why }); }
+  miss(f, o, s, why) { if (f.act?.s === s) f.act.miss = 1; if (why === 'slip') { o.add('evaded'); o.used('slip'); this.drain(f, s.st * .5); } this.emit('miss', { f: f.i, o: o.i, s: s.id, why }); }
   hurtLeg(o, side, v, f, s) { const k = 'leg' + side; o.hp[k] -= v; o.mx[k] = Math.max(15, o.mx[k] - v * .62); if (o.hp[k] <= 5) { o.hp[k] = 12; if (f) { return this.knock(f, o, s, false, true); } } return false; }
   hurtHead(f, o, s, dm, why) {
     const R = this.R, v = dm * lerp(1.2, .72, o.A('chin') / 100), fx = {}; o.hp.head -= v; o.mx.head = Math.max(20, o.mx.head - v * .34);
