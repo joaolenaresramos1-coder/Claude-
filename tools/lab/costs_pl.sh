@@ -1,0 +1,6 @@
+# costs_pl.sh [filtro] : custo de todas as trocas no par pesado contra leve (118 kg e 1,93 m contra 66 kg e 1,70 m); imprime as acima de 4 e grava tools/lab/saida/costs_pl.json
+# PAR='{"a":{...},"b":{...}}' troca o par; PRE='st.duo.ftw=0' roda código antes (como no costs.mjs); TMO=segundos de cada parte
+. "$(dirname "$0")/base.sh"; J=${PAR:-'{"a":{"h":1.93,"kg":118,"reach":1.99},"b":{"h":1.70,"kg":66,"reach":1.72}}'}; export TMO=${TMO:-400}
+rm -f $S/costs_pl_?.json; for i in 0 1 2; do TG=pl_ node $LAB/costs.mjs $i 3 "$J" "$1" > /dev/null 2>&1 & done; wait
+for i in 0 1 2; do [ -f $S/costs_pl_$i.json ] || TG=pl_ node $LAB/costs.mjs $i 3 "$J" "$1" > /dev/null 2>&1; done
+node -e 'const fs=require("fs"),S=process.argv[1],A=[0,1,2].flatMap(i=>{try{return JSON.parse(fs.readFileSync(S+"/costs_pl_"+i+".json"))}catch{console.log("parte "+i+" sem resultado (normal quando o filtro deixa a parte vazia)");return[]}});fs.writeFileSync(S+"/costs_pl.json",JSON.stringify(A));A.sort((a,b)=>b.m-a.m);console.log(A.length+" trocas; acima de 4: "+A.filter(q=>q.m>4).length+"; acima de 6: "+A.filter(q=>q.m>6).length);for(const q of A.filter(q=>q.m>4))console.log(q.k.padEnd(28)+q.m.toFixed(1).padStart(5)+" t"+q.t.toFixed(2)+" p"+q.p.toFixed(2))' $S
