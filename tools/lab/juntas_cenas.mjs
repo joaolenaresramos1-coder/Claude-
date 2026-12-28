@@ -1,5 +1,5 @@
 // juntas_cenas.mjs tipo [tipo ...] : imprime a lista de cenas (JSON) para o medidor de juntas (tests/juntas.js, opção "cenas" do tests/film.mjs). Usado por juntas.sh.
-// tipos: lutas:21,33,7[:segundos]  golpes[:kneeB,spinF,...]  trocas  fins  clinch  chao  botes  nocautes  entrada  festa  intervalo  calibra   (cenas = todos menos lutas e calibra)
+// tipos: lutas:21,33,7[:segundos]  golpes[:kneeB,spinF,...]  trocas  fins  clinch  chao  botes  nocautes  entrada  festa  intervalo  entrevista  calibra   (cenas = todos menos lutas e calibra)
 // cada cena começa uma luta nova, por isso pode ser medida e fotografada sozinha. env PAR='{"a":{...},"b":{...}}' troca os corpos (tools/lab/pares.sh)
 import { execFileSync } from 'child_process'; import { fileURLToPath } from 'url'; import path from 'path'; import { POS, STANDP, CLST } from '../../js/sim/data.js';
 const LAB = path.dirname(fileURLToPath(import.meta.url)), gen = (f, a, env = {}) => JSON.parse(execFileSync('node', [path.join(LAB, f), ...a.map(String)], { env: { ...process.env, ...env } }).toString());
@@ -42,6 +42,9 @@ const T = {
   },
   intervalo() { // o fim do round e a decisão acontecem dentro do trecho medido, para o medidor ver a troca de fase (corte de cena)
     L.push({ nome: 'intervalo no banco', seed: 21, t0: 0.5, until: 'F.t > 2.5', cada: 'if (!F.__e && F.t > 2.8) { F.__e = 1; F.endRound(); }', banco: 9, juntas: 12 }); L.push({ nome: 'decisão dos juízes', seed: 21, t0: 0.5, until: 'F.t > 2.5', cada: 'if (!F.__e && F.t > 2.8) { F.__e = 1; F.round = F.o.rounds; F.endRound(); }', juntas: 16, fim: 14, juiz: 1 }); },
+  entrevista() { // a entrevista no centro da grade (js/gfx/interview.js): o lutador ouve e responde com cada gesto e o apresentador (medido como E0) leva o microfone de uma boca à outra
+    const iv = (tp, win, gs) => `if (!F.__iv && st.ph === 'verdict' && st.pt > 1.2) { F.f[${win ? 0 : 1}].def.temper = '${tp}'; const v = F.__iv = st.talk({ i: ${win ? 0 : 1} }); st.walk = [v.h]; F.__n = 0; F.__u = 0; v.ask(2.0, 1); } else if (F.__iv && !F.__iv.dead) { const v = F.__iv, G = ${JSON.stringify(gs)}; F.__u += 1 / 60; if (F.__u > 3.2 && F.__n < G.length * 2) { if (F.__n % 2 === 0) v.answer({ gest: G[F.__n >> 1], crowd: 'palmas' }, 2.6); else v.ask(1.6, 0); F.__n++; F.__u = F.__n % 2 ? -.9 : .9; } }`;
+    for (const [tp, win] of [['loud', 1], ['wild', 1], ['hum', 1], ['cool', 1], ['loud', 0]]) L.push({ nome: `entrevista ${tp} ${win ? 'venceu' : 'perdeu'}`, seed: sd, pre: kd('cross', 1), cada: iv(tp, win, win ? ['provoca', 'agradece', 'fama', 'calma'] : ['provoca', 'agradece', 'calma']), juntas: 40, fim: 38 }); },
 };
 for (const a of process.argv.slice(2)) { const [t, x, y] = a.split(':'); if (t === 'cenas') for (const k in T) { if (k !== 'lutas' && k !== 'calibra') T[k](); } else if (T[t]) T[t](x, y); else { console.error('tipo desconhecido: ' + t); process.exit(1); } }
 const par = JSON.parse(process.env.PAR || '{}'); for (const c of L) { if (par.a) c.a = { ...par.a, ...c.a }; if (par.b) c.b = { ...par.b, ...c.b }; }
