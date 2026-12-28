@@ -115,7 +115,7 @@ export function tomDe(a, x = {}) {
 
 // ---------- a cena ----------
 export class Interview {
-  /** o: { i: quem é entrevistado (o lutador de quem joga), onEnd } */
+  /** o: { i: quem é entrevistado (o lutador de quem joga), onEnd, onReact(k): a torcida reagiu (a tela mostra a reação escrita) } */
   constructor(st, o = {}) {
     const s = this.s = st, A = this.A = s.arena, F = s.F, i = this.i = o.i ?? Math.max(0, s.o.human), me = this.me = s.views[i], op = this.op = s.views[1 - i], R = s.ref, lose = this.lose = F.res.w === 1 - i, draw = this.draw = F.res.w < 0 /* empate: nem cabeça baixa nem festa */, n = this.n = V(-A.D.x, 0, -A.D.z), yn = this.yn = Math.atan2(n.x, n.z), L = this.L = left(yn), prod = A.A.prod | 0;
     this.o = o; this.t = 0; this.todo = []; this.mode = 'two'; this.shot = { p: V(), t: V(), fov: 36, cut: 1, k: 5 }; this.kt = 0; this.dead = 0; this.cz = 0;
@@ -152,7 +152,7 @@ export class Interview {
   }
   /** a torcida reage: som, braços na arquibancada e um corte curto para ela */
   react(k, quick) {
-    this.pend = null; const A = this.A, q = this.lose ? .6 : this.draw ? .8 : 1, c = this.c; if (k === 'vaia') { SFX.boo(.9 * q); A.cheer = .35; } else if (k === 'riso') { CROWD.riso(q); A.cheer = .5; } else if (k === 'coro') { SFX.roar(1.1 * q); CROWD.coro(q); A.cheer = 1; } else if (k === 'ooh') { SFX.ooh(); SFX.roar(.75 * q); A.cheer = .8; } else if (k === 'grito') { SFX.roar(1.05 * q); A.cheer = .95; } else { CROWD.palmas(q); A.cheer = .55; }
+    this.pend = null; this.o.onReact?.(k); const A = this.A, q = this.lose ? .6 : this.draw ? .8 : 1, c = this.c; if (k === 'vaia') { SFX.boo(.9 * q); A.cheer = .35; } else if (k === 'riso') { CROWD.riso(q); A.cheer = .5; } else if (k === 'coro') { SFX.roar(1.1 * q); CROWD.coro(q); A.cheer = 1; } else if (k === 'ooh') { SFX.ooh(); SFX.roar(.75 * q); A.cheer = .8; } else if (k === 'grito') { SFX.roar(1.05 * q); A.cheer = .95; } else { CROWD.palmas(q); A.cheer = .55; }
     this.last = k; if (k !== 'vaia' && c.show.id !== 'aplaude') { c.show.start('pose', 'aplaude', { blend: .4 }); this.later(2.6, () => c.show.start('pose', 'parado', { blend: .5 })); } if (this.rv && !this.rg.on) { this.rg.on = 1; this.rg.t0 = this.rv.show.t + (quick ? 0 : .45); if (!quick) { this.later(.5, () => this.cut('rival')); this.later(3.3, () => this.cut('two')); } } /* o rival responde: a câmera vai para ele */ else if (!quick && (k !== 'palmas' || !this.lose)) { this.later(.55, () => { if (k !== 'vaia') A.cheer = Math.max(A.cheer, .85); /* braços já no alto quando a câmera chega */ this.cut('crowd'); }); this.later(1.75, () => this.cut('two')); }
   }
   /** a resposta chamou um rival: ele aparece na beira da grade, de roupa comum, e a reação corta para ele no lugar da arquibancada. look: aparência dele (def.look); same: é o oponente desta luta */
