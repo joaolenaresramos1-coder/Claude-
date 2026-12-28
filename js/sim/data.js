@@ -29,7 +29,7 @@ export const STR = {
   spinK: s('Chute giratório', 'R', 'foot', 'body', 'push', .50, 1.08, 1.50, 9.6, 5.6, 'sideR', { push: 1.1, open: .4, nv: 1 }),
   /* voadores: saem do passo rápido para a frente. fly: quem erra cai do pulo sem base e entrega a queda */
   super: s('Soco voador', 'R', 'hand', 'head', 'str', .40, .90, 1.62, 7.4, 4.8, 'cross', { fly: 1, open: .3, nv: 1 }),
-  flyK: s('Joelhada voadora', 'R', 'knee', 'head', 'up', .40, .96, 1.30, 9.2, 6.4, 'knee', { fly: 1, open: .45, nv: 1 }),
+  flyK: s('Joelhada voadora', 'R', 'knee', 'head', 'up', .40, .96, 1.30, 9.2, 6.4, 'knee', { fly: 1, open: .45, nv: 1, cl: .16 /* o pulo fecha até quase colar (distância mínima dos dois + isto): o joelho tem de chegar no queixo */ }),
   // clinch
   cKnee: s('Joelhada no corpo', 'R', 'knee', 'body', 'cl', .30, .72, 9, 5.6, 3.4, 'knee'), cKneeH: s('Joelhada na cabeça', 'R', 'knee', 'head', 'cl', .36, .86, 9, 9.0, 4.4, 'knee'),
   cElbow: s('Cotovelada no clinch', 'R', 'elbow', 'head', 'cl', .30, .70, 9, 4.6, 2.6, 'celbow', { cut: 3 }), cPunch: s('Soco curto', 'L', 'hand', 'body', 'cl', .28, .60, 9, 2.6, 1.7, 'cpunch'),
