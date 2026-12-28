@@ -25,7 +25,8 @@ export class Input {
   /** esquece o que foi apertado antes; botão que ainda está preso não conta de novo */
   clear() { this.mash = this.mh = 0; this.hit = {}; this.ph = {}; this.d = {}; this.seen = Pad.n.slice(); }
 }
-export function pickStrike(limb, q, e, b) { if (limb === 0) return b ? (q ? 'bHookL' : 'bJab') : q && e ? 'spinF' : q ? 'hookL' : e ? 'upL' : 'jab'; if (limb === 1) return b ? (q ? 'bHookR' : 'bCross') : q && e ? 'elbow' : q ? 'hookR' : e ? 'upR' : 'cross'; if (limb === 2) return q ? 'hkL' : b ? 'bkL' : e ? 'teepL' : 'lkL'; return q && b ? 'spinK' : q ? 'hkR' : b && e ? 'side' : b ? 'bkR' : e ? 'teep' : 'lkR'; }
+/** me: quem bate. Quem não sabe o giratório (ou a liga proíbe) solta o golpe que os botões davam antes */
+export function pickStrike(limb, q, e, b, me) { const sabe = t => !me || me.can(t); if (limb === 0) return b ? (q ? 'bHookL' : 'bJab') : q && e && sabe('spinF') ? 'spinF' : q ? 'hookL' : e ? 'upL' : 'jab'; if (limb === 1) return b ? (q ? 'bHookR' : 'bCross') : q && e ? 'elbow' : q ? 'hookR' : e ? 'upR' : 'cross'; if (limb === 2) return q ? 'hkL' : b ? 'bkL' : e ? 'teepL' : 'lkL'; return q && b && sabe('spinK') ? 'spinK' : q ? 'hkR' : b && e ? 'side' : b ? 'bkR' : e ? 'teep' : 'lkR'; }
 /** na finalização qualquer botão serve */
 const MASH = ['block', 'p1', 'p2', 'k1', 'k2', 'sub', 'sub2', 'hook', 'upper', 'body', 'td', 'clinch'];
 export class Human {
@@ -38,6 +39,6 @@ export class Human {
     if (F.mode === 'grap') { me.mv = { f: 0, s: 0 }; me.wl = { x: 0, y: 0, b: 0 }; me.wantBlock = D('block') ? (D('body') ? 2 : 1) : 0; const d = dir(); if (F.tr) { if (d && F.tr.by !== me.i) F.deny(me, d); strikes(() => { }); n.ph = {}; return; } if (d) F.move(me, d); const S = F.subOpts(me); if (n.take('sub') || n.takeP('upper')) F.submit(me, !n.pad && D('hook') && S[1] ? S[1] : S[0]); if ((n.take('sub2') || n.takeP('hook')) && S[1]) F.submit(me, S[1]); const st = STANDP.includes(F.pos), top = F.isTop(me); strikes(l => F.strike(me, st ? F.clst(me)[l] : top ? ['gHook', 'gPunch', 'gBody', 'gElbow'][l] : 'gUp')); any('td', 'clinch', 'stance'); return; }
     me.mv = { f: ax.y, s: -ax.x }; for (const [k, x, z] of [['up', 0, 1], ['down', 0, -1], ['left', 1, 0], ['right', -1, 0]]) if (n.take('dbl_' + k)) F.dashTo(me, x, z); any('up', 'down', 'left', 'right');
     me.wantBlock = D('block') ? (D('body') ? 2 : 1) : 0; me.wl = { x: -n.hx.x, y: Math.max(0, n.hx.y), b: Math.max(0, -n.hx.y) }; if (this.op.act?.k === 'td' && (n.hx.y > .5 || ax.y < -.5 || (D('block') && D('body')))) F.sprawl(me);
-    strikes(l => F.strike(me, pickStrike(l, D('hook'), D('upper'), D('body')), {})); if (n.take('td')) F.takedown(me, D('hook') ? 'single' : 'double'); if (n.take('clinch')) F.clinch(me); if (n.take('stance') && !me.act) { me.south = !me.south; F.emit('stance', { f: me.i }); } any('sub', 'sub2'); n.ph = {};
+    strikes(l => F.strike(me, pickStrike(l, D('hook'), D('upper'), D('body'), me), {})); if (n.take('td')) F.takedown(me, D('hook') ? 'single' : 'double'); if (n.take('clinch')) F.clinch(me); if (n.take('stance') && !me.act) { me.south = !me.south; F.emit('stance', { f: me.i }); } any('sub', 'sub2'); n.ph = {};
   }
 }

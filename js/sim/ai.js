@@ -38,7 +38,7 @@ export class AI {
   /** golpes especiais na cabeça (giratório): pouco, só para abrir o ataque (nunca emendado: a sequência escolhe com d = 1), com fôlego, na distância do golpe e sem o rival batendo. Mais no rival balançado e em quem tem estilo para isso */
   rare(d, pu, k, pw, body) { const { me, op } = this, ok = !op.act && me.st > 38 && me.rock <= 0, sf = { kbx: 1.7, ko: 1.2, cnt: 1.2, box: .7, mt: .8, sam: .6, wre: .3, bjj: .3 }[me.def.style] ?? 1, hot = op.rock > 0 || op.stun > 0 ? 2 : 1;
     if (body) return { spinK: ok && d > 1.2 && d < 1.75 ? k * .30 * sf * hot : 0 };
-    return { spinF: ok && d > 1.02 && d < 1.5 ? pu * .13 * (.6 + pw) * sf * hot : 0 }; }
+    return { spinF: ok && d > 1.02 && d < 1.5 ? pu * .13 * (.6 + pw) * sf * hot : 0, super: ok && d > 1.4 && d < 2.05 ? pu * .12 * sf * hot : 0, flyK: ok && d > 1.05 && d < 1.5 ? k * (.05 + (op.rock > 0 || op.st < 30 ? .45 : 0)) * sf : 0 /* joelhada voadora: quase só em rival balançado ou sem fôlego */ }; }
   /** lutador de carreira: monta as mesmas listas, tira o que ele não sabe e, se o alvo pedido ficou vazio, bate onde sabe. Jab e direto todo mundo tem */
   pickKnown(T, d, pu, k, pw) {
     const { me, p, R } = this, ok = w => { for (const s in w) if (!me.can(TOF[s]) || !(w[s] > 0)) delete w[s]; return Object.keys(w).length ? w : null; };
@@ -53,6 +53,7 @@ export class AI {
     if (this.ioT <= 0) { this.ioT = R.r(.7, 1.9); this.io = R.r(-.09, .11); } const e = d - want - this.io; let f = Math.abs(e) < .13 ? 0 : clamp((e - Math.sign(e) * .08) * 2.1, -1, 1); if (f > 0) f *= lerp(.30, 1.15, ag); else f *= lerp(.95, .25, ag); if (hot && f > 0 && !this.q.length) f = 0; if (this.retreat > 0) f = -1; if (this.str <= 0) { this.str = R.r(.8, 2.6); this.strafe = R.p(.62) ? R.pick([-1, 1]) : 0; }
     const rr = Math.hypot(me.x, me.z); let s = this.strafe * lerp(.55, .34, ag); if (rr > 3.3 && f < 0) { s = (this.strafe || 1) * .9; f *= .35; } if (!this.q.length || this.retreat > 0) this.wm = { f, s }; else this.wm.s = s * .3; if (this.def > 0 && me.wantBlock) this.wm.f *= .4;
     if (me.act || me.stun > 0) return; if (this.retreat > .2 && op.act && R.p(.12 + p.range * .12)) F.dashTo(me, 0, -1); else if (f > .9 && d > 2.2 && R.p(ag * .08)) F.dashTo(me, 0, 1);
+    /* o rival errou um golpe voador e caiu sem base: é a hora da queda (um sorteio só por erro) */ if (op.offB > 0) { if (!this.ofT && d < 1.5 && me.st > 22 && me.rock <= 0 && me.can('double')) { this.ofT = 1; if (R.p(lerp(.2, .85, me.A('wre') / 100) * (.45 + p.td))) { this.q.length = 0; F.takedown(me, 'double'); this.cool = .8; return; } } } else this.ofT = 0;
     // contra-ataque: na esquiva ou assim que o golpe dele acaba
     if (this.q.length || me.rock > 0) return; const late = op.act?.k === 'str' && op.act.done; if (this.cnt > 0 && d < 1.5 && (!hot || late)) { this.cnt = this.ans = 0; this.def = 0; me.wantBlock = 0; this.q = this.combo(d, true); return; } if (this.ans > 0 && !hot) { this.ans = 0; if (d < 1.5 && !tired) { this.xc++; this.def = Math.min(this.def, .05); this.q = this.combo(d, true).slice(0, 3); return; } }
     // agarrar
