@@ -233,3 +233,9 @@ html.big :is(#ui, #over, #hb, #toast, .bug, .fig, .rg, .wr, .say, .tip, .gr, .lt
 .au-d .fig { visibility: hidden; } @media (max-height: 520px) { .au-d .tip.b, .au-d .tch .tip.b { left: calc(14px + var(--sl)); right: auto; top: auto; bottom: calc(12px + var(--sb)); transform: none; width: auto; max-width: min(560px, calc(100vw - 190px - var(--sl) - var(--sr))); text-align: left; padding: 7px 14px; } }
 /* botões da carreira no toque: 44 px no mínimo */
 html.tc :is(.scr, .modal) :is(.btn, .btn.sm, .chip) { min-height: 44px; }
+/* união: o botão de pular diz a tecla no teclado (no controle o desenho do botão entra no lugar; no toque some) */
+.skip kbd.dk:not(.gb) { background: var(--ink); color: var(--paper); box-shadow: none; margin: 0 8px 0 -6px; min-height: 26px; font-size: 14px; } html.tc .skip kbd.dk:not(.gb) { display: none; }
+/* união: celular deitado. A caixa do passo da aula fica no canto de cima, à direita do placar e estreita: no meio ela tapava a cabeça do parceiro */
+@media (max-height: 520px) { .tch .tip.aup { left: auto; right: calc(8px + var(--sr)); top: calc(46px + var(--st)); transform: none; width: min(300px, 38vw); max-width: none; text-align: left; padding: 6px 10px 7px; } .tch .tip.aup .au-t { font-size: 13px; line-height: 1.22; margin: 2px 0 4px; } .tch .tip.aup .au small { font-size: 10px; } .tch .tip.aup kbd { min-width: 22px; min-height: 22px; font-size: 12px; padding: 0 5px; } }
+/* união: alvos de toque com 44 px no criador e na pausa (cores, barrinhas dos passos, botões de câmera do boneco, barras de arrastar, etiqueta curta). O desenho da barrinha do passo não muda: cresce só a área do dedo */
+html.tc .sw { width: 44px; height: 44px; } html.tc .steps button { height: 44px; padding: 17px 0; margin: -11px 0 -7px; position: relative; z-index: 1; } html.tc .zoomb button { min-height: 44px; } html.tc input[type=range] { height: 44px; } html.tc :is(.scr, .modal) .chip { min-width: 44px; }
