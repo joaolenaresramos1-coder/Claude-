@@ -1,4 +1,4 @@
-// joga a aula no ringue de CADA golpe da árvore (48) com o robô de tests/roteiros/lib/robo_aula.js e confere que toda aula dá para fazer até o fim:
+// joga a aula no ringue de CADA golpe da árvore (53) com o robô de tests/roteiros/lib/robo_aula.js e confere que toda aula dá para fazer até o fim:
 // a demonstração acaba sozinha, cada passo conta, a aula cabe em 4 minutos e a correção sai com número.
 // uso: node tests/ui.mjs tests/roteiros/aulas_todas.js pasta 1280 720      (TECS=lk,double,arm na frente escolhe só alguns; FOTO=1 tira foto de cada passo)
 let er = 0, falhas = 0; p.on('pageerror', e => { er++; console.log('ERRO', e.message.slice(0, 300), (e.stack || '').split('\n').slice(1, 4).join(' | ')); });

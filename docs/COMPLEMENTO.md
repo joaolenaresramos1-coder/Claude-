@@ -62,7 +62,7 @@ Ideias minhas, nada disso foi começado.
 
 **Luta**
 - Encostar o rival na grade: hoje a grade só segura o corpo, sem pose própria. Falta clinch na grade e levantar apoiado nela.
-- Golpes especiais: cotovelada e chute giratórios, soco voador, joelhada voadora.
+- Golpes especiais: os cinco primeiros entraram (seção 5b). Faltam a cotovelada giratória, o chute giratório na cabeça e a joelhada voadora saindo da grade.
 - Por baixo: cotovelada da guarda, chute para cima e mais raspagens.
 - Mais finalizações: omoplata, chave de perna, estrangulamentos de frente.
 - Cansaço visível: respiração, guarda caindo, passo pesado, perna mancando depois de muitos chutes baixos.
@@ -94,6 +94,27 @@ Armadilhas que custaram tempo:
 - No máximo 3 navegadores de teste ao mesmo tempo, senão os tempos estouram.
 - Nas fotos de teste os avisos ficam parados na tela porque o tempo é simulado. Não é defeito.
 
+## 5b. Golpes novos em pé: joelhada, giratórios e voadores
+
+Cinco golpes que saem dos botões de sempre, sem botão novo. Folha de fotos: `python3 tools/lab/folha_golpes.py saida.jpg` (depois de filmar cada um com `cena.sh`, ver abaixo).
+
+| Golpe | Como sai | Risco de quem erra |
+| --- | --- | --- |
+| Joelhada em pé (`kneeB`) | Corpo + chute, colado no rival (o chute não cabe e vira joelhada) | nenhum a mais |
+| Soco giratório (`spinF`) | Gancho + Upper + soco da frente | fica de costas: 0,35 s sem defesa |
+| Chute giratório (`spinK`) | Gancho + Corpo + chute de trás | fica de costas: 0,4 s sem defesa |
+| Soco voador (`super`) | direto no meio do passo rápido para a frente | cai sem base: 1,1 s em que a queda do rival entra muito mais fácil |
+| Joelhada voadora (`flyK`) | chute alto, de perto, no meio do passo rápido para a frente | o mesmo do soco voador |
+
+- **Motor.** As linhas ficam em `STR` (`js/sim/data.js`) com as marcas `nv` (golpe especial: o rival nunca emenda dois), `open` (tempo sem defesa de quem erra), `fly` (voador), `near` (distância da aula) e `arm` (braço que bate quando não é o lado de onde a pancada chega: o soco giratório bate com o braço de trás e chega pelo lado da mão da frente). `alt()` em `js/sim/fight.js` troca o golpe do botão pelo novo (chute no corpo colado, direto e chute alto no passo rápido); a escolha dos dois botões juntos fica em `pickStrike()` de `js/ui/input.js`, que devolve o golpe antigo para quem não sabe o novo. Giratório e voador não emendam em sequência. Quem erra o voador fica com `offB` e `resolveTD` soma 26 pontos para a queda do rival.
+- **Rival.** `rare()` em `js/sim/ai.js`: pouco, só para abrir o ataque, com fôlego, na distância e sem o rival batendo; mais em kickboxer, nocauteador e contragolpeador, e o dobro com o rival balançado. A joelhada voadora quase só em rival balançado ou sem fôlego. Quem vê o rival errar um voador tenta a queda (um sorteio por erro). Conte com `node tools/lab/novos.mjs 40 [ordem|-] [estilo]`: hoje dá perto de 0,9 joelhada, 0,5 soco giratório, 0,3 chute giratório, 0,3 soco voador e 0,2 joelhada voadora por luta, e zero golpe especial logo depois de outro.
+- **Liga amadora.** `ban` da Copa Galpão (`js/world/data.js`) proíbe giratório e voador, além de cotovelada e joelhada na cabeça. O botão volta a dar o golpe de antes.
+- **Carreira.** Cinco técnicas avançadas a mais em `TEC` (53 no total): joelhada em pé e voadora e chute giratório nos chutes, soco giratório e voador no boxe. Quem vem do muay thai já tem a joelhada crua; quem vem do karatê, o chute giratório cru. Dica do treinador e jeito de fazer em `DICA` e `COMO` de `js/ui/aula.js`.
+- **Desenho** (`js/gfx/stand.js`). Giratório (`SPIN`): o quadro inteiro do lutador gira em volta da planta do pé da frente (`turn` diz quantos graus em cada ponto do golpe, `pc` é o pivô); a cabeça olha o rival por cima de um ombro até 62 graus, vira depressa e reencontra por cima do outro (em `face()`); os pés andam com o corpo. O soco completa a volta; o chute vai meia-volta e volta por onde foi, com o tronco deitado para a coxa não passar do limite do quadril. Golpe cortado no meio termina a volta pelo lado mais curto. Voador (`FLY`): o quadril sobe em `hy` e `fly` diz o que cada pé faz no ar (altura, ponta do pé, para trás, giro). A joelhada usa o ramo `knee` de `kickLeg`: o alvo é do joelho, a canela pende.
+- **Primeira pessoa.** A câmera continua olhando o rival enquanto o corpo gira: o horizonte não roda.
+- **Conferir.** `node tests/ui.mjs tests/roteiros/especiais.js pasta 1280 720` joga a lição "Golpes especiais" do treino dos botões só com os botões e confere que cada combinação solta o golpe certo. `bash tools/lab/juntas.sh nome golpes` mede as juntas de cada golpe novo limpo, na guarda e no vento (15 cenas). Filme: `VIEW=lado,frente,fp C=10 bash tools/lab/cena.sh nome def '[["spinF",1.15,{"T":0.95}]]'` (distâncias boas: kneeB 0.82, spinF 1.15, spinK 1.35, super 1.75, flyK 1.4).
+- **O que ainda dá para melhorar.** No soco voador a perna de trás encolhe mais do que estica; o ombro esquerdo torce uns 5 graus além do limite no meio do chute giratório (fora da câmera de quem joga); ninguém jogou os cinco num celular de verdade. O painel inicial conta 6 lições no treino dos botões e agora são 7.
+
 ## 6. Ferramentas de `tools/lab`
 
 Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `rm.jpg`.
@@ -109,6 +130,8 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `mt.sh`, `costs.sh` | medidor da luta inteira; custo de todas as trocas |
 | `cels.mjs`, `cel.mjs` | mede os golpes agarrados em pé, resumo ou quadro a quadro |
 | `dbg.mjs semente de até` | o que a dupla está fazendo a cada quadro |
+| `novos.mjs n [ordem] [estilo]` | conta os golpes novos por luta: quantos saem, entram limpos, param na guarda, erram, e se o rival emenda dois |
+| `juntas.sh nome golpes`, `folha_golpes.py saida.jpg` | juntas de cada golpe novo em pé (limpo, na guarda, no vento); folha de fotos dos cinco em três momentos |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
 
 ## 6b. Arenas: como cada lugar é montado
@@ -182,7 +205,7 @@ Guia completo em `docs/CABELO.md`. O resumo:
 ## 9. Carreira: o lutador novo sabe poucos golpes e aprende
 
 - **Onde fica.** Cada lutador da carreira tem `dom = { técnica: 0 a 100 }` na ficha (vai no save). Abaixo de 40 o golpe não sai e o botão de toque some; de 40 a 69 sai cru (10% a 25% mais lento, gasta mais fôlego, piora cansado); com 70 está afiado. **Sem `dom` o lutador sabe tudo afiado**: elenco, lutar agora, academia, treino dos botões e carreira salva antes disso continuam iguais.
-- **A lista.** `TEC`, `TOF` e `OPTT` no fim de `js/sim/data.js`: 48 técnicas em boxe, chutes e clinch, quedas e jiu-jitsu, três degraus. Intermediário pede o fundamento afiado; avançado pede o intermediário afiado e o treinador da área ou um camp.
+- **A lista.** `TEC`, `TOF` e `OPTT` no fim de `js/sim/data.js`: 53 técnicas em boxe, chutes e clinch, quedas e jiu-jitsu, três degraus. Intermediário pede o fundamento afiado; avançado pede o intermediário afiado e o treinador da área ou um camp.
 - **Aprender.** `js/world/golpes.js`: começo por origem, aula (ação da semana, um golpe escolhido na aba Golpes, jogada no ringue ou deixada com o treinador), treino da modalidade (leva junto o que está em andamento), sparring e luta (pelo que deu certo). **Cada golpe tem uma aula por semana** (`c.au`) e repetir o treino da mesma modalidade na semana ensina metade, depois um quarto (`c.tr`, `Golpes.repete`): um fundamento novo afia em 4 a 6 semanas, o avançado leva meses.
 - **Na luta.** `Fighter.can()` e `raw()` em `js/sim/fight.js`; a IA escolhe só entre o que sabe (`pickKnown` em `js/sim/ai.js`). O rival novato também tem ficha. Ninguém fica sem resposta: jab, direto, bloquear, levantar, escapar de finalização e defender queda existem desde o começo.
 - **Conferir.** `node tests/golpes.mjs 40` (regras e equilíbrio de cada origem contra os primeiros rivais), `node tests/world.mjs 7 carreira` (ritmo em 3 anos; `antiga` = carreira sem ficha) e `node tests/ui.mjs tests/roteiros/golpes.js pasta 1280 720` (tela, toque com `800 380 1`, luta jogada e save antigo).
@@ -214,7 +237,7 @@ Mapa curto das seções 8 e 9, para achar rápido.
 
 | Assunto | Onde fica |
 | --- | --- |
-| Lista dos 48 golpes, degraus e pré-requisitos | `TEC`, `TOF`, `OPTT` no fim de `js/sim/data.js` |
+| Lista dos 53 golpes, degraus e pré-requisitos | `TEC`, `TOF`, `OPTT` no fim de `js/sim/data.js` |
 | Saber ou não saber na luta (não sai, sai cru, afiado, proibido pela liga) | `Fighter.can()`, `raw()`, `ban` em `js/sim/fight.js`; a IA em `pickKnown` de `js/sim/ai.js`; botão de toque some em `tickTouch` de `js/ui/hud.js` |
 | Quanto cada coisa ensina | `js/world/golpes.js` (`AULA` 18, `TREINO` 4, `aula`, `treino`, `luta`, `feita`, `repete`, `nota`) |
 | Aula no ringue, treino jogado, aula zero | `js/ui/aula.js`; parceiro em `Dummy` de `js/ui/learn.js`; robô de teste em `tests/roteiros/lib/robo_aula.js` |
@@ -249,7 +272,7 @@ Mapa curto das seções 8 e 9, para achar rápido.
 | `node tests/revisao_carreira.mjs 40 20` | ritmo de afiar golpe e vitórias por liga em 40 carreiras |
 | `node tests/ui.mjs tests/roteiros/carreira_consertos.js pasta 1280 720` (e `800 380 1`, `390 780 1`) | inscrição, demonstração, botões da aula, uma aula por semana, entrevista, cinturão vago, relógio |
 | `node tests/ui.mjs tests/roteiros/golpes.js pasta 1280 720` | aba Golpes, luta com poucos golpes, save antigo |
-| `node tests/ui.mjs tests/roteiros/aula.js pasta 800 380 1` e `aulas_todas.js pasta 1280 720` | aula zero, aula, treino e sparring jogados; as 48 aulas fecham |
+| `node tests/ui.mjs tests/roteiros/aula.js pasta 800 380 1` e `aulas_todas.js pasta 1280 720` | aula zero, aula, treino e sparring jogados; as 53 aulas fecham |
 | `node tests/ui.mjs tests/roteiros/ligas.js pasta 1280 720` | a escada inteira na tela, luta amadora de verdade, save antigo |
 | `ORG=box node tests/ui.mjs tests/roteiros/revisao_carreira.js pasta 1280 720`, `revisao_detalhes.js`, `revisao_controle.js` | os roteiros do revisor (criador até a primeira luta; detalhes; controle) |
 
