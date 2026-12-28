@@ -46,6 +46,7 @@ python3 -m http.server 8080                                           # joga em 
 | `node tests/ui.mjs tests/roteiros/resposta.js pasta 1280 720` | cada desfecho de golpe responde por som, câmera, partícula, corpo e vibração |
 | `node tests/ui.mjs tests/roteiros/cabelo.js pasta 1280 720` | aba Cabelo do criador (corte, degradê, risco), com foto |
 | `node tests/ui.mjs tests/roteiros/ligacao.js pasta 1280 720` | o que se escolhe nas telas chega na luta: jeito de andar e ritual do criador, ingresso que enche a casa, rivalidade sem toque de luvas |
+| `node tests/ui.mjs tests/roteiros/entrevista.js pasta 1280 720` | a entrevista no centro da grade depois da luta jogada da carreira: toque e controle, cada resposta entra uma vez só, fechar e voltar, três lutas seguidas sem pesar (também `800 380 1` e `390 844 1`; uns minutos) |
 | `node tests/ui.mjs tests/roteiros/ligas.js pasta 800 380 1` | a escada de ligas da carreira, do amador de bairro até a Na Grade, com foto (uns minutos) |
 | `node tests/ui.mjs tests/roteiros/aula.js pasta 800 380 1` | a aula jogada no ringue, o treino e o sparring da carreira (troque por `golpes.js` para a aba Golpes e a luta só com o que ele sabe) |
 | `node tests/golpes.mjs 40` | regras dos golpes aprendidos e equilíbrio do novato de cada origem |
@@ -70,6 +71,7 @@ python3 -m http.server 8080                                           # joga em 
 | Cabelo (65 cortes, degradê, risco, mechas) | `js/gfx/hair.js`, `tools/sculpt/hair.mjs`, `hairkit.mjs`; guia em `docs/CABELO.md` |
 | Arenas e torcida | `js/gfx/arena.js`, `places.js`, `crowd.js` |
 | Câmera, juiz, entrada, comemoração | `js/gfx/stage.js`, `show.js`, `entrance.js`, `cast.js` (equipe, cinegrafista, bandeira) |
+| Entrevista no centro da grade | `js/gfx/interview.js` (cena), `js/ui/entrevista.js` (painel e respostas); seção 6f do complemento |
 | Telas e botões | `js/ui`, `css/game.css` |
 | Carreira e academia | `js/world` (ligas em `data.js`, golpes aprendidos em `golpes.js`), `js/ui/career.js`, `aula.js` (aula no ringue), `gym.js`; mapa nas seções 9 a 11 do complemento |
 
