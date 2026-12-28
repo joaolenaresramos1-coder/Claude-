@@ -106,6 +106,9 @@ for k,x in enumerate(IT):
             if N and N[0][0]<4:place(C[j],C[j+1],s,N[0][1]+.15,f.replace('~',''))
             else:place(C[j],C[j+1],s,ss,f,2 if j%2 else 0,skip=(C[j]-C[0])+1.)
 for i,o in enumerate(sh):o['i']=i
+PT={('rio', 6316.233):(.07,.97),('u67', 2532.9):(.07,.97),('like', 91.497):(.07,.97),('like', 127.83):(.07,.97),('u64',228.233):(.33,.78),('sho',4819.9):(.1,.8),('p25',184.0):(.08,1),('hof',21.23):(.05,.94),('hof',1.083):(.05,.94),('rio',7926.66):(0,.78),('like',51.59):(0,.88),('like',20.13):(0,.82),('prom',2.79):(0,.93)}
+for o in sh:
+    if (o['src'],o['st']) in PT:a_,b_=PT[o['src'],o['st']];o['st']=round(o['st']+a_,3);o['v']=round(o['v']*b_,3)
 for u,v in zip(sh,sh[1:]):
     if abs(u['b']-v['a'])>.001:print('BURACO',u,v)
 json.dump(sh,open('sh.json','w'));d=np.array([o['b']-o['a'] for o in sh])

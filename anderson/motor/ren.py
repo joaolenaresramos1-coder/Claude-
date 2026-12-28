@@ -8,11 +8,12 @@ W,H,FPS=1920,1080,30
 RED=(226,24,28);WH=(255,255,255);GY=(205,205,205)
 tl=json.load(open('tl.json'));IT=tl['it'];END=tl['END'];SHT=json.load(open('sh.json'))
 E7=(1240,698,20,11)
-CR=dict(belf=(1880,1058,20,11),wei=(1880,1058,20,11),w2=(1880,1058,20,11),fin=(1880,1058,20,11),top=(1880,1058,20,11),hof=(1880,1058,20,11),u64=E7,u67=E7,u73=E7,u77=E7,u82=E7,u90=E7,u97=E7,pr=E7,mino=E7,grif=E7,prom=E7,b1=E7,b2=E7,b6=E7,b8=E7,b10=E7,b11=E7,b13=E7,b16=E7,rio=(770,433,30,46),p25=(600,337,23,60),p26=(600,337,20,62),p21=(590,332,17,62),sho=(440,247,10,70),fry=(300,169,8,46),box=(300,169,14,50),taty=(600,337,20,60),wm=(780,439,20,40),sem=(1540,866,190,0),like=(832,468,10,6))
+CR=dict(belf=(1880,1058,20,11),wei=(1880,1058,20,11),w2=(1880,1058,20,11),fin=(1880,1058,20,11),top=(1880,1058,20,11),hof=(1880,1058,20,11),u64=E7,u67=E7,u73=E7,u77=E7,u82=E7,u90=E7,u97=E7,pr=E7,mino=E7,grif=E7,prom=E7,b1=E7,b2=E7,b6=E7,b8=E7,b10=E7,b11=E7,b13=E7,b16=E7,rio=(770,433,30,46),p25=(600,337,23,60),p26=(600,337,20,62),p21=(590,332,17,62),sho=(440,247,10,36),fry=(300,169,8,20),box=(300,169,14,50),taty=(600,337,20,60),wm=(780,439,20,40),sem=(1540,866,190,0),like=(832,468,10,6))
 def crop(s,t):
-    if s=='fin' and t<27.5:return (1400,788,260,100)
+    if s=='fin' and t<27.5:return (1400,788,260,50)
     if s=='pr' and t<28:return (960,540,0,0)
-    if s=='rio' and t<6440:return (620,349,90,66)
+    if s=='rio' and t<6440:return (590,332,105,60)
+    if s=='rio' and 6920<t<6935:return (670,377,20,6)
     return CR[s]
 _f={}
 def font(n,s):
@@ -291,7 +292,7 @@ def job(o):
         if not o.get('card'):
             img=np.ascontiguousarray(img)
             br=max([min(1,max(0,(t-a_)/.35),1)*min(1,max(0,(b_-t)/.3)) for a_,b_ in BARS if a_<=t<=b_] or [0])
-            if br>0:h_=int(92*br);img[:h_]=0;img[-h_:]=0
+            if br>0:h_=int(92*br);img[:h_]=0;img[H-h_:]=0
             over(img,t)
         e.stdin.write(img.tobytes())
     if pr:pr.kill()
