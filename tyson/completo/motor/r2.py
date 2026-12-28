@@ -199,7 +199,7 @@ def card(img,u,d,c):
 def job(o):
     i=o['i'];a,z=round(o['a']*FPS),round(o['b']*FPS);n=z-a;out=f'seg/{i:04d}.mp4';s=o['src'];f=o['f'];d=o['b']-o['a'];pr=None
     if s!='X':
-        w,h,x,y=TI if 't' in f and s in '12' else (NW if s=='1' and 430<o['st']<1110 else CR[s]);v=o['v'];S_=SRC[s.upper()]
+        w,h,x,y=TI if 't' in f and s in '12' else (NW if s=='1' and 430<o['st']<1110 else (690,388,270,97) if s=='N' and 103<o['st']<120 else CR[s]);v=o['v'];S_=SRC[s.upper()]
         if s=='N' and o['ss']<7 and 0:y=0
         g='hue=s=0,eq=contrast=1.22:brightness=-.02' if 'b' in f else 'eq=contrast=1.13:saturation=.86:gamma=.96,colorbalance=rs=.03:bs=-.03:rh=.03:bh=-.04'
         if 'd' in f:g+=',eq=brightness=-.12'
@@ -218,7 +218,9 @@ def job(o):
             M=np.float32([[zz,0,W/2*(1-zz)+dx],[0,zz,H/2*(1-zz)+dy]]);img=cv2.warpAffine(last,M,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
             if '!' in f and j<4:img=cv2.addWeighted(img,1,np.full_like(img,255),[.6,.35,.15,.05][j],0)
             if o.get('card'):img=card(img,u,d,o['card'])
-        else: img=gfx(o['ss'],u,d,t)
+        else:
+            img=gfx(o['ss'],u,d,t);ZG=1+.0075*u
+            if o['ss'] not in('fim','exodus','exodus2'):img=cv2.warpAffine(img,np.float32([[ZG,0,W/2*(1-ZG)],[0,ZG,H/2*(1-ZG)]]),(W,H))
         if i==0 and u<.3:img=(img*(u/.3)).astype(np.uint8)
         if t>END-1.2:img=(img*max(0,(END-t)/1.2)).astype(np.uint8)
         if not o.get('card'):
