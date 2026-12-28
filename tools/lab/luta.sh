@@ -1,0 +1,4 @@
+# luta.sh nome par semente t0 [n passo] : filme de um momento de uma luta de verdade com o par de corpos escolhido (def, PES, FEM, ALT ou json). env VIEW (lado,fp) W H R TY C EX
+. "$(dirname "$0")/base.sh"; . $LAB/pares.sh; o=$1; p=$2; case "$p" in PES) p=$PES;; FEM) p=$FEM;; ALT) p=$ALT;; def|"") p='{}';; esac
+node -e 'const [p,sd,t0,n,st,c,v,w,h,R,ty,ex]=process.argv.slice(1),q=JSON.parse(p);console.log(JSON.stringify({seed:+sd,t0:+t0,n:+n,step:+st,a:q.a,b:q.b,cols:+c,view:v,w:+w,h:+h,...(R?{R:+R}:{}),...(ty?{ty:+ty}:{}),...JSON.parse("{"+(ex||"").replace(/^\s*,/,"")+"}")}))' "$p" "$3" "$4" "${5:-10}" "${6:-3}" "${C:-${5:-10}}" "${VIEW:-lado,fp}" "${W:-190}" "${H:-180}" "$R" "$TY" "$EX" > $S/$o.opt.json
+timeout ${TMO:-600} node tests/film.mjs $S/$o @$S/$o.opt.json 2>&1 | grep -av '^$' | tail -${LINHAS:-3}; ls -la $S/$o.jpg | cut -c24-

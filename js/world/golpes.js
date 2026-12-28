@@ -16,8 +16,8 @@ const ZERO = { jab: 70, cross: 70, guard: 70, onetwo: 45, getup: 50, subEsc: 50,
 /** o que cada origem já traz (e os buracos de quem veio de um esporte só) */
 const START = {
   box: { ...set('jab cross guard onetwo bJab hookL upper bodyp slip', A), sprawl: 40 }, // sem bloquear chute, defesa de queda crua
-  mt: { ...set('lk teep check bk clinch cKnee cPunch', A), sprawl: 40, getup: 45 }, // base alta, chão verde
-  kbx: { ...set('lk teep check side hk', A), guard: 55 }, // mãos baixas, sem gancho nem clinch
+  mt: { ...set('lk teep check bk clinch cKnee cPunch', A), kneeB: 55, sprawl: 40, getup: 45 }, // base alta, chão verde; a joelhada em pé já vem do ginásio, ainda crua
+  kbx: { ...set('lk teep check side hk', A), spinK: 55, guard: 55 }, // mãos baixas, sem gancho nem clinch; o chute giratório vem do tatame, ainda cru
   wre: { ...set('sprawl getup double trip cback pass gnp', A), subEsc: 40 }, // entrega o pescoço
   bjj: { ...set('regd deny subEsc rnc guil arm kim mount back upa', A), getup: 70, double: 45, sprawl: 40 }, // a queda é crua e o soco no chão é novidade
   sam: { ...set('trip throw hand arm hookR', A), clinch: 50, thai: 45, getup: 60, gnp: 60, sprawl: 60 }, // as pegadas eram no kimono: agarra cru
