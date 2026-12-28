@@ -61,7 +61,7 @@ HARD=[x['t'] for x in IT if x['k'] in('card','mont')]
 STOP=[(at(38)-.7,at(38)+.5),(at(108)-.55,at(108)+.9),(en(145)+.1,at(148)-.2),(at(70)-.3,at(70)+.5),(at(126)-.3,at(126)+.75),(at(99)-.4,en(99)+.5),(at(56)-.0,at(56)+.0),(at(68)-.15,at(68)+.0)]
 mus=np.zeros((N,2),F4)
 for i,(t,n,o,g,p_) in enumerate(MU):
-    hd=any(abs(t-h)<.03 for h in HARD);z=MU[i+1][0] if i+1<len(MU) else END;hz=any(abs(z-h)<.03 for h in HARD);D=z-t+.9;m=rd(f'mus/{n}.mp3')
+    hd=any(abs(t-h)<.03 for h in HARD);z=MU[i+1][0] if i+1<len(MU) else END;hz=any(abs(z-h)<.03 for h in HARD);D=z-t+.9;m=rd(f'mus/{n}.mp3',af='bass=g=-6:f=130:w=0.8,acompressor=threshold=-20dB:ratio=3:attack=2:release=120')
     y=m[int(o*sr):int((o+D)*sr)]
     while len(y)<int(D*sr)-10:
         k=int(1.5*sr);w=np.linspace(0,1,k,dtype=F4)[:,None];y2=m[int(8*sr):int(8*sr)+int(D*sr)-len(y)+k];tail=y[-k:]*(1-w)+y2[:k]*w;y=np.vstack([y[:-k],tail,y2[k:]]);print('emenda',n)
@@ -86,7 +86,7 @@ for o in SH:
 for q_ in('berbick','spinks','mordida','campeao','toquio_8','toquio_ko','lewis_ko'): ce*=1-.8*np.interp(tt,[at(q_)-.2,at(q_),en(q_),en(q_)+.3],[0,1,1,0]).astype(F4)
 ce*=(1-np.interp(tt,[0,.01],[0,0]))*np.where((tt>at(97))&(tt<at(100)),.25,1)
 c=np.tile(lo,(N//len(lo)+1,1))[:N];sfx+=c*up(ce*ms);del c
-PM=rd('pv/mix_raw.wav');mix=mus+sfx*.95+vo*1.05+eng;Kp=int(57.5*sr);mix[:Kp]=0;PG=float(__import__('os').environ.get('PG','1'));mix[:min(Kp,len(PM))]+=PM[:Kp]*PG;del mus,sfx
+PM=rd('pv/mix_raw.wav');np.save('stem_mus.npy',mus[::6].mean(1));mix=mus+sfx*.95+vo*1.05+eng;Kp=int(57.5*sr);mix[:Kp]=0;PG=float(__import__('os').environ.get('PG','1'));mix[:min(Kp,len(PM))]+=PM[:Kp]*PG;del mus,sfx
 mix*=.98;pk=np.abs(mix).max();mix=np.where(np.abs(mix)>.6,np.sign(mix)*(.6+.36*np.tanh((np.abs(mix)-.6)/.36)),mix)
 np.save('mus5.npy',np.abs(mix[::480]).max(1));f=int(1.2*sr);mix[-f:]*=np.linspace(1,0,f,dtype=F4)[:,None]
 wv=wave.open('mix5.wav','wb');wv.setnchannels(2);wv.setsampwidth(2);wv.setframerate(sr);wv.writeframes((np.clip(mix,-1,1)*32767).astype('<i2').tobytes());wv.close();print('pico',pk.round(2),'dur',N/sr)
