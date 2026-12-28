@@ -52,13 +52,19 @@ export class Fight {
   moving() { return this.mode === 'grap' && this.posT < .5; }
   /** golpes que dá para dar agarrado em pé, na posição de agora */
   clst(f) { const L = CLST[this.pos] || []; return (this.isTop(f) ? L[0] : L[1] || L[0]) || []; }
+  /** golpe que nasce de outro botão: o chute no corpo com o rival colado não cabe e sai como joelhada (quem não sabe a joelhada chuta abafado, como sempre) */
+  alt(f, id) {
+    if (this.mode !== 'stand') return id; const d = this.dist();
+    if ((id === 'bkL' || id === 'bkR') && d < this.gap + .16 && f.can(TOF.kneeB)) return 'kneeB';
+    return id;
+  }
   strike(f, id, o = {}) {
-    const s = STR[id]; if (!s || this.res || !f.can(TOF[id])) return false; const gr = this.mode === 'grap';
+    const id0 = id; id = this.alt(f, id); const s = STR[id]; if (!s || this.res || !f.can(TOF[id])) return false; const gr = this.mode === 'grap';
     if (gr !== (s.type === 'cl' || s.type === 'gr')) return false; if (gr && STANDP.includes(this.pos) !== (s.type === 'cl')) return false;
     if (gr && s.type === 'gr' && (id === 'gUp') === this.isTop(f)) return false;
-    if (gr && s.type === 'cl') { if (!this.clst(f).includes(id)) return false; const x = this.opp(f).act; if (x?.k === 'str' && !x.done && !x.feint && !f.act) { f.q = { id, o, t: .6 }; return false; } } /* agarrados, um bate de cada vez: a resposta sai logo depois */
-    if (!this.canAct(f)) { if (f.act && f.act.k === 'str' && f.act.t > f.act.s.hit * .7 / f.act.sp && !f.q) f.q = { id, o, t: .55 }; return false; }
-    const kick = s.limb === 'foot', sk = f.A(kick ? 'kick' : 'box'), ct = gr ? null : f.chain(), cok = f.can(ct), chain = f.lastStr < .3 && cok ? 1.12 : 1, rw = cok ? Math.max(f.raw(TOF[id]), f.raw(ct)) : 1; /* rw: golpe cru (ou emendado sem saber emendar) sai mais lento, gasta mais e piora sem gás */
+    if (gr && s.type === 'cl') { if (!this.clst(f).includes(id)) return false; const x = this.opp(f).act; if (x?.k === 'str' && !x.done && !x.feint && !f.act) { f.q = { id: id0, o, t: .6 }; return false; } } /* agarrados, um bate de cada vez: a resposta sai logo depois */
+    if (!this.canAct(f)) { if (f.act && f.act.k === 'str' && f.act.t > f.act.s.hit * .7 / f.act.sp && !f.q) f.q = { id: id0, o, t: .55 }; return false; }
+    const kick = s.limb === 'foot', sk = f.A(kick || s.type === 'knee' ? 'kick' : 'box'), ct = gr ? null : f.chain(), cok = f.can(ct), chain = f.lastStr < .3 && cok ? 1.12 : 1, rw = cok ? Math.max(f.raw(TOF[id]), f.raw(ct)) : 1; /* rw: golpe cru (ou emendado sem saber emendar) sai mais lento, gasta mais e piora sem gás */
     const sp = lerp(.76, 1.10, (f.A('spd') * .6 + sk * .4) / 100) * lerp(1, .74, f.fat) * chain * (f.rock > 0 ? .85 : 1) * (kick ? 1 - f.legHurt() * .25 : 1) * (rw ? (1 - lerp(.10, .25, rw)) * lerp(1, .86, f.fat) : 1);
     const rise = s.type === 'gr' && this.isTop(f) && /guard|half|side/.test(this.pos) && !(this.t - f.gpT < 1.5); /* o primeiro golpe da sequência demora mais: ele ergue o tronco antes */ if (s.type === 'gr') f.gpT = this.t;
     f.act = { k: 'str', s, id, t: 0, sp: rise ? sp / (1 + .4 * sp / s.hit) : sp, sp0: sp, done: false, feint: !!o.feint, side: s.side, rw, ct: cok ? ct : null }; const cost = s.st * (o.feint ? .3 : 1) * lerp(1.12, .62, f.A('car') / 100) * this.o.stam * (rw ? lerp(1.15, 1.45, rw) : 1); this.drain(f, cost);
@@ -184,7 +190,7 @@ export class Fight {
     this.emit('hit', { f: f.i, o: o.i, s: s.id, dm, why, tgt, cnt, side: s.side, part, ...fx }); this.idle = 0;
   }
   /** chance de o golpe sair no lugar certo */
-  acc(f, o, s) { const kick = s.limb === 'foot'; return clamp(.86 + (f.A(kick ? 'kick' : 'box') - o.A('def')) * .0035 - f.fat * .14 + (o.stun > 0 || o.rock > 0 ? .15 : 0) - (s.type === 'hkick' ? .1 : 0) - f.blind * .18 - clamp(Math.hypot(o.vx, o.vz) - .7, 0, 1) * .10 - (f.act?.rw || 0) * (.04 + f.fat * .12), .42, .97); }
+  acc(f, o, s) { const kick = s.limb === 'foot' || s.type === 'knee'; return clamp(.86 + (f.A(kick ? 'kick' : 'box') - o.A('def')) * .0035 - f.fat * .14 + (o.stun > 0 || o.rock > 0 ? .15 : 0) - (s.type === 'hkick' ? .1 : 0) - f.blind * .18 - clamp(Math.hypot(o.vx, o.vz) - .7, 0, 1) * .10 - (f.act?.rw || 0) * (.04 + f.fat * .12), .42, .97); }
   /** em que ponto da volta o próximo golpe da combinação já pode sair */
   flow(a, b) { const k = q => q.limb === 'foot' || q.limb === 'knee'; return k(a) ? .78 : a.side === b.side ? .72 : k(b) ? .5 : .36; }
   miss(f, o, s, why) { if (why === 'slip') { o.add('evaded'); o.used('slip'); this.drain(f, s.st * .5); } this.emit('miss', { f: f.i, o: o.i, s: s.id, why }); }

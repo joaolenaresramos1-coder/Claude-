@@ -22,6 +22,8 @@ export const STR = {
   teepL: s('Chute frontal da frente', 'L', 'foot', 'body', 'push', .34, .80, 1.58, 3.8, 3.0, 'frontL', { push: .9 }),
   side: s('Chute lateral', 'R', 'foot', 'body', 'push', .42, .98, 1.66, 5.6, 4.0, 'sideR', { push: 1.2 }),
   elbow: s('Cotovelada', 'R', 'elbow', 'head', 'hook', .24, .62, .88, 6.2, 3.0, 'cross', { cut: 3 }),
+  // de perto, giratórios e voadores: saem dos botões de sempre (alt() em fight.js). open: quanto tempo quem erra fica sem defesa (de costas, ou caindo do pulo)
+  kneeB: s('Joelhada', 'R', 'knee', 'body', 'knee', .30, .74, 1.00, 6.2, 3.6, 'knee', { near: .82, nv: 1 }),
   // clinch
   cKnee: s('Joelhada no corpo', 'R', 'knee', 'body', 'cl', .30, .72, 9, 5.6, 3.4, 'knee'), cKneeH: s('Joelhada na cabeça', 'R', 'knee', 'head', 'cl', .36, .86, 9, 9.0, 4.4, 'knee'),
   cElbow: s('Cotovelada no clinch', 'R', 'elbow', 'head', 'cl', .30, .70, 9, 4.6, 2.6, 'celbow', { cut: 3 }), cPunch: s('Soco curto', 'L', 'hand', 'body', 'cl', .28, .60, 9, 2.6, 1.7, 'cpunch'),
@@ -76,7 +78,7 @@ export const TEC = {
   hookR: t('Overhand', 'box', 2, 'hookL', ['hookR']), counter: t('Contragolpe', 'box', 2, 'slip', [], 'bate mais forte em quem está batendo'), combo: t('Sequência de 3 ou 4', 'box', 2, 'onetwo', [], 'do terceiro golpe emendado em diante'),
   lk: t('Chute baixo', 'mt', 0, null, ['lkL', 'lkR']), teep: t('Chute frontal', 'mt', 0, null, ['teep', 'teepL']), check: t('Bloquear chute', 'mt', 0, null, [], 'a canela para o chute baixo'),
   bk: t('Chute no corpo', 'mt', 1, 'lk', ['bkL', 'bkR']), clinch: t('Agarrar (clinch)', 'mt', 1, 'check', [], 'entrar no clinch e não deixar o rival mandar'), cKnee: t('Joelhada no corpo', 'mt', 1, 'teep', ['cKnee'], 'no clinch'), cPunch: t('Soco curto', 'mt', 1, 'check', ['cPunch'], 'no clinch'),
-  hk: t('Chute alto', 'mt', 2, 'bk', ['hkL', 'hkR']), side: t('Chute lateral', 'mt', 2, 'bk', ['side']), thai: t('Clinch de muay thai', 'mt', 2, 'clinch', [], 'puxar a nuca do rival'), cKneeH: t('Joelhada na cabeça', 'mt', 2, 'cKnee', ['cKneeH'], 'com a nuca puxada'), elbows: t('Cotoveladas', 'mt', 2, 'cPunch', ['elbow', 'cElbow', 'gElbow'], 'em pé, no clinch e no chão'),
+  hk: t('Chute alto', 'mt', 2, 'bk', ['hkL', 'hkR']), kneeB: t('Joelhada em pé', 'mt', 2, 'bk', ['kneeB'], 'de perto, no lugar do chute no corpo'), side: t('Chute lateral', 'mt', 2, 'bk', ['side']), thai: t('Clinch de muay thai', 'mt', 2, 'clinch', [], 'puxar a nuca do rival'), cKneeH: t('Joelhada na cabeça', 'mt', 2, 'cKnee', ['cKneeH'], 'com a nuca puxada'), elbows: t('Cotoveladas', 'mt', 2, 'cPunch', ['elbow', 'cElbow', 'gElbow'], 'em pé, no clinch e no chão'),
   sprawl: t('Defender queda', 'wre', 0), getup: t('Levantar do chão', 'wre', 0, null, [], 'fugir de quadril e ficar em pé'), double: t('Queda', 'wre', 0, null, [], 'entrar nas duas pernas'),
   trip: t('Queda com rasteira', 'wre', 1, 'double', [], 'no clinch'), cback: t('Pegar as costas em pé', 'wre', 1, 'sprawl', [], 'no clinch'), pass: t('Passar a guarda', 'wre', 1, 'double', [], 'por cima no chão'), gnp: t('Bater por cima', 'wre', 1, 'getup', ['gPunch', 'gHook', 'gBody'], 'socos no chão'),
   throw: t('Arremesso', 'wre', 2, 'trip', [], 'do clinch de muay thai'), suplex: t('Queda pelas costas', 'wre', 2, 'cback', [], 'com as costas dele em pé'), single: t('Queda em uma perna', 'wre', 2, 'trip', [], 'mais rápida'), passd: t('Passe direto', 'wre', 2, 'pass', [], 'pula uma posição'),
