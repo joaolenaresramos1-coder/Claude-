@@ -26,7 +26,7 @@ export const STR = {
   kneeB: s('Joelhada', 'R', 'knee', 'body', 'knee', .30, .74, 1.00, 6.2, 3.6, 'knee', { near: .82, nv: 1 }),
   /* soco giratório: bate o braço de trás (arm), mas a pancada chega pelo lado da mão da frente (side), com as costas da mão */
   spinF: s('Soco giratório', 'L', 'hand', 'head', 'hook', .42, .92, 1.22, 8.4, 4.6, 'hookL', { arm: 'R', open: .35, nv: 1 }),
-  spinK: s('Chute giratório', 'R', 'foot', 'body', 'push', .50, 1.08, 1.50, 9.6, 5.6, 'sideR', { push: 1.1, open: .4, nv: 1 }),
+  spinK: s('Chute giratório', 'R', 'foot', 'body', 'push', .50, 1.08, 1.50, 9.6, 5.6, 'sideR', { push: 1.1, open: .4, nv: 1, ac: -.14 /* de costas a pontaria cai: erra mais que o chute de frente */ }),
   /* voadores: saem do passo rápido para a frente. fly: quem erra cai do pulo sem base e entrega a queda */
   super: s('Soco voador', 'R', 'hand', 'head', 'str', .40, .90, 1.62, 7.4, 4.8, 'cross', { fly: 1, open: .3, nv: 1 }),
   flyK: s('Joelhada voadora', 'R', 'knee', 'head', 'up', .40, .96, 1.30, 9.2, 6.4, 'knee', { fly: 1, open: .45, nv: 1, cl: .16 /* o pulo fecha até quase colar (distância mínima dos dois + isto): o joelho tem de chegar no queixo */ }),
