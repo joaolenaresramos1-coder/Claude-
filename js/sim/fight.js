@@ -57,7 +57,6 @@ export class Fight {
     if (this.mode !== 'stand') return id; const d = this.dist();
     if ((id === 'bkL' || id === 'bkR') && d < this.gap + .16 && f.can(TOF.kneeB)) return 'kneeB';
     if (this.hum(f) && f.dash > .2 && f.dv?.f > .5) { /* no passo rápido para a frente: o direto vira soco voador e o chute alto, de perto, vira joelhada voadora (o rival escolhe por conta própria, em ai.js) */ if (id === 'cross' && f.can(TOF.super)) return 'super'; if ((id === 'hkR' || id === 'hkL') && d < 2 && f.can(TOF.flyK)) return 'flyK'; }
-    if (id === 'spinF' && !f.can(TOF.spinF)) return 'hookL'; if (id === 'spinK' && !f.can(TOF.spinK)) return 'hkR'; /* quem não sabe o giratório (ou a liga proíbe) solta o golpe que o botão dava antes */
     return id;
   }
   strike(f, id, o = {}) {
