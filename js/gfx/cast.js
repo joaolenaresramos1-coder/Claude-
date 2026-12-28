@@ -5,7 +5,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, SKI
 /** peça solta que gira em volta da ponta de cima (ombro, quadril, joelho) */
 const part = f => { const k = new Kit(3); f(k); const m = k.mesh(); m.receiveShadow = false; return m; };
 /** boneco que anda. kind: 'balde' (balde numa mão e toalha no ombro), 'pano' (bandeira ou cinturão erguido com as duas mãos), 'camera' (cinegrafista de boné, câmera no ombro). Tronco, cabeça e o que não mexe num desenho só; pernas em coxa e canela; braços soltos só em quem balança os braços */
-class Extra {
+export class Extra {
   constructor(g, o) {
     const sh = o.shirt, pa = o.pants || '#1b1c21', sk = o.skin, hr = o.hair || '#17120f', kind = this.kind = o.kind, K = this.K = (o.h || 1.74) / 1.72, root = this.g = new THREE.Group(), all = this.all = []; root.scale.setScalar(K); root.visible = false; g.add(root);
     const arm = (k, s, a, b, sp = 0) => { /* braço parado: do ombro ao cotovelo (a) e à mão (b), em metros a partir do ombro */ const S = [s * (.25 + sp), 1.40, 0], E = [S[0] + a[0], S[1] + a[1], S[2] + a[2]], H = [S[0] + b[0], S[1] + b[1], S[2] + b[2]]; k.bar(S, E, .105, sh, { n: 5 }).bar(E, H, .085, sk, { n: 5 }).ball(.05, 0, H[0], H[1], H[2], sk); return H; };
