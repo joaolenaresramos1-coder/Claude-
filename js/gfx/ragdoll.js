@@ -48,7 +48,10 @@ export class Ragdoll {
   }
   joint(b, h) {
     const P = this.b[b.p], K = this.K[b.n]; if (K.cone && !K.d) K.d = b.dir; const rel = Q().copy(P.q).invert().multiply(b.q), tg = this.allowed(K, rel, Q()); const fix = (to, k) => { qa.copy(to).multiply(qb.copy(rel).invert()); log(qa, a3); const l = a3.length(); if (l < 1e-5) return; a3.divideScalar(l).applyQuaternion(P.q); const u = a4.copy(a3), wa = this.ang(b, u), wb = this.ang(P, u), g = l * k / (wa + wb + 1e-9); this.turn(b, u, g); this.turn(P, u, -g); };
-    fix(tg, .75); const T = this.tone * (this.tones?.[b.n] ?? 1); if (T > .004) { const g = this.goal && this.goal[b.s]; if (g) { rel.copy(P.q).invert().multiply(b.q); fix(g, 1 - Math.pow(1 - Math.min(.95, T), h * 60)); } }
+    
+    // a pose do golpe pode começar com a junta além do limite: esse excesso some aos poucos (corrigir de uma vez só virava velocidade e o corpo decolava); daí em diante o limite é firme
+    const ex = 2 * Math.acos(Math.min(1, Math.abs(rel.x * tg.x + rel.y * tg.y + rel.z * tg.z + rel.w * tg.w))); b.ex = b.ex === undefined ? ex : Math.max(0, Math.min(b.ex, ex) - 1.6 * h); if (ex > b.ex) fix(tg, .75 * (ex - b.ex) / ex);
+     const T = this.tone * (this.tones?.[b.n] ?? 1); if (T > .004) { const g = this.goal && this.goal[b.s]; if (g) { rel.copy(P.q).invert().multiply(b.q); fix(g, 1 - Math.pow(1 - Math.min(.95, T), h * 60)); } }
     const ra = a1.copy(b.j).applyQuaternion(b.q).clone(), rb = a2.copy(b.jp).applyQuaternion(P.q).clone(), d = a3.copy(b.x).add(ra).sub(P.x).sub(rb), l = d.length(); if (l > 1e-6) { const n = d.clone().divideScalar(l), k = l / (this.iw(b, ra, n) + this.iw(P, rb, n)); this.ap(b, ra, n, -k); this.ap(P, rb, n, k); }
   }
   contact(b, r, n, dep, dp0, mu, h) { // n aponta para fora do obstáculo

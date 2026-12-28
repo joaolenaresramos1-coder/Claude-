@@ -30,7 +30,7 @@ const lg = (a, b, k) => a <= 1e-6 && b <= 1e-6 ? 0 : Math.exp(Math.log(Math.max(
 /** começa a queda. e: { s golpe, side, tgt, dm, out: apagou, st: estilo } ; dir: de quem bateu para quem caiu; v: FighterView; g: Ragdoll já criado na pose do golpe */
 export function begin(v, g, e, dir) {
   const p = clamp((e.dm || 7) / 7.5, .7, 1.9), id = e.s || '', T = e.tgt, s = (e.side === 'L' ? 1 : -1) * (v.s.south ? -1 : 1), rt = V(dir.z, 0, -dir.x), up = V(0, 1, 0), D = k => dir.clone().multiplyScalar(k), R = k => rt.clone().multiplyScalar(k), kick = /^hk/.test(id), hook = /hook|Hook|bow|spin/.test(id), upc = /^up/.test(id);
-  const st = g.st = e.st || (e.out ? (Math.random() < (kick ? .55 : hook ? .35 : .5) ? 'tabua' : 'desaba') : T === 'body' ? 'corpo' : T === 'leg' ? 'perna' : 'senta'); g.F = FALL[st]; g.con = !e.out; g.T = T; g.low = 0;
+  const st = g.st = e.st || (e.out ? (v.rig.P[SI.pelvis].y / v.rig.leg > .98 /* só tomba duro quem estava em pé; agachado ou no bote, desaba */ && Math.random() < (kick ? .55 : hook ? .35 : .5) ? 'tabua' : 'desaba') : T === 'body' ? 'corpo' : T === 'leg' ? 'perna' : 'senta'); g.F = FALL[st]; g.con = !e.out; g.T = T; g.low = 0;
   const r = v.rig, leg = g.leg = r.leg; if (!g.F.pin) return; const fr = r.P[SI.foot_l].clone().sub(r.P[SI.foot_r]).dot(dir) < 0 ? 'l' : 'r'; g.pin(g.F.pin, st === 'tabua' ? '' : st === 'corpo' ? fr : st === 'perna' ? (s > 0 ? 'r' : 'l') : 'lr');
   // para onde o golpe manda o corpo: rt aponta para a direita de quem bate, s é o lado de onde o golpe veio
   if (st === 'tabua') { const w = (kick ? R(-1.15 * s).add(D(.35)) : hook ? D(.85).add(R(-.55 * s)) : D(1.15)).multiplyScalar(lerpP(p)); for (const b of g.b) b.v.addScaledVector(w, Math.max(0, b.x.y - .05)); g.hit('head', w.clone().multiplyScalar(.9), kick || hook ? up.clone().multiplyScalar(-5 * s) : rt.clone().multiplyScalar(4)); if (hook || kick) for (const b of g.b) b.w.addScaledVector(up, -1.1 * s); }
@@ -56,6 +56,8 @@ function goals(v, g) {
 export function muscles(v, g, dt) {
   if (!g.G) goals(v, g); const F = g.F, t = v.kdT, y = g.i('pelvis').x.y / g.leg, ty = g.i('spine_03').x.y / g.leg; const down = F === FALL.tabua ? ty < .55 : y < .42; g.low = clamp(g.low + (down ? dt / (g.con ? .30 : .16) : 0), 0, 1);
   let a = F.ar[0], b = a; for (const k of F.ar) if (k[0] <= t) a = k; b = F.ar[Math.min(F.ar.length - 1, F.ar.indexOf(a) + 1)]; const u = b[0] > a[0] ? clamp((t - a[0]) / (b[0] - a[0]), 0, 1) : 0; g.tone = 1; g.tones ||= {}; GROUP.forEach((L, i) => { const m = lg(lg(a[1][i], b[1][i], u), F.chao[i], g.low); for (const n of L) g.tones[n] = m; });
+  // a tábua trava na pose do golpe e só endireita aos poucos: esticar os joelhos de uma vez empurrava a lona e jogava o corpo para o alto
+  if (F === FALL.tabua) { const H = g.G.hit, E = g.G.stiff, k = sm(0, .9, t); g.goal ||= {}; for (const n in E) (g.goal[n] ||= new THREE.Quaternion()).copy(H[n]).slerp(E[n], k); if (g.pins) g.pk = clamp(g.pk - (ty < .75 || t > 1.3 ? dt / .12 : 0), 0, 1); return; }
   const A = g.G[F.no || 'hit'], B = g.G[F.em || 'hit']; if (A === B) g.goal = A; else { g.goal ||= {}; const k = sm(0, 1, g.low); for (const n in A) (g.goal[n] ||= new THREE.Quaternion()).copy(A[n]).slerp(B[n], k); }
-  if (g.pins) g.pk = clamp(g.pk - ((F === FALL.tabua ? ty < .75 : y < .40 || ty < y + .12) || t > 1.3 ? dt / .12 : 0), 0, 1);
+  if (g.pins) g.pk = clamp(g.pk - (y < .40 || ty < y + .12 || t > 1.3 ? dt / .12 : 0), 0, 1);
 }
