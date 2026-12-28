@@ -22,7 +22,7 @@ export function entrevista(app, w, F, save) {
     };
     app.over.onclick = e => {
       const b = e.target.closest('[data-z]'); if (!b || !vivo) return; const [k, v] = b.dataset.z.split(':');
-      if (k === 'a' && !r) { if (performance.now() - t0 < 450) return; /* o toque que fechou a tela anterior não responde por engano */ const a = c.q[0].a[+v]; if (!a) return; const x = Career.answer(w, a.e); c.q.shift(); save(); i++; app.voice.stop(); SFX.ui(); r = { ...a, x, at: iv.answer(tomDe(a, x), cl(1.5 + el(a.t).length * .04, 2.2, 3.8)) }; draw(); }
+      if (k === 'a' && !r) { if (performance.now() - t0 < 450) return; /* o toque que fechou a tela anterior não responde por engano */ const a = c.q[0].a[+v]; if (!a) return; const x = Career.answer(w, a.e); c.q.shift(); save(); i++; app.voice.stop(); SFX.ui(); if (a.e.call && w.f[a.e.call]?.look) iv.rival(w.f[a.e.call].look); /* o desafiado aparece na beira da grade */ r = { ...a, x, at: iv.answer(tomDe(a, x), cl(1.5 + el(a.t).length * .04, 2.2, 3.8)) }; draw(); }
       else if (k === 'ok' && r) { r = null; SFX.ui(); if (c.q.length) { ask(); return draw(); } vivo = 0; app.over.onclick = null; if (!c.next) Career.afterCall(w); c.q = null; save(); fim(1); }
     };
     ask(); draw();

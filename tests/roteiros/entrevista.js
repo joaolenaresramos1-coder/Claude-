@@ -62,7 +62,7 @@ if (SO.includes('mem')) {
 // 4) arena grande, na Na Grade: terno, equipe e cinegrafista
 if (SO.includes('grande')) {
   const id = await noite('c.lg = 4; n.lg = 4; n.arena = "vegas"; n.pl = null;', 1); await abre(); const m = await mede(); ok(m?.casa === 'vegas' && m.gente >= 2, `arena grande: ${m?.gente} figurantes atrás e ao lado`); tela('arena grande', m); await shot('11_grande_pergunta'); await responde(0, 'arena grande', id); await corre(1.5); await shot('12_grande_resposta');
-  await toca('.res.iv [data-z=ok]'); await corre(1.5); await shot('13_grande_pergunta2'); const b = await salvo(id); await responde(0, 'arena grande, desafio', id); const z = await salvo(id); ok(b.q?.length === 1 && z.n === 0, 'segunda pergunta respondida'); await corre(1.5); await shot('14_grande_resposta2'); await toca('.res.iv [data-z=ok]'); await sai();
+  await toca('.res.iv [data-z=ok]'); await corre(1.5); await shot('13_grande_pergunta2'); const b = await salvo(id); await responde(0, 'arena grande, desafio', id); const z = await salvo(id); ok(b.q?.length === 1 && z.n === 0, 'segunda pergunta respondida'); await corre(1.5); await shot('14_grande_resposta2'); { const rv = await ev(() => !!app.st.iv?.rv); ok(rv === !!z.call, z.call ? 'o rival desafiado aparece na beira da grade' : 'sem desafio, ninguém aparece na beira da grade'); if (rv) { await corre(8, 'app.st.iv?.mode === "rival"'); await corre(2.2); ok(await ev(() => app.st.iv?.mode === 'rival'), 'a reação corta para o rival'); await shot('14b_rival'); await corre(6, 'app.st.iv?.mode === "two"'); } } await toca('.res.iv [data-z=ok]'); await sai();
 }
 // 5) fechar o jogo no meio e voltar: a entrevista continua no estúdio, com o que falta, sem repetir nem perder nada
 if (SO.includes('fecha')) {

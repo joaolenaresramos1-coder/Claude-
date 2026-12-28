@@ -43,7 +43,7 @@ function see(s, p, lim = 1.05) { const r = s.v.rig, d = p.clone().sub(r.P[SI.hea
 /** apresentador. s.tgt = { o: lutador, mic, k: 0 microfone na boca dele e 1 na do lutador, talk: está falando, cam: ponto da câmera, lens: quanto olha para a câmera, nod: aceno } */
 POSE.iv_host = (s, t) => {
   const g = s.tgt, v = s.v, r = v.rig, o = g.o, k = g.k; s.clip('em_pe', t, { still: 1 }); s.put(); s.bend(.02 + .05 * k, -.13 * k);
-  const a = see(s, faceP(o, 0, .14, .1)), b = see(s, g.cam), e = g.lens, nod = g.nod * Math.max(0, Math.sin(t * 5.2)) * .09; s.gaze(lerp(a[0], b[0], e) + .02 + nod, lerp(a[1], b[1], e) + Math.sin(t * .6) * .03, 0, 1);
+  const a = see(s, faceP(o, 0, .14, .1)), b = see(s, g.cam), e = g.lz ?? g.lens, nod = g.nod * Math.max(0, Math.sin(t * 5.2)) * .09; s.gaze(lerp(a[0], b[0], e) + .02 + nod, lerp(a[1], b[1], e) + Math.sin(t * .6) * .03, 0, 1);
   const F = fwd(s.yaw), M0 = faceP(v, .012, .008, .172), M1 = faceP(o, .035, -.03, .19), C = r.P[SI.spine_03].clone().addScaledVector(F, .34 * v.k).lerp(M1, .42); C.y = Math.min(M0.y, M1.y) - .13; /* o caminho passa pela frente do peito, mais baixo que as duas bocas: a mão não corta reto por dentro de ninguém */
   const u = 1 - k, M = M0.clone().multiplyScalar(u * u).addScaledVector(C, 2 * u * k).addScaledVector(M1, k * k), to = faceP(o, 0, .05, .12).sub(M1).setY(0).normalize(), U = Yv.clone().multiplyScalar(lerp(.84, .93, k)).addScaledVector(F, -.5 * u).addScaledVector(to, .3 * k).normalize();
   holdMic(s, 'r', g.mic, M, U, s.at(lerp(-.34, -.52, k), lerp(-.55, -.42, k), lerp(.16, .06, k)));
@@ -53,7 +53,7 @@ POSE.iv_host = (s, t) => {
 POSE.iv_luta = (s, t) => {
   const g = s.tgt, v = s.v, r = v.rig, o = g.o, lose = g.lose, tp = g.temper, A = g.act, S = g.say, big = lose ? .5 : { cool: .6, hum: .8, loud: 1.15, wild: 1.05 }[tp] || 1; s.clip('em_pe', t, { still: 1 }); s.put();
   const fat = cl(.45 + (v.s.fat || 0) * .7), br = Math.sin(t * (2.5 + 1.7 * fat)), amp = .012 + .026 * fat; let lean = .03 - br * amp + (lose ? .07 : 0), tw = 0, pit = lose ? .30 : .02, yw = 0, rol = 0, jaw = (.03 + .10 * fat) * Math.max(0, br), smile = 0, brow = lose ? .25 : .5, pain = lose ? .2 : 0, blink = 0;
-  const H = see(s, faceP(o, 0, .14, .1)), Cm = see(s, g.cam), lk = g.look; pit += lerp(Cm[0], H[0], lk) * (lose ? .5 : 1); yw = lerp(Cm[1], H[1], lk) * (lose ? .75 : 1) + Math.sin(t * .5) * .03;
+  const H = see(s, faceP(o, 0, .14, .1)), Cm = see(s, g.cam), lk = g.lz ?? g.look; pit += lerp(Cm[0], H[0], lk) * (lose ? .5 : 1); yw = lerp(Cm[1], H[1], lk) * (lose ? .75 : 1) + Math.sin(t * .5) * .03;
   const hands = () => { for (const q of 'lr') { const sg = q === 'l' ? 1 : -1; s.arm(q, s.at(sg * .235, .04, .06, 'pelvis'), 1, s.at(sg * .7, .1, -.2, 'spine_01')); } r.curl.l = r.curl.r = .8; };
   if (A) { const u = t - A.t0; /* ouvindo */
     if (A.k === 'respira') { const e = bell(u, 0, 2.2, .9, .9); lean -= .09 * e; pit -= .16 * e; jaw += .22 * sm(.9, 1.3, u) * (1 - sm(1.6, 2.2, u)); blink = e * .5; }
@@ -76,7 +76,7 @@ function gesture(s, S, u, big, tp, lose, g) {
   if (S.k === 'provoca') {
     if (lose || tp === 'hum') { const e = bell(u, .2, Math.min(d, 2.0), .3, .4), b = Math.max(0, Math.sin(u * 6)) * .03; s.limb('r', s.at(-.20, -.30 - b, .36), e, s.at(-.50, -.42, .02)); s.hand('r', V(0, -.75, .65), V(0, .65, .75), e); s.index('r'); return; } /* aponta o chão da grade: "aqui" */
     const c = g.cam.clone(); c.y = sh.y + .10; const dir = c.sub(sh).normalize(), e = bell(u, .15, Math.min(d, tp === 'cool' ? 1.7 : 2.5), .28, .45), sw = tp === 'loud' ? bell(u, 1.3, 2.5, .4, .3) : 0, jab = tp === 'wild' ? Math.max(0, Math.sin(u * 7.5)) * .05 : 0;
-    if (sw) dir.applyAxisAngle(Yv, -.75 * sw).normalize(); /* o falador varre o braço da câmera para a arquibancada */ const p = sh.clone().addScaledVector(dir, L * (.80 + jab)), dl = loc(sh.clone().add(dir)); s.limb('r', p, e, s.at(-.55, -.30, .10)); s.hand('r', V(dl.x, .04, dl.z), V(-.3, 1, 0), e); if (e > .25) s.index('r'); return;
+    if (sw) dir.applyAxisAngle(Yv, -.75 * sw).normalize(); /* o falador varre o braço da câmera para a arquibancada */ const p = sh.clone().addScaledVector(dir, L * (.90 + jab)), dl = loc(sh.clone().add(dir)); s.limb('r', p, e, s.at(-.55, -.30, .10)); s.hand('r', V(dl.x, .04, dl.z), V(-.3, 1, 0), e); if (e > .25) s.index('r'); return;
   }
   if (S.k === 'agradece') {
     const e1 = bell(u, .1, tp === 'hum' || tp === 'cool' || lose ? d : 1.35, .3, .35); if (e1 > .002) { s.limb('r', s.at(-.02, -.09, .17), e1, s.at(-.50, -.32, .14)); r.curl.r = lerp(r.curl.r, .12, e1); } /* mão aberta no peito */
@@ -88,6 +88,14 @@ function gesture(s, S, u, big, tp, lose, g) {
   }
   if (tp !== 'cool' && !lose) { const e = bell(u, .2, d, .35, .45), a = Math.sin(u * 4.4), b = Math.sin(u * 3.1 + 1); s.limb('r', s.at(-.17 - a * .04, -.20 + b * .04, .32 + a * .02), e * .9, s.at(-.56, -.42, .0)); r.curl.r = lerp(r.curl.r, .3, e); } /* calma: a mão marca a fala na altura da barriga */
 }
+
+/** o rival desafiado, na beira da grade e de roupa comum: ouve parado, balança a cabeça que não, depois aponta para quem o chamou. tgt = { o: quem chamou, t0 } */
+POSE.iv_rival = (s, t) => {
+  const g = s.tgt, v = s.v, r = v.rig, u = t - g.t0, H = see(s, faceP(g.o, 0, .14, .1)), no = bell(u, .35, 1.6, .25, .3), e = bell(u, 1.3, 4.6, .35, .5); s.clip('em_pe', t, { still: 1 }); s.put();
+  s.bend(-.03 - .04 * e, 0); s.gaze(H[0] - .05 * e, H[1] + .2 * no * Math.sin(u * 7.5), 0, 1); for (const q of 'lr') { const sg = q === 'l' ? 1 : -1; s.arm(q, s.at(sg * .235, .04, .06, 'pelvis'), 1, s.at(sg * .7, .1, -.2, 'spine_01')); } r.curl.l = r.curl.r = .7;
+  if (e > .002) { const sh = r.P[SI.upperarm_r], L = r.off[SI.lowerarm_r].length() + r.off[SI.hand_r].length(), c = faceP(g.o, 0, -.1, 0), dir = c.sub(sh).normalize(), jab = Math.max(0, Math.sin(u * 6.5)) * .04, q = dir.clone().setY(0).normalize(), y = s.yaw, dl = V(q.x * Math.cos(y) - q.z * Math.sin(y), 0, q.x * Math.sin(y) + q.z * Math.cos(y)); s.limb('r', sh.clone().addScaledVector(dir, L * (.93 + jab)), e, s.at(-.50, -.42, .0)); s.hand('r', V(dl.x, .04, dl.z), V(-.3, 1, 0), e); if (e > .25) s.index('r'); }
+  v.mood = { brow: .9, jaw: .04 + .22 * e * Math.abs(Math.sin(t * 8.1)), smile: .25 * no, pain: 0, blink: 0 };
+};
 
 // ---------- torcida: risada e coro (o resto já existe em audio.js) ----------
 const voz = (f0, f1, dur, v, when = 0, fq = 900) => { const C = ac(); if (!C) return; const t = C.currentTime + when, o = C.createOscillator(), F = C.createBiquadFilter(), G = C.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f1, t + dur); F.type = 'bandpass'; F.frequency.value = fq; F.Q.value = 1.3; G.gain.setValueAtTime(.0008, t); G.gain.exponentialRampToValueAtTime(Math.max(.001, v * vol.sfx), t + dur * .25); G.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(F).connect(G).connect(mixOut()); o.start(t); o.stop(t + dur + .05); };
@@ -146,15 +154,20 @@ export class Interview {
   /** a torcida reage: som, braços na arquibancada e um corte curto para ela */
   react(k, quick) {
     this.pend = null; const A = this.A, q = this.lose ? .6 : 1, c = this.c; if (k === 'vaia') { SFX.boo(.9 * q); A.cheer = .35; } else if (k === 'riso') { CROWD.riso(q); A.cheer = .5; } else if (k === 'coro') { SFX.roar(1.1 * q); CROWD.coro(q); A.cheer = 1; } else if (k === 'ooh') { SFX.ooh(); SFX.roar(.75 * q); A.cheer = .8; } else if (k === 'grito') { SFX.roar(1.05 * q); A.cheer = .95; } else { CROWD.palmas(q); A.cheer = .55; }
-    this.last = k; if (k !== 'vaia' && c.show.id !== 'aplaude') { c.show.start('pose', 'aplaude', { blend: .4 }); this.later(2.6, () => c.show.start('pose', 'parado', { blend: .5 })); } if (!quick && (k !== 'palmas' || !this.lose)) { this.later(.55, () => this.cut('crowd')); this.later(1.75, () => this.cut('two')); }
+    this.last = k; if (k !== 'vaia' && c.show.id !== 'aplaude') { c.show.start('pose', 'aplaude', { blend: .4 }); this.later(2.6, () => c.show.start('pose', 'parado', { blend: .5 })); } if (this.rv && !this.rg.on) { this.rg.on = 1; this.rg.t0 = this.rv.show.t + (quick ? 0 : .45); if (!quick) { this.later(.5, () => this.cut('rival')); this.later(3.3, () => this.cut('two')); } } /* o rival responde: a câmera vai para ele */ else if (!quick && (k !== 'palmas' || !this.lose)) { this.later(.55, () => this.cut('crowd')); this.later(1.75, () => this.cut('two')); }
+  }
+  /** a resposta chamou um rival: ele aparece na beira da grade, de roupa comum, e a reação corta para ele no lugar da arquibancada. look: aparência dele (def.look) */
+  rival(look) {
+    if (this.rv || this.dead || !look) return 0; let b = null; try { b = buildHuman({ ...look, jacket: 1, shirt: '#c9ccd4', shirt2: '#aeb2bc', shirt3: null, pat: 'liso', team: '', pants: '#3d5a8a', shoe: '#e8e4dc', hat: null, towel: 0, wear: null }, { outfit: 'coach', tex: 512, extra: 1 }); } catch (e) { console.error(e); return 0; }
+    this.s.scene.add(b.root); const v = this.rv = new FighterView(b), n = this.n, L = this.L, p = n.clone().multiplyScalar(.75).addScaledVector(L, -3.45); v.calm = 1; v.home = v.stanceFeet(); this.rg = { o: this.me, t0: 1e9 }; v.show.start('pose', 'iv_rival', { x: p.x, z: p.z, y: 0, yaw: Math.atan2(this.C.x - p.x, this.C.z - p.z), cut: 1, tgt: this.rg }); v.update(.001, null, null); return 1;
   }
   /** entre uma pergunta e outra: o apresentador recolhe o microfone para a altura do peito */
-  rest() { const g = this.gh; g.talk = 0; g.nod = 0; this.kt = .22; if (this.mode !== 'crowd') this.cut('two'); }
+  rest() { const g = this.gh; g.talk = 0; g.nod = 0; this.kt = .22; if (this.mode !== 'crowd' && this.mode !== 'rival') this.cut('two'); }
   cut(m) { if (m !== this.mode) { this.mode = m; this.shot.cut = 1; this.cz = this.t; } }
   step(dt) {
     if (this.dead) return; this.t += dt; if (this.todo.length) { const go = this.todo.filter(q => q[0] <= this.t); if (go.length) { this.todo = this.todo.filter(q => q[0] > this.t); go.forEach(q => q[1]()); } } if (this.dead) return;
-    const g = this.gh, e = this.kt - this.kw; this.kw += Math.sign(e) * Math.min(Math.abs(e), dt / .62); g.k = sm(0, 1, this.kw); /* o microfone leva uns 0,6 s de uma boca à outra */ g.cam.copy(this.s.cam.position); this.gm.cam.copy(this.s.cam.position);
-    this.h.update(dt, null, null); this.c.update(dt, null, null); this.frame(dt);
+    const g = this.gh, e = this.kt - this.kw; this.kw += Math.sign(e) * Math.min(Math.abs(e), dt / .62); g.k = sm(0, 1, this.kw); /* o microfone leva uns 0,6 s de uma boca à outra */ const m = this.gm, kq = Math.min(1, dt * 6.5), lp = this.lensP; if (lp) { if (this.t - (this.lt ?? -9) < .12 && this.mode !== 'me') g.cam.copy(lp); else g.cam.lerp(lp, kq); m.cam.copy(g.cam); } m.lz = lerp(m.lz ?? m.look, m.look, kq); g.lz = lerp(g.lz ?? g.lens, g.lens, kq); /* o olhar vira aos poucos e segue a lente do plano dos dois (ou do plano fechado), nunca o corte para a arquibancada */
+    this.h.update(dt, null, null); this.c.update(dt, null, null); this.rv?.update(dt, null, null); this.frame(dt);
   }
   /** onde a torcida de perto é mais cheia (fatia de 30 graus com mais gente até 24 m): é para lá que o corte da reação olha */
   crowdAim() { const P = this.A.cw?.people; if (!P?.count) return null; const m = P.instanceMatrix.array, N = Math.min(P.count, m.length / 16), B = 12, H = Array.from({ length: B }, () => [0, 0, 0, 0]); for (let i = 0; i < N; i++) { const x = m[i * 16 + 12], y = m[i * 16 + 13], z = m[i * 16 + 14], r = Math.hypot(x, z); if (r < 5 || r > 24 || y > 6) continue; const h = H[Math.floor((Math.atan2(x, z) + PI) / (2 * PI) * B) % B], w = 1 / (1 + r * .08); h[0] += w; h[1] += x * w; h[2] += y * w; h[3] += z * w; } const b = H.reduce((a, h) => h[0] > a[0] ? h : a, H[0]); return b[0] > 1.5 ? V(b[1] / b[0], b[2] / b[0], b[3] / b[0]) : null; }
@@ -162,11 +175,12 @@ export class Interview {
   frame() {
     const s = this.s, S = this.shot, n = this.n, L = this.L, asp = s.cam.aspect, me = this.me, H = this.h, hm = me.rig.P[SI.head], hh = H.rig.P[SI.head], sd = s.side?.isConnected ? s.side.getBoundingClientRect() : null, free = sd && sd.left < innerWidth * .12 ? cl(sd.top / innerHeight, .35, 1) : 1, fit = (y0, y1, w, fov) => Math.max((y1 - y0) / (free * 2 * Math.tan(fov * PI / 360)), w / (2 * Math.tan(fov * PI / 360) * asp));
     if (this.mode === 'crowd') { const a = this.aim; if (a) { const r = Math.hypot(a.x, a.z), u = V(a.x / r, 0, a.z / r), rc = Math.min(2.6, r - 3), d = r - rc; S.fov = cl(2 * Math.atan2(asp < 1 ? 4.4 : 3.3, d) * 180 / PI, 26, 52); S.p.copy(u).multiplyScalar(rc); S.p.y = 1.8; S.t.copy(a); S.t.y = a.y + 1.0; /* a câmera fica dentro da grade, olhando por cima do ombro para a arquibancada mais cheia */ } else { const far = this.A.A.small ? 7.5 : 12; S.fov = asp < 1 ? 58 : 46; S.p.copy(n).multiplyScalar(.6).addScaledVector(L, -1.5); S.p.y = 1.75; S.t.copy(n).multiplyScalar(far).addScaledVector(L, far * .45); S.t.y = this.A.A.small ? 1.6 : 3.4; } S.k = 9; return; }
-    if (this.mode === 'me') { const top = hm.y + .36 * me.k, y0 = hm.y - .50 * me.k, fov = asp < 1 ? 40 : 30, d = cl(fit(y0, top, 1.05 * me.k, fov), 1.5, 4.2), c = hm.clone().addScaledVector(L, .16); S.fov = fov; S.p.copy(c).addScaledVector(n, d).addScaledVector(L, .30); S.p.y = hm.y + .06; S.t.copy(c); S.t.y = (y0 + top) / 2; S.k = 5; return; }
-    const c = hm.clone().lerp(hh, .5), top = Math.max(hm.y + .37 * me.k, hh.y + .36), y0 = Math.min(hm.y, hh.y) - (asp < 1 ? .95 : .62), w = Math.hypot(hm.x - hh.x, hm.z - hh.z) + .95 * me.k, fov = asp < 1 ? 44 : 34, d = cl(fit(y0, top, w, fov), 2.2, 4.45); S.fov = fov; S.p.copy(c).addScaledVector(n, d).addScaledVector(L, .10); S.p.y = 1.46; S.t.copy(c); S.t.y = (y0 + top) / 2; S.k = 4;
+    if (this.mode === 'rival' && this.rv) { const hr = this.rv.rig.P[SI.head], d = hm.clone().sub(hr).setY(0).normalize(), sd2 = V(d.z, 0, -d.x); S.fov = asp < 1 ? 40 : 30; S.p.copy(hr).addScaledVector(d, asp < 1 ? 2.4 : 2.0).addScaledVector(sd2, 1.15); /* de três quartos, do lado esquerdo dele: o braço direito que aponta aparece inteiro */ S.p.y = hr.y + .02; S.t.copy(hr); S.t.y = hr.y - (asp < 1 ? .42 : .2) * (free < 1 ? 1.5 : 1); S.k = 6; return; }
+    if (this.mode === 'me') { const top = hm.y + .36 * me.k, y0 = hm.y - .50 * me.k, fov = asp < 1 ? 40 : 30, d = cl(fit(y0, top, 1.05 * me.k, fov), 1.5, 4.2), c = hm.clone().addScaledVector(L, .16); S.fov = fov; S.p.copy(c).addScaledVector(n, d).addScaledVector(L, .30); S.p.y = hm.y + .06; S.t.copy(c); S.t.y = (y0 + top) / 2; S.k = 5; (this.lensP ||= V()).copy(S.p); return; }
+    const c = hm.clone().lerp(hh, .5), top = Math.max(hm.y + .37 * me.k, hh.y + .36), y0 = Math.min(hm.y, hh.y) - (asp < 1 ? .95 : .62), w = Math.hypot(hm.x - hh.x, hm.z - hh.z) + .95 * me.k, fov = asp < 1 ? 44 : 34, d = cl(fit(y0, top, w, fov), 2.2, 4.45); S.fov = fov; S.p.copy(c).addScaledVector(n, d).addScaledVector(L, .10); S.p.y = 1.46; S.t.copy(c); S.t.y = (y0 + top) / 2; S.k = 4; if (!this.lensP) { this.lensP = S.p.clone(); this.lt = this.t; } else this.lensP.copy(S.p);
   }
   /** desmonta tudo o que a entrevista criou: nada fica na cena nem na placa de vídeo */
   end() {
-    if (this.dead) return; this.dead = 1; this.todo = []; const H = this.h; for (const m of [this.mic.m, this.cards]) { m.removeFromParent(); m.geometry.dispose(); } H.b.root.removeFromParent(); H.b.dispose(); for (const e of this.ex) e.dispose(); this.ex = []; if (this.c) this.c.b.root.visible = false; this.o.onEnd?.();
+    if (this.dead) return; this.dead = 1; this.todo = []; const H = this.h; for (const m of [this.mic.m, this.cards]) { m.removeFromParent(); m.geometry.dispose(); } H.b.root.removeFromParent(); H.b.dispose(); if (this.rv) { this.rv.b.root.removeFromParent(); this.rv.b.dispose(); this.rv = null; } for (const e of this.ex) e.dispose(); this.ex = []; if (this.c) this.c.b.root.visible = false; this.o.onEnd?.();
   }
 }
