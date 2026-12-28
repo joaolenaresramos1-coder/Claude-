@@ -160,10 +160,10 @@ export class Fight {
   }
   resolve(f, o, A) {
     const s = A.s, R = this.R, kick = s.limb === 'foot', gr = this.mode === 'grap', P = gr ? POS[this.pos] : null, d = this.dist();
-    let m = 1, why = 'hit', tgt = s.tgt; const rng = s.range * (kick ? f.kr : f.pr);
+    let m = 1, why = 'hit', tgt = s.tgt, part; const rng = s.range * (kick ? f.kr : f.pr);
     if (!gr) {
       if (this.downI >= 0) return; const L = o.lean, side = s.side === 'L' ? 1 : -1;
-      if (d > rng + .04) return this.miss(f, o, s, 'range'); if (kick && d < .78 && s.type !== 'push') m *= .5; if (s.type === 'str' && d < .85) m *= .75; else if (d > rng * .93) m *= .85;
+      if (d > rng + .04) return this.miss(f, o, s, 'range'); if (kick && d < .78 && s.type !== 'push') { m *= .5; part = 'near'; } if (s.type === 'str' && d < .85) { m *= .75; part = 'near'; } else if (d > rng * .93) { m *= .85; part = 'far'; } /* part: não pegou em cheio (abafado de perto ou na ponta do alcance): o desenho mostra como raspão */
       if (tgt === 'head') { let ev = false; if (s.type === 'str') ev = Math.abs(L.x) > .45 || L.b > .55 || L.y > .55; else if (s.type === 'hook') { ev = L.y > .5 || L.b > .55; if (!ev && L.x * side < -.4) m *= 1.3; } else if (s.type === 'up') { ev = L.b > .45 || Math.abs(L.x) > .6; if (L.y > .4) m *= 1.55; } else if (s.type === 'hkick') { ev = L.y > .55 || L.b > .6; if (L.x * side < -.4) m *= 1.3; } if (ev) return this.miss(f, o, s, 'slip'); }
       if (A.off) return this.miss(f, o, s, 'off');
     } else { const top = this.isTop(f); m *= this.pos === 'clinch' ? .9 : top ? P.tm : P.bm; }
@@ -181,7 +181,7 @@ export class Fight {
     let fx = {}; if (hi) fx = this.hurtHead(f, o, s, dm, why); else if (tgt === 'body') { const v = dm * lerp(.92, .55, o.A('bdy') / 100); o.hp.body -= v; o.mx.body = Math.max(25, o.mx.body - v * .3); this.drain(o, v * .75); if (v > 3 && why === 'hit' && o.act && !o.act.done && R.p(.5)) o.act = null; if (o.hp.body <= 6 && why === 'hit') { fx.kd = this.knock(f, o, s, true); } else if (why === 'hit' && o.hp.body < 38 && v > 4 && R.p(.3)) { o.stun = .55; fx.gasp = 1; } o.hp.body = Math.max(3, o.hp.body); }
     else fx.kd = this.hurtLeg(o, s.side === 'L' ? 'R' : 'L', dm * lerp(.72, .44, o.A('leg') / 100), f, s);
     if (!gr && why === 'hit') { if (o.act?.k === 'str' && !o.act.done && R.p(clamp((dm - 2.2) * .14, 0, .85))) { o.act = o.q = null; fx.stop = 1; } /* golpe limpo corta o golpe do outro */ o.push = { v: (s.push || 0) * 1.9 + dm * .085, t: .4 }; if (dm > 3.2 && hi) o.stun = Math.max(o.stun, .2); }
-    this.emit('hit', { f: f.i, o: o.i, s: s.id, dm, why, tgt, cnt, side: s.side, ...fx }); this.idle = 0;
+    this.emit('hit', { f: f.i, o: o.i, s: s.id, dm, why, tgt, cnt, side: s.side, part, ...fx }); this.idle = 0;
   }
   /** chance de o golpe sair no lugar certo */
   acc(f, o, s) { const kick = s.limb === 'foot'; return clamp(.86 + (f.A(kick ? 'kick' : 'box') - o.A('def')) * .0035 - f.fat * .14 + (o.stun > 0 || o.rock > 0 ? .15 : 0) - (s.type === 'hkick' ? .1 : 0) - f.blind * .18 - clamp(Math.hypot(o.vx, o.vz) - .7, 0, 1) * .10 - (f.act?.rw || 0) * (.04 + f.fat * .12), .42, .97); }
