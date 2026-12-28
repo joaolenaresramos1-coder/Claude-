@@ -1,5 +1,5 @@
 import re,json
-from r3 import IT,Q,EV
+from r4 import IT,Q,EV
 from plan3 import END
 f=lambda t:f'{int(t//3600):02}:{int(t//60%60):02}:{int(t%60):02},{int(t%1*1000):03}'
 P3=json.load(open('voz3/par3.json'));IT0=[dict(k='nar',id=0,w=[[w,t0+a/T,t0+z/T] for w,a,z in P3[k]['w']]) for k,(t0,T) in enumerate(((15.75,1.10),(21.65,1.08),(25.7,1),(30.2,1),(42.15,1),(52.4,1)))]

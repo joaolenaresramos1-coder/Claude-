@@ -8,7 +8,7 @@ cv2.setNumThreads(1)
 F=glob.glob('/root/.claude/plugins/synced/*/documentario-negocios/skills/documentario-negocios/assets/fontes')[0]
 W,H,FPS=1920,1080,30
 RED=(226,24,28);WH=(255,255,255);GY=(205,205,205)
-tl=json.load(open('tl3.json'));IT=tl['it'];END=tl['END'];SHT=json.load(open('sh3.json'))
+tl=json.load(open('tl3.json'));IT=tl['it'];END=tl['END'];SHT=json.load(open('sh4.json'))
 CR={'1':(584,328,28,58),'2':(584,328,28,58),'F':(424,238,28,48),'D':(608,342,16,66),'H':(1880,1058,20,11),'J':(464,261,8,50),'L':(600,337,20,10),'U':(576,324,32,30),'R':(600,337,20,6),'B':(930,523,175,60),'S':(690,456,16,10),'N':(890,500,112,42),'n':(660,371,308,60),'G':(640,360,1180,130),'g':(640,360,1180,130)}
 TI=(462,260,60,58);NW=(530,298,40,88)
 _f={}
@@ -165,8 +165,11 @@ def over(img,t):
 yy,xx=np.mgrid[0:H,0:W].astype(np.float32);rad=np.clip(1-np.sqrt(((xx-W/2)/1250)**2+((yy-H/2)/800)**2),0,1)
 BG=(np.stack([18+30*rad,16+8*rad,18+9*rad],-1)).astype(np.uint8);BG[::4]=(BG[::4]*.86).astype(np.uint8)
 def fmt(v):return f'{int(v):,}'.replace(',','.')
+BGV=dict(fala=('2',7953.5,9.6,0),ganhou=('F',2342.3,3.0,0),devia=('2',7963.9,3.9,0),odds=('D',556.5,20,2),tape=('U',1070.2,7.3,2),mcbride=('L',2162.2,4.5,9))
+CUR=None
 def gfx(k,u,d,t):
-    img=BG.copy();o=min(1,u/.2)
+    img=BG.copy()
+    if CUR is not None and k in BGV:img=np.clip(CUR.mean(2,keepdims=True)*np.array([.34,.27,.27],np.float32)*(1.25 if k=='fala' and t<wt(144,'eu') else .8)+BG*.45,0,255).astype(np.uint8);o=min(1,u/.2)
     if k=='odds':
         n=int(np.clip(1+41*ez(u/1.1),1,42));put(img,txt('QUEM APOSTASSE NO DOUGLAS',56,GY,IS),W/2,200,1,o);put(img,txt(f'{n} : 1',430,RED if n==42 else WH,sh=0),W/2,540,1+.1*math.exp(-max(0,u-1.1)*8)*(u>1.1),o);put(img,txt('US$ 1 virava US$ 42  ·  cassino The Mirage, 1990',46,WH,IS),W/2,870,1,min(1,max(0,(u-.8)/.3)))
     elif k=='ganhou':
@@ -181,7 +184,8 @@ def gfx(k,u,d,t):
         L=[(wt(144,'eu'),'“EU NÃO TENHO MAIS\nESTÔMAGO PARA ISSO.”',150),(wt(144,'Não')-.1,'“Não vou desrespeitar o esporte perdendo\npara lutador desse nível.”',68)]
         for i,(a,s,z) in enumerate(L):
             if t>=a:sc=1+.12*(1-ez((t-a)/.3));put(img,txt(s,z,WH,AN if i==0 else IS,lsp=1.25),W/2,400 if i==0 else 740,sc,min(1,(t-a)/.2))
-        if u>1.5:put(img,txt('MIKE TYSON  ·  11 DE JUNHO DE 2005',42,RED,IN),W/2,930,1,min(1,(u-1.5)/.4))
+        q=t-wt(144,'eu')-.5
+        if q>0:put(img,txt('MIKE TYSON  ·  11 DE JUNHO DE 2005',42,RED,IN),W/2,930,1,min(1,q/.4))
     elif k in('exodus','exodus2'):
         img=(np.stack([10+34*rad**2,10+30*rad**2,14+36*rad**2],-1)*(1 if k=='exodus' else max(.25,1-u/6))).astype(np.uint8);a=wt(146,'Exodus') if k=='exodus' else t-9
         if t>a:put(img,txt('EXODUS',130,(236,236,240),OS,34),W/2,H/2,1+.012*(t-a),min(1,(t-a)/1.4)*(1 if k=='exodus' else max(0,1-u/3.6)))
@@ -224,15 +228,22 @@ def lut(fn,bw,dk):
 for q_ in(0,1):
     for z_ in(0,1):lut(f'g{q_}{z_}.cube',q_,z_)
 yy_,xx_=np.mgrid[0:H,0:W]
+MU_=tl['mus']
+def pulso(t):
+    m=[x for x in MU_ if x[0]<=t+.02]
+    if not m or any(a<=t<=b for a,b in SECO):return 0
+    t0,p=m[-1][0],m[-1][4];P=p*2 if p<.45 else p;u=(t-t0)%P;return math.exp(-u*8)
 NOVO={round(round(x['t']*FPS)/FPS,6) for x in IT if x['k']=='nar'}
 def job(o):
-    i=o['i'];a,z=round(o['a']*FPS),round(o['b']*FPS);n=z-a;out=f'seg3/{i:04d}.mp4';s=o['src'];f=o['f'];d=o['b']-o['a'];pr=None
+    i=o['i'];a,z=round(o['a']*FPS),round(o['b']*FPS);n=z-a;out=f'seg4/{i:04d}.mp4';s=o['src'];f=o['f'];d=o['b']-o['a'];pr=None
     if s!='X':
-        w,h,x,y=TI if 't' in f and s in '12' else (NW if s=='1' and 430<o['st']<1110 else (384,216,48,46) if s=='F' and 116<o['st']<123 else (690,388,270,97) if s=='N' and 103<o['st']<120 else CR[s]);v=o['v'];S_=SRC[s.upper()]
-        if s=='N' and o['ss']<7 and 0:y=0
+        w,h,x,y=o['cr'] if o.get('cr') else TI if 't' in f and s in '12' else (NW if s=='1' and 430<o['st']<1110 else (384,216,48,46) if s=='F' and 116<o['st']<123 else (690,388,270,97) if s=='N' and 103<o['st']<120 else CR[s]);v=o['v'];S_=SRC[s.upper()]
         g=f"lut3d=g{int('b' in f)}{int('d' in f)}.cube"
         vf=(['bwdif=mode=send_frame'] if s=='S' else [])+[f'crop={w}:{h}:{x}:{y}']+(['hqdn3d=2:1.5:4:4'] if w<1200 else [])+([f'setpts=PTS/{v}'] if v!=1 else [])+(['scale=960:540','minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:vsbmc=1:scd=fdiff'] if v<.7 else [f'fps={FPS}'])+[f'scale={W}:{H}:flags=bicubic','unsharp=7:7:.85:3:3:0',g,'vignette=PI/4.5','noise=alls=5:allf=t']
         pr=subprocess.Popen(['ffmpeg','-v','error','-threads','2','-ss',f"{o['st']:.3f}",'-t',f'{n/FPS*v+.4:.3f}','-i',S_,'-an','-vf',','.join(vf),'-frames:v',str(n),'-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+    if s=='X' and o['gx'] in BGV:
+        q,st,ln,bl=BGV[o['gx']];w,h,x,y=CR[q];v=min(1,ln/(d+.1));pr2=subprocess.Popen(['ffmpeg','-v','error','-threads','2','-ss',str(st),'-t',str(ln),'-i',SRC[q],'-an','-vf',f'crop={w}:{h}:{x}:{y},setpts=PTS/{v},fps=30,scale={W}:{H}:flags=bicubic'+(f',gblur={bl*2}' if bl else ''),'-frames:v',str(n),'-f','rawvideo','-pix_fmt','rgb24','-'],stdout=subprocess.PIPE)
+    else:pr2=None
     e=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','-','-c:v','libx264','-preset','veryfast','-crf','18','-g','60','-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709','-colorspace','bt709','-vf','scale=out_color_matrix=bt709:out_range=tv','-threads','2','-video_track_timescale','15360',out],stdin=subprocess.PIPE)
     rng=np.random.default_rng(i);last=None;got=0;zi=i%3;base={0:1.02,1:1.32,2:1.13}[int(o.get('pun') or 0)];ox=(rng.random()-.5)*2*(base-1.02)*W*.28;HT=[0.]*('!' in f)+list(o.get('hits') or []);flp='!' in f and (o.get('m') or round(o['a'],6) in NOVO)
     for j in range(n):
@@ -241,12 +252,18 @@ def job(o):
             b=pr.stdout.read(W*H*3)
             if len(b)==W*H*3:last=np.frombuffer(b,np.uint8).reshape(H,W,3);got+=1
             if last is None:raise RuntimeError(f"{o} {pr.stderr.read()[-300:]}")
-            r=j/max(1,n);zz=base+(.055*r if zi!=1 else .055*(1-r));dx=dy=0;k=0
+            r=j/max(1,n);CALM_=any(a_<=t<=b_ for a_,b_ in SECO);A_=.055 if CALM_ else min(.13,.10*max(.7,n/FPS));zz=base+(A_*r if zi!=1 else A_*(1-r))+(0 if o.get('card') else .055*pulso(t));w_=0 if CALM_ else 1;dx=w_*(9*math.sin(t*5.1+i)+5*math.sin(t*11.3));dy=w_*(6*math.sin(t*4.3+2*i)+4*math.sin(t*9.7));k=0
             for h in HT:
                 if 0<=u-h+1e-6<.6:k=max(k,math.exp(-(u-h)*9))
             k2=max([g_*math.exp(-(t-e_)*11) for e_,g_ in BUMP if 0<=t-e_+1e-6<.5] or [0])*.55;K=max(k,k2)
-            if K>.02:zz+=.11*K;dx,dy=rng.normal()*24*K,rng.normal()*18*K
+            if K>.02:zz+=.11*K;dx+=rng.normal()*24*K;dy+=rng.normal()*18*K
+            e_=0
+            if u<.17 and not CALM_ and not o.get('card') and not o.get('hits'):
+                e_=(1-u/.17)**2
+                if i%4==1 and not o.get('pun') and '!' not in f:dx+=(1 if i%8==1 else -1)*W*.30*e_
+                else:zz+=.17*e_;e_=0
             M=np.float32([[zz,0,W/2*(1-zz)+dx+ox],[0,zz,H/2*(1-zz)+dy]]);img=cv2.warpAffine(last,M,(W,H),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT)
+            if e_>.05:img=cv2.blur(img,(int(190*e_)|1,1))
             ca=int(12*k)
             if ca>1:img=np.stack([np.roll(img[...,0],ca,1),img[...,1],np.roll(img[...,2],-ca,1)],-1)
             fl_=max([.5*math.exp(-(u-h)*30) for h in HT if 0<=u-h+1e-6<.2] or [0])
@@ -254,8 +271,12 @@ def job(o):
             if fl_>.02:img=cv2.addWeighted(img,1-fl_,np.full_like(img,255),fl_,0)
             if o.get('card'):img=card(np.ascontiguousarray(img),t,o['card'])
         else:
-            img=gfx(o['ss'],u,d,t);ZG=1+.0075*u
-            if o['ss'] not in('fim','exodus','exodus2'):img=cv2.warpAffine(img,np.float32([[ZG,0,W/2*(1-ZG)],[0,ZG,H/2*(1-ZG)]]),(W,H))
+            if pr2:
+                b=pr2.stdout.read(W*H*3)
+                if len(b)==W*H*3:globals()['CUR']=np.frombuffer(b,np.uint8).reshape(H,W,3).astype(np.float32)
+            else:globals()['CUR']=None
+            img=gfx(o['gx'],u,d,t);ZG=1+.0075*u
+            if o['gx'] not in('fim','exodus','exodus2'):img=cv2.warpAffine(img,np.float32([[ZG,0,W/2*(1-ZG)],[0,ZG,H/2*(1-ZG)]]),(W,H))
         
         if t>END-1.2:img=(img*max(0,(END-t)/1.2)).astype(np.uint8)
         if not o.get('card'):
@@ -267,8 +288,8 @@ def job(o):
     if pr:pr.kill()
     e.stdin.close();e.wait();return i,n,got
 if __name__=='__main__':
-    os.makedirs('seg3',exist_ok=True);A=sys.argv[1:]
-    if A and A[0]=='falta':L=[o for o in SHT if not os.path.exists(f"seg3/{o['i']:04d}.mp4")]
+    os.makedirs('seg4',exist_ok=True);A=sys.argv[1:]
+    if A and A[0]=='falta':L=[o for o in SHT if not os.path.exists(f"seg4/{o['i']:04d}.mp4")]
     else:L=[SHT[int(x)] for x in A] if A else SHT
     k=0
     with ProcessPoolExecutor(4) as ex:

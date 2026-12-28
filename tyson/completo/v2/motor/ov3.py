@@ -15,7 +15,7 @@ N={
 113:[('monstro','O MONSTRO','bigr',1.2)],115:[('campeão','CAMPEÃO\nDE NOVO','bigr',1.3)],123:[('Segundo','2º ROUND','big',.8),('cabeçada','CABEÇADA','bigr',.8),('sangue','SANGUE','bigr',.8)],
 124:[('queimou','QUEIMOU','bigr',.9)],125:[('Terceiro','3º ROUND','big',.9)],126:[('mordeu','ELE MORDEU','bigr',1.1)],127:[('novo','DE NOVO','bigr',.9)],
 131:[('poço','FUNDO DO POÇO?','big',.8)],132:[('dinheiro','O DINHEIRO','big',.9)],133:[('Lennox','LENNOX LEWIS','big',1.2),('coração','“ARRANCAR\nO CORAÇÃO”','bigr',1.4)],134:[('fechava','PORTA FECHADA','big',1.1),('circo','UM CIRCO','bigr',.9)],
-136:[('primeiro','1º ROUND','big',1.0),('gasolina','ACABOU','bigr',.9)],137:[('oito','8º ROUND','bigr',1.0)],141:[('falência','FALÊNCIA','bigr',1.0)],142:[('Mansões','MANSÕES','big',.55),('Carros','CARROS','big',.5),('Joias','JOIAS','big',.5),('Tigres','TIGRES','bigr',1.0)],
+136:[('primeiro','1º ROUND','big',1.0),('gasolina','ACABOU','bigr',.9)],137:[('oito','8º ROUND','bigr',1.0)],142:[('Mansões','MANSÕES','big',.55),('Carros','CARROS','big',.5),('Joias','JOIAS','big',.5),('Tigres','TIGRES','bigr',1.0)],
 149:[('ele','ELE MESMO','bigr',.7)],159:[('pé','DE PÉ','bigr',1.0)],162:[('Tóquio','TÓQUIO','big',.7),('Las','LAS VEGAS','big',.8),('próprio','ELE PRÓPRIO','bigr',.6)]}
 for k,v in N.items():
     OV[k]=OV.get(k,[])+v

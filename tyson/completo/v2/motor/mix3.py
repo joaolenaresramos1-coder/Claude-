@@ -2,8 +2,8 @@ import numpy as np,subprocess,json,re,wave
 from scipy.signal import butter,sosfilt,fftconvolve
 from plan3 import SRC,Q
 from voz3 import L1,L3
-import r3 as r2
-sr=48000;IT=r2.IT;END=r2.END;SH=json.load(open('sh3.json'));N=int(END*sr);rng=np.random.default_rng(3);F4=np.float32
+import r4 as r2
+sr=48000;IT=r2.IT;END=r2.END;SH=json.load(open('sh4.json'));N=int(END*sr);rng=np.random.default_rng(3);F4=np.float32
 def rd(p,ss=None,d=None,af=None):
     c=['ffmpeg','-v','error']+(['-ss',str(ss),'-t',str(d)] if ss is not None else [])+['-i',p]+(['-af',af] if af else [])+['-f','f32le','-ac','2','-ar',str(sr),'-']
     return np.frombuffer(subprocess.run(c,capture_output=True).stdout,F4).reshape(-1,2).copy()
@@ -94,6 +94,9 @@ for o in SH:
         if M_ or o['a']-lp_>.7:add(sfx,P0,o['a'],.42 if M_ else .3);lp_=o['a']
         if o['a']-last>2.2:add(sfx,B0,o['a'],.3 if M_ else .2);last=o['a']
     for h in o.get('hits') or []:add(sfx,P0,o['a']+h,.4);add(sfx,B0,o['a']+h,.35)
+lw=-9
+for o in SH:
+    if o['i']%4==1 and not o['pun'] and '!' not in o['f'] and not o.get('card') and o['src']!='X' and o['a']-lw>2 and not any(p<=o['a']<=q for p,q in r2.SECO):add(sfx,W0,o['a']-.3,.13);lw=o['a']
 for a,b,s,k in r2.EV:
     if k=='bigr':add(sfx,B0,a,.12 if s=='CULPADO' else .36);add(sfx,W0,a-.36,.25)
     elif k=='big':add(sfx,P0,a,.16);add(sfx,W0,a-.36,.2)
