@@ -1,0 +1,91 @@
+import numpy as np,subprocess,json,re,wave
+from scipy.signal import butter,sosfilt,fftconvolve
+from dados import SRC,Q,L1,CALM
+L3=set()
+import ren as r2
+sr=48000;IT=r2.IT;END=r2.END;SH=json.load(open('sh.json'));N=int(END*sr);rng=np.random.default_rng(3);F4=np.float32
+def rd(p,ss=None,d=None,af=None):
+    c=['ffmpeg','-v','error']+(['-ss',str(ss),'-t',str(d)] if ss is not None else [])+['-i',p]+(['-af',af] if af else [])+['-f','f32le','-ac','2','-ar',str(sr),'-']
+    return np.frombuffer(subprocess.run(c,capture_output=True).stdout,F4).reshape(-1,2).copy()
+fl=lambda x,lo,hi,o=2:sosfilt(butter(o,[lo,hi],'band',fs=sr,output='sos'),x,axis=0).astype(F4)
+lp=lambda x,f,o=2:sosfilt(butter(o,f,fs=sr,output='sos'),x,axis=0).astype(F4)
+def norm(x,db):
+    n=max(1,len(x)//2400);e=np.sqrt((x[:n*2400].reshape(n,2400,2)**2).mean((1,2))+1e-12);g=e[e>np.percentile(e,35)];return x*(10**(db/20)/np.sqrt((g**2).mean()+1e-12))
+def fade(x,a=.01,z=.03):
+    a=max(1,int(a*sr));z=max(1,int(z*sr));x[:a]*=np.linspace(0,1,a,dtype=F4)[:,None][:len(x)];x[-z:]*=np.linspace(1,0,z,dtype=F4)[:,None][-len(x):];return x
+def add(b,x,t,g=1.):
+    i=int(t*sr);
+    if i<0:x=x[-i:];i=0
+    x=x[:max(0,N-i)];b[i:i+len(x)]+=(x*g).astype(F4)
+st=lambda m:np.stack([m,m],1).astype(F4)
+ir=rng.normal(size=(int(2*sr),2))*np.exp(-np.arange(int(2*sr))/sr*3)[:,None];ir=fl(ir,250,5000);ir/=np.sqrt((ir**2).sum(0))
+def rev(x,wet):
+    p=np.vstack([x,np.zeros((int(1.6*sr),2),F4)]);return p+wet*fftconvolve(p,ir,axes=0)[:len(p)].astype(F4)
+def boom(d=1.6,f0=95,f1=34):
+    t=np.arange(int(d*sr))/sr;s=np.sin(2*np.pi*np.cumsum(f1+(f0-f1)*np.exp(-t*14))/sr)*np.exp(-t*3.2);return st(np.tanh(2.4*s)+lp(rng.normal(size=len(t)),900)*np.exp(-t*22)*1.5)
+def punch():
+    t=np.arange(int(.35*sr))/sr;return st(np.tanh(2.2*(np.sin(2*np.pi*np.cumsum(60+170*np.exp(-t*45))/sr)*np.exp(-t*13)+fl(rng.normal(size=len(t)),700,5200)*np.exp(-t*55)*2.2)))
+def whoosh(d=.5):
+    n=int(d*sr);t=np.linspace(0,1,n);return fl(rng.normal(size=(n,2)),400,6000)*(np.sin(np.pi*t**2.2)**2).astype(F4)[:,None]
+def riser(d):
+    n=int(d*sr);t=np.linspace(0,1,n);x=rng.normal(size=(n,2));o=np.zeros((n,2),F4)
+    for f,a in((600,0),(1800,.35),(4500,.65)):o+=fl(x,f*.6,f*1.6)*(np.clip((t-a)/(1-a),0,1)**2).astype(F4)[:,None]
+    return o+st(np.sin(2*np.pi*np.cumsum(90*2**(t*2.5))/sr)*t**2*.5)
+def bell():
+    t=np.arange(int(2.2*sr))/sr;return st(sum(a*np.sin(2*np.pi*f*t)*np.exp(-t*k) for f,a,k in((880,.5,2.2),(1244,.5,2.8),(1865,.45,3.5),(2637,.4,4.5),(3951,.3,7),(5230,.2,9))))
+def click():
+    t=np.arange(int(.09*sr))/sr;return st(np.sin(2*np.pi*(900+900*np.exp(-t*60))*t)*np.exp(-t*55)+rng.normal(size=len(t))*np.exp(-t*400)*.4)
+def ding():
+    t=np.arange(int(1.1*sr))/sr;return st(sum(a*np.sin(2*np.pi*f*t)*np.exp(-t*k) for f,a,k in((1318.5,.5,5),(1975.5,.35,6),(2637,.2,8))))
+B0,P0,W0=boom(),punch(),whoosh()
+T={(x['id']):x for x in IT};at=lambda k:T[k]['t'];en=lambda k:T[k]['t']+T[k]['d']
+# ---- voz
+AF='highpass=f=70,equalizer=f=170:t=q:w=1:g=2.5,equalizer=f=3600:t=q:w=1.1:g=2.5,equalizer=f=8500:t=h:w=3000:g=1,acompressor=threshold=-22dB:ratio=3.2:attack=6:release=120:makeup=2'
+raw=np.load('voz/v.npy').astype(F4);v=subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar','48000','-ac','1','-i','-','-af',AF,'-ac','2','-f','f32le','-'],input=raw.tobytes(),capture_output=True).stdout
+v=norm(np.frombuffer(v,F4).reshape(-1,2).copy(),-17);v=np.tanh(1.4*v)/1.2;assert abs(len(v)-len(raw))<2000,(len(v),len(raw))
+vo=np.zeros((N,2),F4)
+for x in IT:
+    if x['k']=='nar': add(vo,fade(v[int(x['pos']):int(x['pos'])+int(x['d']*sr)].copy(),.004,.012),x['t'])
+del v
+# ---- falas originais
+eng=np.zeros((N,2),F4);QG=dict(rio=1,novo=.5,campeao=0,chute=-.5,soco=-4)
+for x in IT:
+    if x['k']=='som':
+        s,seg=Q[x['id']][:2];t=x['t']
+        for i,(a,b) in enumerate(seg):
+            y=rd(SRC[s],a,b-a+.12,'highpass=f=110,afftdn=nr=8,acompressor=threshold=-24dB:ratio=3.5:attack=5:release=140');y=fade(norm(y,-17.5+QG.get(x['id'],0)),.03,.12);y=np.tanh(1.3*y)/1.15
+            add(eng,y,t);t+=b-a
+# ---- trilha: (inicio, faixa, offset, ganho dB, desvanecer)
+MU=json.load(open('tl.json'))['mus'];HARD=[x['t'] for x in IT if x['k'] in('card','mont')]
+STOP=[(at(105)-.2,at(106)-.2),(en(114)-.1,at(115)+.2),(at(117)-.2,at(117)+.3)]
+mus=np.zeros((N,2),F4)
+for i,(t,n,o,g,p_) in enumerate(MU):
+    hd=any(abs(t-h)<.03 for h in HARD);z=MU[i+1][0] if i+1<len(MU) else END;hz=any(abs(z-h)<.03 for h in HARD);D=z-t+.9;m=rd(f'../w/mus/{n}.mp3',af='bass=g=-6:f=130:w=0.8,acompressor=threshold=-20dB:ratio=3:attack=2:release=120')
+    y=m[int(o*sr):int((o+D)*sr)]
+    while len(y)<int(D*sr)-10:
+        k=int(1.5*sr);w=np.linspace(0,1,k,dtype=F4)[:,None];y2=m[int(8*sr):int(8*sr)+int(D*sr)-len(y)+k];tail=y[-k:]*(1-w)+y2[:k]*w;y=np.vstack([y[:-k],tail,y2[k:]]);print('emenda',n)
+    y=norm(y.copy(),-17.5+min(g,0)-(2.5 if n in CALM else 0));y=np.tanh(1.2*y)/1.12;add(mus,fade(y,.5 if i else .15,.9),t)
+tt=np.arange(0,END,.01);ms=np.ones(len(tt),F4)
+for a,b in STOP:ms*=1-np.interp(tt,[a-.25,a,b,b+.4],[0,1,1,0]).astype(F4)
+# ---- ducking
+def env(x):
+    e=np.sqrt(np.maximum(lp((x**2).mean(1),8,1),1e-10))[::480][:len(tt)];return np.pad(e,(0,len(tt)-len(e)))
+act=np.zeros(len(tt),F4)
+for x in IT:
+    if x['k'] in('nar','som'):
+        d=(1.12 if x['id'] in L1 else .9 if x['id'] in L3 else 1.) if x['k']=='nar' else (.6 if x['id'] in('chute','rio') else 1.0);act=np.maximum(act,np.interp(tt,[x['t']-.35,x['t']-.05,x['t']+x['d']+.05,x['t']+x['d']+.9],[0,d,d,0]).astype(F4))
+up=lambda e:np.interp(np.arange(N)/sr,tt,e).astype(F4)[:,None]
+mus*=up(ms*10**(-8.5*act/20))
+# ---- plateia e efeitos
+sfx=np.zeros((N,2),F4)
+cr=norm(fl(rd('../w/src/berbick.mp4',98.6,7.6),200,6500),-22);x=int(.8*sr);w=np.linspace(0,1,x,dtype=F4)[:,None];lo=cr[:-x].copy();lo[:x]=lo[:x]*w+cr[-x:]*(1-w)
+ce=np.zeros(len(tt),F4);FI=set('belf fin top wei u64 u67 u77 u82 u90 p25 p26 sho w2 pr rio b11'.split())
+for o in SH:
+    if o['src'] in FI and '~' not in o['f']: ce=np.maximum(ce,np.interp(tt,[o['a']-1.0,o['a']+.6,o['b']-.4,o['b']+1.2],[0,.16,.16,0]).astype(F4))
+for q_ in('novo','campeao','chute','rio','soco'): ce*=1-.8*np.interp(tt,[at(q_)-.2,at(q_),en(q_),en(q_)+.3],[0,1,1,0]).astype(F4)
+ce*=(1-np.interp(tt,[0,.01],[0,0]))*np.where((tt>at(114))&(tt<at(119)),0,1)
+c=np.tile(lo,(N//len(lo)+1,1))[:N];sfx+=c*up(ce*ms);del c
+PM=rd('ab/mix_raw.wav');np.save('stem_mus.npy',mus[::6].mean(1));mix=mus+sfx*.95+vo*1.05+eng;Kp=int(57.0*sr);mix[:Kp]=0;PG=float(__import__('os').environ.get('PG','1'));mix[:min(Kp,len(PM))]+=PM[:Kp]*PG;del mus,sfx
+mix*=.98;pk=np.abs(mix).max();mix=np.where(np.abs(mix)>.6,np.sign(mix)*(.6+.36*np.tanh((np.abs(mix)-.6)/.36)),mix)
+np.save('musv.npy',np.abs(mix[::480]).max(1));f=int(1.2*sr);mix[-f:]*=np.linspace(1,0,f,dtype=F4)[:,None]
+wv=wave.open('mix.wav','wb');wv.setnchannels(2);wv.setsampwidth(2);wv.setframerate(sr);wv.writeframes((np.clip(mix,-1,1)*32767).astype('<i2').tobytes());wv.close();print('pico',pk.round(2),'dur',N/sr)
