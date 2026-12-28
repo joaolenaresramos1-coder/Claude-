@@ -135,15 +135,11 @@ export const SUB = {
   // guilhotina em pé: cabeça do rival embaixo da axila, antebraço por baixo do queixo
   guil: { snug: { mv: .3, tol: .03 }, A: (a, b, p) => ({ hip: [.08, .93, -.36], pel: [-2 - p * 6, 4, 0], sp: [12 - p * 8, -6, -6], nk: [22, 0, 0], lk: 0, hr: W(-.05, 1.04 + p * .03, -.05, { e: [.75, -.7, .55], cu: .9, tt: .07 }), hl: W(.07, 1.04 + p * .03, -.08, { e: [.8, -.9, .1], cu: .8, tt: .05 }), fl: S(.17, .16, 0), fr: S(-.18, -.20, -28, 10) }), B: (a, b, p) => ({ hip: [-.12, .84, .44], pel: [46, 189, 0], sp: [36, 0, 0], nk: [-4 - p * 6, 0, 0], lk: 0, hl: O('pel', .05, [-1, -.1, .5], { e: [.7, -.6, .2], cu: .5 }), hr: O('pel', .95, [1, .1, .4], { e: [.6, -.7, .3], cu: .5 }), fl: S(-.18, -.08, 184), fr: S(.19, .24, 164, 10) }) },
 };
-/** golpes agarrado: k soma no tronco (u de -1 a 0 arma e bate, 0 a 1 volta); ld: punho armado, no peito; arc: curva do caminho */
+/** golpes agarrado improvisados: k soma no tronco (u de -1 a 0 arma e bate, 0 a 1 volta); ld: punho armado, no peito; arc: curva do caminho. Só os do chão: em pé todo golpe tem pose e caminho calculados (pound em duo.js); no chão valem quando o caminho não serve (soco de baixo na guarda ou com o de cima erguido, golpe no meio de uma troca) */
 export const BLOW = {
   gPunch: { t: 'punch', ld: [.24, .30, .02], arc: [.06, .10, 0], el: [.8, .2, -.6], k: { sx: [[-.5, -10], [0, 14], [.2, 12]], sy: [[-.5, 18], [0, -24], [.2, -20]], hz: [[0, .03]], nx: [[0, -4]] } },
   gHook: { t: 'punch', ld: [.26, .48, .06], arc: [.16, .16, 0], el: [.9, .4, -.3], k: { sx: [[-.5, -13], [0, 17], [.2, 14]], sy: [[-.5, 20], [0, -24], [.2, -20]], hz: [[0, .03]], nx: [[0, -4]] } },
   gElbow: { t: 'elbow', k: { sx: [[-.5, -8], [0, 22], [.25, 19]], sy: [[-.5, 22], [0, -32], [.2, -26]], hz: [[0, .05], [.2, .05]] } },
   gBody: { t: 'punch', ld: [.34, .08, -.06], arc: [.18, 0, 0], el: [1, 0, -.5], k: { sx: [[-.5, -6], [0, 10], [.2, 8]], sy: [[-.5, 20], [0, -22], [.2, -18]] } },
   gUp: { t: 'punch', ld: [.22, .10, .10], arc: [.06, -.04, 0], el: [.7, -.6, .1], k: { sx: [[0, 9], [.2, 8]], sy: [[-.5, 10], [0, -16], [.2, -14]] } },
-  cPunch: { t: 'punch', ld: [.26, -.08, -.02], arc: [.12, -.04, 0], el: [.8, -.6, -.4], k: { sy: [[-.5, 14], [0, -14], [.2, -12]], sx: [[-.5, -5], [0, 1]], hz: [[-.5, -.05], [0, -.03], [.4, -.02]] } },
-  cElbow: { t: 'elbow', k: { sy: [[-.5, 20], [0, -30], [.2, -24]], sx: [[-.5, -12], [0, -3], [.4, -5]], hz: [[-.5, -.11], [0, -.07], [.5, -.05]] } },
-  cKnee: { t: 'knee', k: { pp: [[-.5, 8], [0, -14], [.3, -10]], hz: [[-.4, -.04], [0, .06], [.3, .04]], sx: [[-.4, 4], [0, -2]] } },
-  cKneeH: { t: 'knee', k: { pp: [[-.5, 10], [0, -18], [.3, -12]], hz: [[-.4, -.05], [0, .07], [.3, .05]], sx: [[-.4, 5], [0, -4]] } },
 };
