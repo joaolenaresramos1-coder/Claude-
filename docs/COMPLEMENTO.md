@@ -84,7 +84,7 @@ Ideias minhas, nada disso foi começado.
 
 **Visual**
 - Peito, costas e barriga com planos maiores e mais limpos: hoje há triângulos pequenos demais.
-- Mãos e pés mais bem formados, principalmente os dedos na luva aberta e a mão em primeira pessoa.
+- Mãos e luvas: feito (seção 7b). Faltam os pés.
 - Público com silhuetas e gestos diferentes, celulares acesos, bandeiras. Equipe do córner e cinegrafista junto da grade.
 - Mais diferença entre as arenas e luz de entrada com cara de cada lutador.
 
@@ -193,6 +193,7 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `cansaco.mjs`, `descanso.mjs`, `torcida.mjs` | cansaço que se vê, descanso depois do gongo (seção 5c), torcida comemorando em cada arena e qualidade |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
 | `finaliza.mjs`, `nocaute.mjs` | finalização: chance por toques por segundo; nocaute em pé e no bote: ninguém decola (seção 5d) |
+| `maos.mjs saida [modo=folha\|jogo] ...` | mãos e luvas ampliadas: folha por tipo de luva, dedo e lado (`luvas=mma,mao,bandagem,latex,boxe,amador poses=1,.5,.08`), ou dentro da luta (`modo=jogo cenas=guarda,direto,clinch,half:0,rival`); `RAIZ=outra/copia` fotografa outra versão com a mesma régua (seção 7b) |
 | `festa.mjs saida.jpg '{...}'`, `fim3.mjs` | tirinha de pose, caminhada, comemoração, banco ou veredito; três nocautes seguidos medindo pernas e tranco (seção 6e) |
 
 ## 6b. Arenas: como cada lugar é montado
@@ -282,6 +283,19 @@ Banco do intervalo, comemoração, árbitro, veredito, caminhadas e poses da ent
 ## 7. Sobras para limpar
 
 `key()` e `closest`/`cp` em `duo.js`; em `holds.js`, `HUG`, parte de `WAY`, `DROP.k`, `SUB.k`, `LIMP`; `tools/pose/guides.mjs`. (`knee()` de `duo.js` e os golpes em pé de `BLOW` já foram apagados.) Confira o uso antes de apagar: `Solo` ainda usa `KNEELUP`, `GETUP`, `STANCE` e `DOWN`, e `gUp` ainda usa `BLOW`.
+
+## 7b. Mão e luva: como são feitas
+
+A mão inteira e todas as luvas são desenhadas por código em `js/gfx/hands.js` (`handKit`), em anéis de planos grandes, e `gloves()` de `js/gfx/gear.js` escolhe quais peças entram. Não há mais mão nem luva no pacote esculpido (`assets/human.b64.json`): para mudar uma, mexa só em `hands.js` e recarregue.
+
+- **Régua.** Tudo é medido no sistema da própria mão: `t` corre do punho para os dedos, `f` vai para o lado do polegar, `o` sai pelo dorso (`bonesOf(fem).q`). Os dedos seguem as juntas do esqueleto, que não mudaram: nem tamanho, nem lugar, nem nome.
+- **Peças.** `bare` (mão nua, com unha em plano mais claro, e a pele entre polegar e indicador), `mma` (corpo da luva aberta, janela de pele na palma, um anel por dedo, manga do polegar), `pad` (acolchoado: uma placa só, que dobra junto com os dedos e desce pelos lados dos nós), `cuff` (punho com tira), `wrap` (bandagem em voltas), `boxe` (luva grande com polegar separado), `tips` (pontas de dedo que saem da luva).
+- **Fechar a mão.** `rig.fingers(lado, c)` em `js/gfx/pose.js`: 0 aberta, 1 punho. A tabela `CURL` diz quanto cada junta dobra. Ao fechar, o leque dos dedos some, os quatro dobram no mesmo eixo e viram um bloco; o polegar chega por último e cruza por fora do indicador e do médio (direções em `THUMB`, no começo de `hands.js`).
+- **Pele escondida.** `gloves()` esconde o antebraço que ficaria dentro da luva. Se a pele furar o punho ou abrir um buraco nele, o ponto de corte é ali, um por tipo de luva. Confira no pesado e na mulher, que são os extremos.
+- **Borda do acolchoado.** As duas últimas medidas de cada fileira são a altura da quina e a da borda de baixo. Borda baixa demais vira aba solta atravessando o dedo; alta demais mostra a placa oca.
+- **Conferir.** `node tools/lab/maos.mjs saida luvas=mma,mao,bandagem,boxe g=m,f peso=l,p pele=2,8`, depois `modo=jogo` com `cenas=guarda,jab,direto,bloqueio,rival,rival3` e, no chão, `cenas=clinch,montada,embaixo,half:0,side:1` (posição:quem). Olhe sempre a mão pelos olhos do jogador: é a vista mais comum e a que mais engana.
+
+O peito, as costas e a barriga ainda são a malha esculpida de antes (`tools/sculpt`), com triângulos pequenos demais: é o próximo passo do corpo.
 
 ## 8. Cabelos: como criar um corte
 

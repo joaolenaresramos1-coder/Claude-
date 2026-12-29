@@ -63,7 +63,7 @@ export function handKit(X, J, L0) {
     /** luva aberta: corpo com janela na palma, um anel por dedo e a manga do polegar */
     mma(c1, c1b, skin) { const M = new Mesh(), g = .0034; palm(M, g, -.012, 0, 2);
       for (const f of F) { const l = H(...sub(f.P[1], f.P[0])), R = [[-.012, .88, .98, { hand: 1 }], [-.002, .90, 1, { hand: 1 }], [.0085, .92, 1, bw(f.n, 1)], [l * .56, .98, .99, bw(f.n, 1)]].map(([e, x, y, w]) => M.ring(sec(go(f.P[0], f.d, e), f.d, f.u, f.s, f.r + .0022, x, y * f.r * 1.04 / (f.r + .0022)), w)); M.loft(R, () => 0, { ends: [0, 1] }); }
-      thumb(M, 0, 5, 0, null, .0024); web(M, 1, .001); put(M, [c1, c1b, skin], { rough: [.5, .5, .6] }); },
+      thumb(M, 0, 5, 0, null, .0024); web(M, 0, .001); put(M, [c1, c1b, skin], { rough: [.72, .72, .6] }); },
     /** acolchoado: uma placa só do punho até a primeira falange, com quatro gomos marcados sobre os nós. As fileiras da frente dobram com os dedos */
     pad(c2, c2b) { const M = new Mesh(), col = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], R = []; /* 11 colunas: 0 e 10 = a borda que entra por baixo (dá grossura à placa); 1 e 9 = a quina; 2, 4, 6, 8 = em cima de cada nó; 3, 5, 7 = entre os nós */
       const at = (i, e) => { if (i > 1 && i < 9) { if (i % 2) { const a = at(i - 1, e), b = at(i + 1, e); return a.map((v, j) => (v + b[j]) / 2); } const f = F[(8 - i) / 2]; return go(f.P[0], f.d, e); } const up = i > 5, f = F[up ? 0 : 3], p = go(f.P[0], f.d, e); return [p[0], p[1] + (up ? 1 : -1) * (i === 1 || i === 9 ? lerp(.0162, .0122, ss(-.011, .030, e)) : .0082) * k, p[2]]; };
