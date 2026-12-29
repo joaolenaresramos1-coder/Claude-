@@ -1,5 +1,6 @@
 // Poses em espaço canônico (independentes do corpo): amostragem de mocap, mistura, IK e aplicação ao esqueleto.
 import { bytes } from '../core/bytes.js'; import * as THREE from 'three';
+import { THUMB } from './hands.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Qn = () => new THREE.Quaternion();
 export const SEG = ['pelvis','spine_01','spine_02','spine_03','neck_01','head','clavicle_l','upperarm_l','lowerarm_l','hand_l','thigh_l','calf_l','foot_l','clavicle_r','upperarm_r','lowerarm_r','hand_r','thigh_r','calf_r','foot_r'];
 export const SI = Object.fromEntries(SEG.map((s, i) => [s, i])); export const NS = SEG.length;
@@ -20,6 +21,8 @@ export function sample(name, f, out) {
   for (let k = 0; k < NS; k++) { const a = (i * NS + k) * 4, b = a + NS * 4; qa.set(c.q[a] * s, c.q[a + 1] * s, c.q[a + 2] * s, c.q[a + 3] * s); qb.set(c.q[b] * s, c.q[b + 1] * s, c.q[b + 2] * s, c.q[b + 3] * s); out.q[k].slerpQuaternions(qa, qb, t).normalize(); }
   out.hip.set(c.h[i * 3], c.h[i * 3 + 1], c.h[i * 3 + 2]).multiplyScalar(1 - t).addScaledVector(V(c.h[i * 3 + 3], c.h[i * 3 + 4], c.h[i * 3 + 5]), t).multiplyScalar(1 / 8000); return out;
 }
+/** quanto cada falange dobra no punho (indicador, médio, anelar, mindinho), em radianos */
+const CURL = [[1.42, 1.72, 1.15], [1.45, 1.74, 1.15], [1.48, 1.74, 1.15], [1.52, 1.76, 1.15]];
 const v1 = V(), v2 = V(), v3 = V(), v4 = V(), v5 = V(), q1 = Qn(), q2 = Qn(), q3 = Qn();
 const between = (a, b) => Qn().setFromUnitVectors(a.clone().normalize(), b.clone().normalize());
 /** Corpo articulado: aplica poses canônicas num humano concreto. Tudo no espaço local do lutador (x=esquerda dele, z=frente). */
@@ -79,12 +82,14 @@ export class Rig {
   fixElbow() {}
   /** direção das costas da mão, no repouso */
   back(s) { return this.fAxis[s].clone().multiplyScalar(s === 'l' ? 1 : -1).cross(this.restDir[SI['hand_' + s]]).normalize().negate(); }
+  /** fecha a mão (c: 0 aberta, 1 punho). Os quatro dedos dobram no mesmo eixo e perdem o leque ao fechar, senão o punho ficava com vão entre eles; o polegar vai de aberto até deitar por cima do indicador e do médio
+   *  (rumos em THUMB, hands.js) e chega por último, para não atravessar os dedos no meio do caminho */
   fingers(s, c) {
-    const ax = this.fAxis[s], sg = s === 'l' ? 1 : -1, F = this.fing[s], r = this.b.rest, hd = this.restDir[SI['hand_' + s]], palm = ax.clone().multiplyScalar(sg).cross(hd).normalize();
-    for (let f = 0; f < 4; f++) for (let k = 0; k < 3; k++) if (F[f][k]) F[f][k].quaternion.setFromAxisAngle(ax, sg * c * [1.4, 1.75, 1.15][k]);
-    const t1 = r['thumb_01_' + s], t2 = r['thumb_02_' + s], goal = r['index_02_' + s].h.clone().addScaledVector(palm, .045).sub(t1.h).normalize(), d2 = t2.t.clone().sub(t2.h).normalize();
-    F[4][0].quaternion.identity().slerp(q3.setFromUnitVectors(t1.t.clone().sub(t1.h).normalize(), goal), c * .7);
-    const g2 = ax.clone().multiplyScalar(1.0).addScaledVector(hd, .35).normalize(); F[4][1].quaternion.identity().slerp(q3.setFromUnitVectors(d2, g2), c * .55); F[4][2].quaternion.identity().slerp(q3, c * .3);
+    const M = this._fg ||= {}, F = this.fing[s], r = this.b.rest, Q = () => new THREE.Quaternion(); let G = M[s];
+    if (!G) { const hd = this.restDir[SI['hand_' + s]], ax = this.fAxis[s].clone().addScaledVector(hd, -this.fAxis[s].dot(hd)).normalize(), sg = s === 'l' ? 1 : -1, palm = ax.clone().multiplyScalar(sg).cross(hd).normalize(), tb = THUMB.map(v => hd.clone().multiplyScalar(v[0]).addScaledVector(ax, -v[1]).addScaledVector(palm, -v[2]).normalize()), dir = n => r[n + '_' + s].t.clone().sub(r[n + '_' + s].h).normalize();
+      G = M[s] = { ax: ax.multiplyScalar(sg), fan: ['index', 'middle', 'ring', 'pinky'].map(h => Q().setFromUnitVectors(dir(h + '_01'), hd)), th: [] }; let W = Q(); for (let j = 0; j < 3; j++) { const d = dir('thumb_0' + (j + 1)).applyQuaternion(W), W2 = Q().setFromUnitVectors(d, tb[j]).multiply(W); G.th.push(W.clone().invert().multiply(W2)); W = W2; } }
+    for (let f = 0; f < 4; f++) { const fan = Q().slerp(G.fan[f], Math.min(1, c * 1.4)), inv = fan.clone().invert(); for (let k = 0; k < 3; k++) { const o = F[f][k]; if (!o) continue; o.quaternion.setFromAxisAngle(G.ax, c * CURL[f][k]); if (k) o.quaternion.multiply(fan).premultiply(inv); else o.quaternion.multiply(fan); } }
+    const u = c <= 0 ? 0 : c < .5 ? c * .7 : .35 + (c - .5) * 1.3; for (let k = 0; k < 3; k++) F[4][k].quaternion.identity().slerp(G.th[k], Math.min(1, u));
   }
   xform(q, p) { for (let i = 0; i < NS; i++) this.W[i].premultiply(q); this.hip.applyQuaternion(q).add(p); return this.fk(); }
   /** guarda o estado atual como pose canônica */
