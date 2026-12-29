@@ -5,7 +5,7 @@ const RELEVO = { a1: -.0050, a2: -.0050, a3: -.0042, r1: -.0026, r2: -.0028, r3:
 /** pontos dos gomos. k = largura (a mulher é mais estreita) */
 const gomos = k => { const o = { a1: F(0, 1.194), a2: F(0, 1.135), a3: F(0, 1.076), r1: F(.079 * k, 1.207), r2: F(.074 * k, 1.146), r3: F(.065 * k, 1.081), r4: F(.054 * k, 1.012) }; for (const [i, w, p, a, b] of [[1, .054, .068, 1.251, 1.211], [2, .056, .066, 1.182, 1.153], [3, .046, .057, 1.123, 1.094]]) Object.assign(o, { [`j${i}`]: F(.0085, a * .52 + b * .48), [`i${i}a`]: F(.0080, a), [`o${i}a`]: F(w * k, a + .006), [`p${i}`]: F(p * k, (a + b) / 2 + .004), [`o${i}b`]: F((w - .003) * k, b + .005), [`i${i}b`]: F(.0080, b) }); return o; };
 /** com a barriga lisa os painéis miúdos dela viram poucos planos grandes (nome do painel grande: os que entram nele) */
-const UNE = { barriga1: /^gomo[12]/, barriga2: /^(gomo3|ventre)/, serratil: /^dente/, costelas: /^costela/ };
+const UNE = { barriga1: /^gomo[12]/, barriga2: /^(gomo3|ventre)/, serratil: /^dente/, costelas: /^costela/, sovaco: /^(lado1|axila)$/ };
 export function TRONCO(fem, q) {
   const along = (x, y, z) => (x - q.S[0]) * q.d[0] + (y - q.S[1]) * q.d[1] + (z - q.S[2]) * q.d[2], AE = q.La - .022;
   const pts = {
