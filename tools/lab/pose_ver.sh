@@ -1,0 +1,3 @@
+# pose_ver.sh nomes [sorteios] [vistas] : calcula de novo as poses pelo grips.js, grava, mostra o que pesa (p 0 e 1) e desenha. FASES="" p=0 e p=1. Saída: tools/lab/saida/v.jpg
+. "$(dirname "$0")/base.sh"; H="--import ./tools/pose/hook.mjs"; IFS=, read -ra N <<< "$1"; i=0; for n in "${N[@]}"; do node $H $P/bake.mjs $MED $n ${2:-60} > $S/b_$n.json & i=$((i+1)); (( i % 3 == 0 )) && wait; done; wait
+for n in "${N[@]}"; do node $P/add.mjs $S/b_$n.json; done; [ -n "$SEMFOTO" ] || { node $H $P/sheet.mjs $S/s.json "$(printf "%s,%s:1," $(for n in "${N[@]}"; do echo $n $n; done) | sed 's/,$//')"; timeout 500 node $P/view.mjs $S/s.json $S/v.jpg ${3:-quina,quina3,lado,cima} ${W:-300} ${H2:-260} ${R:-1.9} ${TY:-0.35}; }
