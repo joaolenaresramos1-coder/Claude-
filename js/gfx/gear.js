@@ -64,7 +64,7 @@ export function gear(X) {
   const HF = ['index', 'middle', 'ring', 'pinky'], Lh = q.La + q.Lf, loc = (x, y, z) => { const a = Math.abs(x) - q.W[0], b = y - q.W[1], c = z - q.W[2]; return [a * q.d[0] + b * q.d[1] + c * q.d[2], a * q.f[0] + b * q.f[1] + c * q.f[2], a * q.o[0] + b * q.o[1] + c * q.o[2]]; };
   const JH = {}; for (const h of [...HF, 'thumb']) for (const j of [1, 2, 3]) JH[`${h}_0${j}`] = loc(...B.J[`${h}_0${j}_l`].h); for (const h of HF) JH[h] = loc(...B.J[h + '_03_l'].t); JH.tt = loc(...B.J.thumb_03_l.t);
   /** luvas e mãos: a malha vem de hands.js */
-  function gloves(g) {
+  let big = 0; function gloves(g) { big = g.type === 'boxe' ? 1 : 0; /* luva grande: o contato mede o punho por ela (proxy.js) e quem joga guarda as mãos mais longe dos olhos (stand.js) */
     const t = g.type || 'mma', K = handKit(X, JH, Lh), sh = (c, k = .28) => lin(mixc(c, '#000000', k)), nail = lin(mixc(skinHex, '#ffe6da', .34)); hidden.push((x, y, z, c) => c.startsWith('arm') && t_(x, y, z) > Lh - (t === 'bandagem' || t === 'latex' ? .050 : t === 'mao' ? .036 : .030)); /* pele que ficaria por baixo do punho */
     if (t === 'boxe') K.boxe(lin(g.c1), lin(g.c3 || '#e8e4dc'), sh(g.c3 || '#e8e4dc', .22));
     else if (t === 'mao') K.bare(skinL, nail, .60);
@@ -98,7 +98,7 @@ export function gear(X) {
   };
   // o que a roupa cobre some da pele: por isso as roupas são decididas antes
   const pre = []; { const real = X.add; const rec = (...a) => pre.push(a); const self = add; X.addNow = real; X._rec = rec; }
-  return { get corte() { return corte; }, hide: (x, y, z, c, f) => hidden.some(h => h(x, y, z, c, f)), body, head() { eyes(); teeth(); brows(); drawHair(); drawBeard(); drawHat(); }, cloth, hairInfo: { hair, hood, hat },
+  return { get corte() { return corte; }, get big() { return big; }, hide: (x, y, z, c, f) => hidden.some(h => h(x, y, z, c, f)), body, head() { eyes(); teeth(); brows(); drawHair(); drawBeard(); drawHat(); }, cloth, hairInfo: { hair, hood, hat },
     paint(b, k) {
       if (wear === 'amador') for (const s of 'lr') { const [x, , w] = CH['leg' + s]; k.inC('leg' + s, () => { for (const y of [.2, .4]) { b.c.fillStyle = '#17181b'; b.c.fillRect(x + (.95 - y - .013) / .96 * w, CH['leg' + s][1], .026 / .96 * w, CH['leg' + s][3]); } }); }
       const L = LINE[fem ? 1 : 0], hc = hairC, dens = hair === 'careca' ? .10 : hood ? .5 : .82;
