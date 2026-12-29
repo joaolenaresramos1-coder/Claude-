@@ -27,7 +27,8 @@ const START = {
 };
 /** estilo do rival gerado -> origem parecida */
 const SORG = { box: 'box', ko: 'rua', kbx: 'kbx', mt: 'mt', wre: 'wre', bjj: 'bjj', sam: 'sam', cnt: 'box', all: 'cria' };
-/** o rival do amador que viu as lutas do jogador (Golpes.brecha): estilos que exploram a brecha, golpes que ele traz afiados, o que muda na ficha (o nível dele continua o mesmo) e no plano, e o que a tela conta. O plano é o que ele faz de verdade na luta */
+/** o rival do amador que viu as lutas do jogador (Golpes.brechas). st: estilos que exploram a brecha; g: golpes que ele traz afiados; a: atributos que pesam mais na ficha dele (o nível da tela continua exato);
+ *  lv: quanto o nível dele muda, porque o casamento de estilos já pesa; p: o plano, que o computador usa de verdade na luta; n e d: o que a tela conta e o que treinar */
 export const BRECHA = {
   chao: { st: ['bjj', 'sam', 'wre', 'bjj'], g: ['double', 'pass'], a: { wre: 5, gtop: 4 }, lv: -1.5, p: { td: .52, range: .3 }, n: 'quer te levar para o chão', d: 'Treine defender queda e levantar do chão' },
   guarda: { st: ['cnt', 'box'], g: ['onetwo', 'slip'], a: { box: 4, def: 4 }, lv: -1.5, p: { td: .04, head: .75 }, n: 'vai girar e procurar a sua guarda aberta', d: 'Treine bloqueio e movimentação' },
@@ -51,7 +52,7 @@ export const Golpes = {
     if (am?.est) for (const k of BRECHA[am.est].g) d[k] = Math.max(d[k] || 0, Math.round(R.r(70, 84)));
     const tm = am ? (am.q >= .6 ? 1 : 0) : lvl > 53 ? 2 : lvl > 46 ? 1 : 0, F = () => Object.keys(TEC).filter(k => TEC[k].t <= tm && !(d[k] >= 40) && (!TEC[k].req || d[TEC[k].req] >= 40)); for (let n = am ? (lvl > 37 ? 1 : 0) + Math.round(am.q * 3) : lvl > 46 ? 2 + Math.round((lvl - 46) / 2.5) : lvl > 44 ? 2 : lvl > 37 ? 1 : 0; n > 0; n--) { const L = F(); if (!L.length) break; d[L[R.i(0, L.length - 1)]] = Math.round(R.r(42 + hi * 14, 62 + hi * 26)); } return d;
   },
-  /** a brecha que quem viu as lutas dele exploraria (chaves de BRECHA) ou null. Quem vive de agarrar: 'pescoco' (derruba, mas não sabe escapar de finalização) ou 'pe' (não deixe agarrar). Os outros: 'guarda' (guarda aberta), 'chao' (não defende queda nem sabe voltar a ficar em pé), 'perna' (não bloqueia chute baixo). Treinar o golpe que falta fecha a brecha */
+  /** por onde quem viu as lutas dele tentaria vencer (lista de chaves de BRECHA, vazia se não há buraco). Quem vive de agarrar: 'pescoco' (derruba, mas não sabe escapar de finalização) ou 'pe' (não deixe agarrar). Os outros: 'guarda' (guarda aberta ou pé parado), 'chao' (não defende queda nem sabe voltar a ficar em pé), 'perna' (não bloqueia chute baixo). Treinar o golpe que falta fecha a brecha */
   brechas(f) {
     const d = f.dom, A = f.attr, L = []; if (!d) return L; const v = k => d[k] ?? 0, S = K => K.split(' ').reduce((a, k) => a + Math.max(0, Math.min(70, v(k)) - 40), 0), m = Object.values(A).reduce((x, y) => x + y, 0) / Object.keys(A).length, ag = S('double trip cback throw rnc guil arm kim hand'), pe = S('onetwo hookL hookR upper bodyp lk teep bk hk side cKnee');
     if (ag > 45 && ag > pe * 1.3) { if (Math.max(v('double'), v('trip')) >= 70 && (v('subEsc') < 70 || A.subd < m - 4)) L.push('pescoco'); L.push('pe'); return L; }
