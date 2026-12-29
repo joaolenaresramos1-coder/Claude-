@@ -25,7 +25,7 @@ export const BASE = {
   all: { w: .33, l: .45, h: .070, py: -26, sy: -7, pp: 5, sp: 14, L: [.120, -.090, .340], R: [-.135, -.065, .175], f: 1.75, b: .9 },
 };
 /** guarda de quem joga de luva grande (treino e liga amadora), vista pelos próprios olhos: as mãos vão para os cantos de baixo, mais longe do rosto. L e R = onde fica cada punho (x para fora, y e z a partir do meio da cabeça), W = quanto o estilo de cada um cede para esse lugar; BH e BL = o que muda na guarda alta e na baixa; PORT e PB = o que soma com o celular em pé, onde a tela é estreita e alta (guarda solta e guarda alta). Confira com tools/lab/luvatela.mjs */
-const FPG = { W: .78, L: [.195, -.205, .435], R: [-.215, -.205, .36], BH: [.055, -.085, .125], BL: [.05, -.09, .07], PORT: [0, -.11, .03], PB: [.01, -.05, .03] };
+const FPG = { W: .78, L: [.225, -.22, .435], R: [-.25, -.22, .36], BH: [.055, -.085, .125], BL: [.05, -.09, .07], PORT: [-.025, -.1, .03], PB: [.01, -.05, .03] };
 const TOR = 'hx hy hz py pp pr sy sp sr ny np nr lc le rc re'.split(' '), ARM = 'lx ly lz lu lv lw lo rx ry rz ru rv rw ro'.split(' '), LEG = 'kx ky kz ku kv kw kf'.split(' '), ALL = [...TOR, ...ARM, ...LEG];
 /** curva suave por pontos (u, valor), sem passar do ponto */
 export function curve(P, u) {
