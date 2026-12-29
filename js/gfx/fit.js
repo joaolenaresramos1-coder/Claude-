@@ -64,7 +64,7 @@ export class Man {
   jp(i) { return [this.P[i * 3], this.P[i * 3 + 1], this.P[i * 3 + 2]]; } cA(c) { return [this.A[c * 3], this.A[c * 3 + 1], this.A[c * 3 + 2]]; } cB(c) { return [this.E[c * 3], this.E[c * 3 + 1], this.E[c * 3 + 2]]; }
 }
 // ---------- distância entre cápsulas ----------
-let cs = 0, ct = 0; function gap(a, i, b, j) {
+let cs = 0, ct = 0; export function gap(a, i, b, j) {
   const A = a.A, B = a.E, C = b.A, F = b.E; i *= 3; j *= 3; const ax = A[i], ay = A[i + 1], az = A[i + 2], cx = C[j], cy = C[j + 1], cz = C[j + 2], ux = B[i] - ax, uy = B[i + 1] - ay, uz = B[i + 2] - az, vx = F[j] - cx, vy = F[j + 1] - cy, vz = F[j + 2] - cz, rx = ax - cx, ry = ay - cy, rz = az - cz, a1 = ux * ux + uy * uy + uz * uz, e = vx * vx + vy * vy + vz * vz, f = vx * rx + vy * ry + vz * rz; let s, t;
   if (a1 < 1e-9 && e < 1e-9) s = t = 0; else if (a1 < 1e-9) { s = 0; t = f / e; t = t < 0 ? 0 : t > 1 ? 1 : t; } else { const c = ux * rx + uy * ry + uz * rz; if (e < 1e-9) { t = 0; s = -c / a1; s = s < 0 ? 0 : s > 1 ? 1 : s; } else { const q = ux * vx + uy * vy + uz * vz, d = a1 * e - q * q; if (d > 1e-9) { s = (q * f - c * e) / d; s = s < 0 ? 0 : s > 1 ? 1 : s; } else s = .5; t = (q * s + f) / e; if (t < 0) { t = 0; s = -c / a1; s = s < 0 ? 0 : s > 1 ? 1 : s; } else if (t > 1) { t = 1; s = (q - c) / a1; s = s < 0 ? 0 : s > 1 ? 1 : s; } } }
   cs = s; ct = t; const x = rx + ux * s - vx * t, y = ry + uy * s - vy * t, z = rz + uz * s - vz * t; return sqrt(x * x + y * y + z * z);
