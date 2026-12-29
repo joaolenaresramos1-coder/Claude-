@@ -14,7 +14,7 @@ export function TRONCO(fem, q) {
     // clavícula
     C1: F(.018, 1.457), C2: F(.078, 1.461), C3: F(.128, 1.468), H1: F(.052, 1.476),
     // peitoral: fileira de cima, linha mais cheia, dobra de baixo
-    P1: F(.020, 1.428), P2: F(.078, 1.434), P3: F(.128, 1.430), M1: F(.021, 1.375), M2: F(.078, 1.376), M3: F(.134, 1.374), Q1: F(.023, 1.340), Q2: F(.076, 1.334), Q3: F(.133, 1.344), W1: F(.026, 1.305), W2: F(.074, 1.296), W3: F(.126, 1.312), B1: F(.030, 1.276), r0: F(.068, 1.266), B3: F(.118, 1.284), B4: G(.165, 1.318, .040), R1: F(.172, 1.405), R2: F(.212, 1.356),
+    P1: F(.020, 1.428), P2: F(.078, 1.434), P3: F(.128, 1.430), M1: F(.021, 1.375), M2: F(.078, 1.376), M3: F(.134, 1.374), Q1: F(.023, 1.340), Q2: F(.076, 1.334), Q3: F(.128, 1.346), W1: F(.024, 1.300), W2: F(.057, 1.289), W4: F(.094, 1.290), W3: F(.126, 1.304), W5: F(.155, 1.325), B1: F(.030, 1.281), r0: F(.062, 1.268), B5: F(.095, 1.270), B3: F(.124, 1.286), B4: G(.165, 1.318, .040), R1: F(.172, 1.405), R2: F(.212, 1.356),
     // barriga: três fileiras de gomos que estreitam para baixo; a linha entre elas sobe um pouco para o lado e a borda de fora não fica alinhada de uma fileira para a outra
     ...gomos(1),
     // serrátil: crista e vão, por dentro e por fora
@@ -40,7 +40,7 @@ export function TRONCO(fem, q) {
   });
   // mulher: os mesmos painéis em outro corpo (ombro e cintura mais estreitos, busto no lugar do peitoral, barriga menos marcada)
   if (fem) Object.assign(pts, {
-    C2: F(.070, 1.461), C3: F(.110, 1.467), H1: F(.048, 1.476), P1: F(.020, 1.428), P2: F(.070, 1.430), P3: F(.110, 1.426), M1: F(.022, 1.374), M2: F(.070, 1.372), M3: F(.114, 1.370), Q1: F(.024, 1.346), Q2: F(.070, 1.340), Q3: F(.115, 1.346), W1: F(.026, 1.304), W2: F(.066, 1.294), W3: F(.111, 1.300), B1: F(.028, 1.262), r0: F(.058, 1.248), B3: F(.106, 1.262), B4: G(.142, 1.312, .035), R1: F(.152, 1.402), R2: F(.190, 1.354),
+    C2: F(.070, 1.461), C3: F(.110, 1.467), H1: F(.048, 1.476), P1: F(.020, 1.428), P2: F(.070, 1.430), P3: F(.110, 1.426), M1: F(.022, 1.374), M2: F(.070, 1.372), M3: F(.114, 1.370), Q1: F(.024, 1.346), Q2: F(.070, 1.340), Q3: F(.115, 1.346), W1: F(.024, 1.294), W2: F(.054, 1.282), W4: F(.084, 1.282), W3: F(.111, 1.297), B1: F(.028, 1.268), r0: F(.055, 1.253), B5: F(.083, 1.254), B3: F(.106, 1.269), B4: G(.142, 1.312, .035), R1: F(.152, 1.402), R2: F(.190, 1.354),
     m3: F(0, 1.258), ...gomos(.88),
     t1: F(.092, 1.240), u1: S(1.262, .028, .19), g1: F(.091, 1.223), h1: S(1.244, .028, .19), t2: F(.090, 1.207), u2: S(1.229, .028, .19), g2: F(.090, 1.190), h2: S(1.211, .028, .19), t3: F(.090, 1.174), u3: S(1.196, .028, .19), g3: F(.090, 1.156), h3: S(1.176, .028, .19),
     E1: F(.100, 1.090), E2: F(.106, 1.020), L1: G(.178, 1.306, -.020), L2: S(1.240, -.038, .19), L3: S(1.190, -.046, .19), K1: B(.110, 1.080), K2: B(.120, 1.015), k3: B(.066, 1.180), k4: B(.070, 1.070),
@@ -48,9 +48,9 @@ export function TRONCO(fem, q) {
   });
   const panels = {
     esterno1: ['n0', 'C1', 'P1', 'm1'], esterno2: ['m1', 'P1', 'M1', 'Q1', 'm2'], esterno3: ['m2', 'Q1', 'W1', 'B1', 'm3'], clav1: ['C1', 'C2', 'P2', 'P1'], clav2: ['C2', 'C3', 'P3', 'P2'], clav3: ['C3', 'R1', 'P3'],
-    peito1: ['P1', 'P2', 'M2', 'M1'], peito2: ['P2', 'P3', 'R1', 'M3', 'M2'], peito7: ['M1', 'M2', 'Q2', 'Q1'], peito8: ['M2', 'M3', 'Q3', 'Q2'], peito9: ['Q1', 'Q2', 'W2', 'W1'], peito10: ['Q2', 'Q3', 'W3', 'W2'], peito3: ['W1', 'W2', 'r0', 'B1'], peito4: ['W2', 'W3', 'B3', 'r0'], peito5: ['M3', 'R1', 'R2', 'Q3'], peito5b: ['Q3', 'R2', 'B4', 'W3'], peito6: ['W3', 'B4', 'B3'],
+    peito1: ['P1', 'P2', 'M2', 'M1'], peito2: ['P2', 'P3', 'R1', 'M3', 'M2'], peito7: ['M1', 'M2', 'Q2', 'Q1'], peito8: ['M2', 'M3', 'Q3', 'Q2'], peito9: ['Q1', 'Q2', 'W2', 'W1'], peito10: ['Q2', 'Q3', 'W3', 'W4', 'W2'], peito3: ['W1', 'W2', 'r0', 'B1'], peito4: ['W2', 'W4', 'B5', 'r0'], peito4b: ['W4', 'W3', 'B3', 'B5'], peito5: ['M3', 'R1', 'R2', 'W5', 'Q3'], peito5b: ['Q3', 'W5', 'W3'], peito6: ['W3', 'W5', 'B4', 'B3'], peito6b: ['W5', 'R2', 'B4'],
     ...Object.fromEntries([1, 2, 3].flatMap(i => { const T = i === 1 ? ['m3', 'B1', 'r0'] : ['a' + (i - 1), 'r' + (i - 1)], D = ['a' + i, 'r' + i]; const [ml, mr] = [T[0], T[T.length - 1]]; return [[`gomo${i}`, [`i${i}a`, `o${i}a`, `p${i}`, `j${i}`]], [`gomo${i}s`, [`j${i}`, `p${i}`, `o${i}b`, `i${i}b`]], [`gomo${i}c`, [...T, `o${i}a`, `i${i}a`]], [`gomo${i}b`, [`i${i}b`, `o${i}b`, D[1], D[0]]], [`gomo${i}m`, [ml, `i${i}a`, `j${i}`, `i${i}b`, D[0]]], [`gomo${i}l`, [mr, D[1], `p${i}`, `o${i}a`]], [`gomo${i}k`, [`p${i}`, D[1], `o${i}b`]]]; })),
-    ventre: ['a3', 'r3', 'r4', 'a4'], costela: ['r0', 'B3', 't1', 'g1', 't2', 'g2', 'r1'], costela2: ['r1', 'g2', 't3', 'g3'], obliquo: ['r1', 'g3', 'E1', 'r3', 'r2'], obliquo2: ['r3', 'E1', 'E2', 'r4'],
+    ventre: ['a3', 'r3', 'r4', 'a4'], costela: ['r0', 'B5', 'B3', 't1', 'g1', 't2', 'g2', 'r1'], costela2: ['r1', 'g2', 't3', 'g3'], obliquo: ['r1', 'g3', 'E1', 'r3', 'r2'], obliquo2: ['r3', 'E1', 'E2', 'r4'],
     dente1c: ['B3', 'B4', 'u1', 't1'], dente1b: ['t1', 'u1', 'h1', 'g1'], dente2c: ['g1', 'h1', 'u2', 't2'], dente2b: ['t2', 'u2', 'h2', 'g2'], dente3c: ['g2', 'h2', 'u3', 't3'], dente3b: ['t3', 'u3', 'h3', 'g3'],
     lado1: ['B4', 'L1', 'L2', 'h1', 'u1'], lado2: ['h1', 'L2', 'L3', 'h3', 'u3', 'h2', 'u2'], lado3: ['g3', 'h3', 'S2', 'E1'], lado4: ['h3', 'L3', 'S2'], lado5: ['E1', 'S2', 'S3', 'E2'],
     trapf1: ['C1', 'H1', 'C2'], trapf2: ['H1', 'T1', 'T2', 'C2'], trapf3: ['C2', 'T2', 'C3'], trapf4: ['T2', 'ac', 'C3'], trapc1: ['T1', 'nb', 'e1', 's2', 'T2'], trapc2: ['nb', 'c7', 'b1', 'e1'], trapc3: ['T2', 's2', 's3', 'ac'], trapb: ['e1', 's2', 's1', 'e2'],
@@ -60,6 +60,7 @@ export function TRONCO(fem, q) {
     bra1: ['f2', 'x2', 'v0', 'v1'], bra2: ['x2', 'y2', 'v0'], bra9: ['y2', 'k2', 'v7', 'v0'], bra3: ['f2', 'v1', 'v2'], bra4: ['f2', 'v2', 'v3', 'R2'], bra5: ['k2', 'v6', 'v7'], bra6: ['k2', 'D3', 'v5', 'v6'], bra7: ['R2', 'v3', 'v4', 'L1'], bra8: ['L1', 'v4', 'v5', 'D3'], axila: ['R2', 'L1', 'B4'],
     ...Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map(i => ['anel' + i, ['v' + i, 'v' + (i + 1) % 8, 'w' + (i + 1) % 8, 'w' + i]]))
   };
+  /* na mulher a lateral do busto é um plano só */ if (fem) { delete pts.W5; delete panels.peito6b; Object.assign(panels, { peito5: ['M3', 'R1', 'R2', 'Q3'], peito5b: ['Q3', 'R2', 'B4', 'W3'], peito6: ['W3', 'B4', 'B3'] }); }
   const M = 'abcdef', perna = ['ca', 'cb', 'cc', 'cd', 'ce', 'cf']; for (let k = 0; k < 5; k++) for (let i = 0; i < 8; i++) panels[`canela${k}${i}`] = [perna[k] + i, perna[k] + (i + 1) % 8, perna[k + 1] + (i + 1) % 8, perna[k + 1] + i];
   Object.assign(panels, { peito_pe1: ['cf2', 'cf3', 'pi2'], peito_pe2: ['cf2', 'pi2', 'po2'], peito_pe3: ['cf1', 'cf2', 'po2'], pe_in1: ['cf3', 'cf4', 'in1', 'in2', 'pi2'], pe_in2: ['cf4', 'cf5', 'hi', 'in1'], calc1: ['cf5', 'cf6', 'hB', 'hi'], calc2: ['cf6', 'cf7', 'ho', 'hB'], pe_ou2: ['cf7', 'cf0', 'ou1', 'ho'], pe_ou1: ['cf0', 'cf1', 'po2', 'ou2', 'ou1'],
     calc3: ['hi', 'hB', 'sB', 'si1'], calc4: ['hB', 'ho', 'so1', 'sB'], arco1: ['in1', 'hi', 'si1', 'si2'], arco2: ['in1', 'si2', 'in2'], arco3: ['in2', 'si2', 'si3', 'in3'], bordo1: ['ho', 'ou1', 'ou2', 'so2', 'so1'], bordo2: ['ou2', 'ou3', 'so3', 'so2'], sola1: ['sB', 'so1', 'si1'], sola2: ['si1', 'so1', 'so2', 'si2'], sola3: ['si2', 'so2', 'so3', 'si3'],
