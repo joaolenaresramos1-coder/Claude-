@@ -246,7 +246,7 @@ export const GRIPS = {
 };
 /** mão livre de quem está sendo finalizado: do que ela briga (hi: qual delas entra na pose apertada). A primeira é a da pose gravada; struggle.js alterna entre elas. lona: só apoio */
 export const FREE = {
-  kim_low: { m: 'A', s: 'l', T: [() => [...post('A', 'l', .7), pos('A.palm_l', [.46, .02, .36], .3, xz)], () => palm('A', 'l', ['B.pel', .14, [-.5, .1, 1], .012], .8, .4), () => palm('A', 'l', ['B.hed', .45, [-.6, -.3, .8], .012], .7, .4)] },
+  kim_low: { m: 'A', s: 'l', T: [() => [...post('A', 'l', .7), pos('A.palm_l', [.46, .02, .36], .3, xz)], () => palm('A', 'l', ['B.pel', .14, [-.5, .1, 1], .012], .8, .4), () => palm('A', 'l', ['B.hed', .45, [-.6, -.3, .8], .012], .6, .15)] },
   kim_half: { m: 'B', s: 'l', T: [() => palm('B', 'l', ['A.che', .30, [.1, .1, -1], .012], .6, .4), () => palm('B', 'l', ['A.hed', .45, [-.8, .1, .5], .012], .7, .4), () => palm('B', 'l', ['A.pel', .12, [-.6, .3, .7], .012], .7, .4)] },
   kim: { m: 'B', s: 'r', T: [() => palm('B', 'r', ['A.pel', .85, [.5, .2, 1], .012], .6, .4), () => palm('B', 'r', ['A.thr', .72, [0, .1, 1], .012], .7, .4)] },
   arm: { m: 'B', s: 'l', hi: 1, T: [() => [grip('B.l', 'B.har', .65, .8)], () => palm('B', 'l', ['A.car', .35, [0, 0, 1], .012], .7, .4), () => palm('B', 'l', ['A.cal', .40, [0, .2, 1], .012], .7, .4)] },
