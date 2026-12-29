@@ -14,7 +14,7 @@ export function TRONCO(fem, q) {
     // clavícula
     C1: F(.018, 1.457), C2: F(.078, 1.461), C3: F(.128, 1.468), H1: F(.052, 1.476),
     // peitoral: fileira de cima, linha mais cheia, dobra de baixo
-    P1: F(.020, 1.428), P2: F(.078, 1.434), P3: F(.128, 1.430), M1: F(.021, 1.375), M2: F(.078, 1.376), M3: F(.134, 1.374), Q1: F(.023, 1.340), Q2: F(.076, 1.334), Q3: F(.128, 1.346), W1: F(.024, 1.300), W2: F(.057, 1.289), W4: F(.094, 1.290), W3: F(.126, 1.304), W5: F(.155, 1.325), B1: F(.030, 1.281), r0: F(.062, 1.268), B5: F(.095, 1.270), B3: F(.124, 1.286), B4: G(.165, 1.318, .040), R1: F(.172, 1.405), R2: F(.212, 1.356),
+    P1: F(.020, 1.428), P2: F(.078, 1.434), P3: F(.128, 1.430), M1: F(.021, 1.375), M2: F(.078, 1.376), M3: F(.134, 1.374), Q1: F(.023, 1.340), Q2: F(.076, 1.334), Q3: F(.128, 1.346), W1: F(.024, 1.300), W2: F(.057, 1.289), W4: F(.094, 1.290), W3: F(.126, 1.304), W5: F(.155, 1.325), B1: F(.030, 1.281), r0: F(.062, 1.264), B5: F(.095, 1.2755), B3: F(.124, 1.281), B4: G(.165, 1.318, .040), R1: F(.172, 1.405), R2: F(.212, 1.356),
     // barriga: três fileiras de gomos que estreitam para baixo; a linha entre elas sobe um pouco para o lado e a borda de fora não fica alinhada de uma fileira para a outra
     ...gomos(1),
     // serrátil: crista e vão, por dentro e por fora
