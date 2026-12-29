@@ -71,7 +71,8 @@ Medidos com as ferramentas de `tools/lab`. Custo é o quanto o encaixe da dupla 
     - **Kimura por baixo, pesado contra leve:** o ombro de quem se defende passa 23 a 25 graus do limite (era 7) quando a mão livre muda de lugar.
     - **Kimura:** o braço de quem ataca entra até 11 cm na própria perna em 2% a 3% dos quadros de finalização (`eu_perna`, não havia antes). Na lateral, entre mulheres, entra até 15 cm no rival na entrada (era 9).
     - **Triângulo:** até 15 cm de braço na coxa na entrada, igual a antes.
-    - **Ainda sem refazer:** guilhotina, katagatame (`hand`, `hand_mount`) e mata-leão. Só ganharam a força do corpo; as metas não usam `f` e não têm linha em `FREE`. São as piores notas (34 a 50).
+    - **Guilhotina, katagatame e mata-leão (refeitos depois).** Média por caso, antes e agora: katagatame da lateral 58 para 36, da montada 42 para 31, guilhotina do clinch 40 para 36, da nuca puxada 39 para 36, mata-leão 25 para 19. A nota da guilhotina e do katagatame carrega 12 pontos fixos, porque a mão direita de quem ataca não tem alvo próprio na medida. O que sobrou: na entrada da guilhotina o braço esquerdo de quem ataca ainda passa até 17 cm por dentro do peito do outro (alto contra baixo, pesado contra leve, igual a antes; tentar uma pose do meio com a mão por fora piorou e foi desfeito); entrada do katagatame da lateral, pesado contra leve, com um pulo de braço de 25 cm; katagatame da montada: o cotovelo esquerdo passa do limite por 2 quadros, atrás da cabeça, e o pescoço de quem está preso tomba 9 graus além.
+    - **Guilhotina de dentro da guarda não existe na luta** (`guard.bsubs` em `js/sim/data.js` só tem chave de braço e triângulo), nem mata-leão em pé. Para ter, muda a regra e o equilíbrio; o desenho entra depois.
     - **Mata-leão, pesado contra leve:** os corpos tremem na posição presa (30 a 40 cm/s, já era assim). Numa rodada o ombro virou 98 graus na entrada; não voltou em 14 repetições e a causa não foi achada.
 
 Desempenho em computador com o freio de 4 vezes: cerca de 12 ms por quadro no chão e 2 ms em pé (só a conta do processador).
@@ -165,12 +166,15 @@ Tudo desenho, em `js/gfx/stand.js`; o motor não muda.
 - **Replay.** As duas tomadas saem de lado para a linha entre os dois. `angle()` em `stage.js` passa o trecho gravado antes de mostrar e fica com o primeiro ângulo em que ninguém passa a menos de 1,6 m da lente nem tapa quem caiu.
 - **Cor do uniforme.** `notSkin()` em `js/world/look.js` troca a cor principal do uniforme sorteado quando ela se confunde com a pele (e a segunda, se a estampa cobre meia peça). Não usa o sorteio, então ninguém mais muda; o que se escolhe no criador fica como está.
 - **Finalização.** Bater rápido ajuda, mas acima do fôlego só rende um quarto (`subPress` em `fight.js`); técnica e cansaço decidem. `node tools/lab/finaliza.mjs` mostra a chance por toques por segundo (`RAIZ=../outra` compara com outra cópia).
-- **Finalização: pegada, aperto e força.** Feito para seis: kimura (lateral `kim`, meia-guarda por cima `kim_half` e por baixo `kim_low`), chave de braço (`arm`, `arm_guard`) e triângulo (`tri`).
+- **Finalização: pegada, aperto e força.** Feito para todas: kimura (lateral `kim`, meia-guarda por cima `kim_half` e por baixo `kim_low`), chave de braço (`arm`, `arm_guard`), triângulo (`tri`), guilhotina (`guil`), katagatame (lateral `hand`, montada `hand_mount`) e mata-leão (`rnc`).
   - `js/gfx/struggle.js` é um mecanismo só: quem ataca aperta em ondas, quem se defende briga em arrancos e troca a mão livre de lugar. `subm()` em `duo.js` chama `step()` a cada quadro com a barra da luta (`F.sub.p`); a regra da luta não mudou. Tem sorteio próprio, para não gastar o da luta.
   - As metas de `grips.js` recebem o aperto `p` e a força `f`, e `live()` em `bind.js` só atualiza os números. **O número e a ordem das metas não podem mudar com `p` nem `f`**, senão o encaixe recomeça e dá tranco.
   - A tabela `FREE` (`grips.js`) diz onde a mão livre de quem se defende pode ir e onde ela bate para desistir. Ela dá a volta nos corpos (`arc()` em `bind.js`): em linha reta atravessava e jogava os corpos 6 a 13 cm num quadro.
   - A pose só aperta depois que a pegada chegou (`this.sr`). Apertar no meio do caminho fazia o braço cortar a coxa.
   - Refazer uma pose: `pose_ver.sh`, depois `caminho_sub.sh`, e **sempre** `pegada.mjs` no fim. Duas vezes a nota do caminho melhorou e a luta piorou (`side>kim`, e as três kimuras juntas); foi desfeito.
+  - **Entrada comprida:** o caminho pode passar por poses do meio (`WAYS` em `tools/pose/ways.mjs`, `mid`); `node --import ./tools/pose/hook.mjs tools/lab/meio.mjs "side>hand"` resolve e deixa pronto para o `tools/pose/view.mjs`. A duração da entrada fica em `SUBD` (`tools/pose/pack.mjs`). `cu` em `FREE` diz quanto a mão livre fecha em cada lugar.
+  - **Guilhotina que responde à rasteira:** no clinch os dois são iguais, então quem defendeu vira o atacante na hora (`plan()` em `duo.js`). Pela troca de papéis comum os corpos davam meia-volta um por dentro do outro (luta 7 aos 100 s).
+  - **O fim.** Quem perde bate com a mão livre ou, em um terço dos mata-leões e katagatames, **apaga** (`ko` em `struggle.js`: a mão cai, a cabeça tomba, olhos fechados, fica deitado). É só desenho: a luta já acabou. `st.duo.pk = 1` força, `0` desliga. O árbitro corre até quem ataca, agacha e põe as duas mãos nele (pose `separa` em `show.js`, `referee()` em `stage.js`); quando a pegada abre, cruza os braços no alto e baixa antes de andar.
 - **Celular deitado** (`max-height: 520px`): faixas de aviso no alto (classe `alto` no `banner()`), córner do intervalo numa fila (`.crn`), listas com três linhas (`.lst`), caixa do treino no canto (`.aup`). No agarrado, botões que dariam o mesmo golpe viram um só (`rep()` em `hud.js`).
 
 ## 6. Ferramentas de `tools/lab`
@@ -207,6 +211,7 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `subfreq.mjs 400 [ordem]` | quantas vezes cada finalização aparece e quanto dura |
 | `pose_ver.sh nomes [sorteios]`, `caminho_sub.sh "half>kim_low" [sorteios] [refino]` | refaz e fotografa a pose de uma finalização; refaz o caminho até ela |
 | `SUBE=20 TOPO=130 trf.mjs nome "half\|0\|sub:kim:b"` | a finalização com a barra subindo (`SUBE` pontos por segundo); `TOPO` acima de 100 vai até bater |
+| `PRE='st.duo.pk=1' SUBE=60 TOPO=130 SKIP=1.5 T=4 VIEW=fp,quina trf.mjs nome "back\|0\|sub:rnc:a"` | o fim de uma finalização: bate ou apaga, árbitro separa, vencedor levanta |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
 | `finaliza.mjs`, `nocaute.mjs` | finalização: chance por toques por segundo; nocaute em pé e no bote: ninguém decola (seção 5d) |
 | `festa.mjs saida.jpg '{...}'`, `fim3.mjs` | tirinha de pose, caminhada, comemoração, banco ou veredito; três nocautes seguidos medindo pernas e tranco (seção 6e) |
