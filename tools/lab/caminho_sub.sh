@@ -1,0 +1,3 @@
+# caminho_sub.sh "half>kim_low side>kim ..." [sorteios] [refino] : refaz o caminho de entrada de cada finalização (band.mjs), guarda em tools/pose/dados/caminhos e empacota. NP=2 ao mesmo tempo
+. "$(dirname "$0")/base.sh"; i=0; for n in $1; do f=${n/>/_}; NN=${NN:-10} PIOR=1 node --import ./tools/pose/hook.mjs $P/band.mjs $MED $GUI $S/c_$f.json "$n" ${2:-20} ${3:-3} > $S/c_$f.txt 2>&1 & i=$((i+1)); (( i % ${NP:-2} == 0 )) && wait; done; wait
+for n in $1; do f=${n/>/_}; tail -2 $S/c_$f.txt; [ -s $S/c_$f.json ] && cp $S/c_$f.json $P/dados/caminhos/$f.json; done; node $P/pack.mjs $P/dados/caminhos $GUI

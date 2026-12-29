@@ -1,0 +1,7 @@
+// poses do meio de um caminho, descritas em ways.mjs (mid): tiradas de outro caminho (from: [caminho, ponto]), de uma pose gravada (pose) ou resolvidas aqui com metas (A, B, G; de: pose de partida), com sorteios
+const { Fit, pose } = await import('../../js/gfx/fit.js'), { POSES } = await import('../../js/gfx/poses.js'), { path, walk } = await import('../../js/gfx/ride.js');
+export function meio(B, k, tries = 24) {
+  const D = (a, b) => { const F = new Fit(B[0], B[1], pose(B[0], a), pose(B[1], b), []); F.run(0); return F.dump(); }; if (k.from) return D(walk(path(k.from[0]), k.from[1], 0), walk(path(k.from[0]), k.from[1], 1)); if (k.pose) return D(POSES[k.pose][0], POSES[k.pose][1]);
+  let sd = 7, best = null; const rnd = () => { let s = 0; for (let i = 0; i < 4; i++) { sd = (sd * 16807) % 2147483647; s += sd / 2147483647; } return (s - 2) * 1.7; }, R = POSES[k.de];
+  for (let t = 0; t < tries; t++) { const F = new Fit(B[0], B[1], pose(B[0], { ...R?.[0], ...k.A }), pose(B[1], { ...R?.[1], ...k.B }), k.G); if (t) for (let j = 0; j < 84; j++) { const i = j % 42; F.x[j] += rnd() * (i < 3 ? .02 : i < 12 ? .08 : i < 16 ? .10 : .30); } const c = F.run(120); let d = 0; for (let j = 0; j < 84; j++) { const i = j % 42, e = F.x[j] - F.x0[j]; d += e * e * (i < 3 ? .5 : i < 6 ? .04 : i < 12 ? .16 : i < 16 ? .1 : .02); } if (!best || c + d < best.v) best = { v: c + d, c, F }; } const o = best.F.dump(); o.c = best.c; o.rel = () => best.F.report(); return o;
+}
