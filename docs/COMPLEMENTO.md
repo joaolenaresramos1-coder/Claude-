@@ -84,7 +84,7 @@ Ideias minhas, nada disso foi começado.
 
 **Visual**
 - Peito, costas e barriga com planos maiores e mais limpos: hoje há triângulos pequenos demais.
-- Mãos e luvas: feito (seção 7b). Faltam os pés.
+- Mãos, luvas, tronco, ombro, braço, canela e pés: feito (seções 7b e 7c). Ainda na malha esculpida antiga: coxa e joelho, quadril, cotovelo e antebraço, pescoço.
 - Público com silhuetas e gestos diferentes, celulares acesos, bandeiras. Equipe do córner e cinegrafista junto da grade.
 - Mais diferença entre as arenas e luz de entrada com cara de cada lutador.
 
@@ -193,6 +193,7 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `cansaco.mjs`, `descanso.mjs`, `torcida.mjs` | cansaço que se vê, descanso depois do gongo (seção 5c), torcida comemorando em cada arena e qualidade |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
 | `finaliza.mjs`, `nocaute.mjs` | finalização: chance por toques por segundo; nocaute em pé e no bote: ninguém decola (seção 5d) |
+| `corpos.mjs saida [poses=guarda,bracos] [zona=tronco\|corpo\|pes\|sola] ...` | corpos do elenco em várias vistas e poses, para ver se os planos estão limpos e se a roupa encaixa (seção 7c) |
 | `maos.mjs saida [modo=folha\|jogo] ...` | mãos e luvas ampliadas: folha por tipo de luva, dedo e lado (`luvas=mma,mao,bandagem,latex,boxe,amador poses=1,.5,.08`), ou dentro da luta (`modo=jogo cenas=guarda,direto,clinch,half:0,rival`); `RAIZ=outra/copia` fotografa outra versão com a mesma régua (seção 7b) |
 | `festa.mjs saida.jpg '{...}'`, `fim3.mjs` | tirinha de pose, caminhada, comemoração, banco ou veredito; três nocautes seguidos medindo pernas e tranco (seção 6e) |
 
@@ -295,7 +296,19 @@ A mão inteira e todas as luvas são desenhadas por código em `js/gfx/hands.js`
 - **Borda do acolchoado.** As duas últimas medidas de cada fileira são a altura da quina e a da borda de baixo. Borda baixa demais vira aba solta atravessando o dedo; alta demais mostra a placa oca.
 - **Conferir.** `node tools/lab/maos.mjs saida luvas=mma,mao,bandagem,boxe g=m,f peso=l,p pele=2,8`, depois `modo=jogo` com `cenas=guarda,jab,direto,bloqueio,rival,rival3` e, no chão, `cenas=clinch,montada,embaixo,half:0,side:1` (posição:quem). Olhe sempre a mão pelos olhos do jogador: é a vista mais comum e a que mais engana.
 
-O peito, as costas e a barriga ainda são a malha esculpida de antes (`tools/sculpt`), com triângulos pequenos demais: é o próximo passo do corpo.
+## 7c. Tronco, ombro, braço, canela e pé: como são feitos
+
+São painéis desenhados à mão: cada um é uma face grande de um músculo, com um tom só, igual nos dois lados do corpo. O desenho mora em `tools/sculpt/tronco.mjs`; quem monta é `tools/sculpt/planos.mjs`, que corta essa parte da malha guardada em `assets/`, costura a nova e grava.
+
+- **Mudar um plano.** Mexa em `tronco.mjs` (os pontos em `pts`, as faces em `panels`; a mulher troca só os pontos dela em `if (fem)`), rode `node tools/sculpt/planos.mjs mf` e recarregue o jogo. Pode rodar por cima da malha pronta; só não rode à toa, porque peso de osso e sombra são tirados de novo da malha que está lá e mudam um fio a cada vez.
+- **Ponto por raio.** Um ponto não tem posição fixa: diz de onde sai um raio e onde ele acha a pele (a lista de letras está no começo de `planos.mjs`). No corpo mais forte, mais gordo ou mais magro o mesmo raio acha a pele daquele corpo, então nada escorrega nem vira do avesso.
+- **Trava.** O programa não grava se houver buraco, aresta dobrada, face do avesso em qualquer forma do corpo ou mais de 255 painéis. "faces fora do painel" é só aviso: são dobrinhas que ficam com tom próprio.
+- **Barriga.** Os gomos somem em quem tem gordura ou pouca definição: `liso` leva os pontos para uma superfície lisa. `ergue` sobe os vãos entre os gomos; vão fundo demais dá cara de tijolo.
+- **Painel no jogo.** A lista `m.pan` / `f.pan` diz de que painel é cada triângulo, e `facetNormals` em `js/gfx/human.js` dá a mesma luz a todos os do painel.
+- **Pontos de medida.** `m.med` / `f.med` são pontos da malha de antes que não aparecem: `js/gfx/proxy.js` mede neles o tamanho do corpo para o contato da luta (pegada, pé no chão, corpo contra corpo). Por isso mudar um painel não muda a luta. Se mudar o volume do corpo de verdade, eles têm de ser refeitos: `--de PASTA` com os dois arquivos `human` de antes dos painéis (`git show 2f1bc61:assets/human.json` e `human.b64.json`).
+- **Roupa justa.** Top, camisa de compressão, cotoveleira, joelheira, tornozeleira e caneleira são recortados do corpo por `tight()` em `js/gfx/gear.js`. Face grande é repartida perto da borda (`refine`) para o corte sair liso. Elástico do top e tiras da caneleira são tinta, não peça.
+- **Duas pessoas mexendo em `assets/human.b64.json`.** O git não junta esse arquivo. Fique com o que tem os painéis e ponha as peças da outra por cima com `tools/sculpt/troca.mjs`.
+- **Conferir.** `node tools/lab/corpos.mjs saida por=4 poses=guarda,bracos` (também `dobra`, `giro`, `parado`), `zona=pes` ou `zona=corpo`, `roupa=amador|ref|coach|walk`, `fio=1` mostra os triângulos, `RAIZ=/outra/copia` fotografa outra versão na mesma régua. Veja sempre um magro, um gordo, um forte e uma mulher, e depois na luz da luta (`maos.mjs modo=jogo cenas=rival,rival3,clinch,montada`).
 
 ## 8. Cabelos: como criar um corte
 
