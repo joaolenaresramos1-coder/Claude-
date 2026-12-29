@@ -36,9 +36,9 @@ export function handKit(X, J, L0) {
   const sec = (c, d, u, s, r, x = 1, y = 1, S = SEC) => S.map(([a, b]) => c.map((v, i) => v + u[i] * a * r * x + s[i] * b * r * y));
   /** contorno da mão: largura para o polegar e para o mindinho, altura do dorso e da palma */
   const slab = (t, w1, w2, hd, hp, g = 0, of = 0) => [[.58 * w1, hd], [w1, .22 * hd], [.94 * w1, -.5 * hp], [.56 * w1, -hp], [-.56 * w2, -hp], [-.94 * w2, -.5 * hp], [-w2, .22 * hd], [-.58 * w2, hd]].map(([f, o]) => { const e = H(f, o) || 1; return [typeof t === 'function' ? t(f) : t, f + f / e * g + of, o + o / e * g]; });
-  const palmRings = (g, t0) => { const R = [[t0, .0262, .0262, .0188, .0186], [.006, .0268, .0275, .0182, .0186], [.036, .0360, .0365, .0168, .0190], [.066, .0410, .0412, .0142, .0170]].map(([t, a, b, c, d]) => slab(t, a * k, b * k, c * k, d * k, g)); R.push(slab(f => mcp(f) - .004, .0405 * k, .0405 * k, .0112 * k, .0128 * k, g)); return R; };
+  const palmRings = (g, t0) => { const R = [...t0 < -.02 ? [[t0, .0330, .0334, .0276, .0290], [-.016, .0298, .0300, .0242, .0234]] : [[t0, .0262, .0262, .0188, .0186]], [.006, .0268, .0275, .0182, .0186], [.036, .0360, .0365, .0168, .0190], [.066, .0410, .0412, .0142, .0170]].map(([t, a, b, c, d]) => slab(t, a * k, b * k, c * k, d * k, g)); R.push(slab(f => mcp(f) - .007, .0385 * k, .0392 * k, .0112 * k, .0128 * k, g)); return R; };
   /** palma e dorso. skin = índice de cor da janela aberta na palma da luva */
-  const palm = (M, g, t0, c, win) => { const R = palmRings(g, t0).map(r => M.ring(r, wrist)); M.loft(R, (r, i) => win != null && i === 3 && (r === 2) ? win : typeof c === 'function' ? c(r, i) : c, { ends: [0, 1] }); };
+  const palm = (M, g, t0, c, win) => { const R = palmRings(g, t0).map(r => M.ring(r, wrist)); M.loft(R, (r, i) => win != null && i === 3 && r === 2 ? win : typeof c === 'function' ? c(r, i) : c, { ends: [0, 1] }); };
   const bw = (F, j) => ({ [`${F}_0${j}`]: 1 });
   /** um dedo inteiro. from = em que ponto da primeira falange ele começa (0 = nasce no nó, dentro da palma); g = grossura da luva por cima */
   const finger = (M, f, from, c, nail, g = 0) => {
@@ -57,7 +57,7 @@ export function handKit(X, J, L0) {
   return {
     F, Mesh, put, palm, finger, thumb, slab, wrist,
     /** mão inteira de uma cor (pele ou luva fina), com unha */
-    bare(c, nail, rough, t0 = -.034) { const M = new Mesh(); palm(M, 0, t0, 0); for (const f of F) finger(M, f, 0, 0, nail && 1); thumb(M, 0, 8, 0, nail && 1); web(M, 2); put(M, [c, nail, c.map(v => v * .86)], { rough: [rough, rough, rough] }); },
+    bare(c, nail, rough, t0 = -.066) { const M = new Mesh(); palm(M, 0, t0, 0); for (const f of F) finger(M, f, 0, 0, nail && 1); thumb(M, 0, 8, 0, nail && 1); web(M, 2); put(M, [c, nail, c.map(v => v * .86)], { rough: [rough, rough, rough] }); },
     /** dedos que saem de dentro da luva aberta */
     tips(c, nail) { const M = new Mesh(); for (const f of F) finger(M, f, .40, 0, 1); thumb(M, 4, 8, 0, 1); put(M, [c, nail], { rough: [.6, .6] }); },
     /** luva aberta: corpo com janela na palma, um anel por dedo e a manga do polegar */
@@ -72,8 +72,18 @@ export function handKit(X, J, L0) {
       for (const [t, h, w] of [[.0085, .0235, .0330], [.022, .0275, .0372], [.056, .0290, .0468]]) R.push(M.ring(col.map(i => [t, tuck(i) ? (w - .007) * k * Math.sign(i - 5) : side(i) ? w * k * Math.sign(i - 5) : fw(i - 1) * w / .0468, tuck(i) ? -.004 : side(i) ? .0085 * k : h * k - (rim(i) ? .0020 : 0)]), { hand: 1 }));
       for (const [e, h, m, gr, l] of [[-.011, .0285, 0, 0, .0075], [.0005, .0302, .5, .0004, .0085], [.0110, .0248, 1, .0036, .0080], [.0285, .0225, 1, .0040, .0070], [.0325, .0100, 1, 0, .0020]]) R.push(M.ring(col.map(i => { const p = at(i, e); p[2] += tuck(i) ? -.004 : side(i) ? l : h * k - (i % 2 ? gr : 0) - (rim(i) ? .0010 : 0); return p; }), (p, i) => w1(i, m)));
       M.loft(R, r => r === 4 || r === 5 ? 1 : 0, { open: 1 }); put(M, [c2, c2b], { rough: [.5, .5] }); },
+    /** faixa de pano por cima da mão nua: voltas em dois tons do pulso até antes dos nós, e uma volta na raiz do polegar */
+    wrap(c1, c2) { const M = new Mesh(), W = [[-.078, .0376, .0352, .0324, .0344], [-.048, .0344, .0342, .0284, .0298], [-.016, .0300, .0302, .0244, .0236], [.006, .0270, .0277, .0186, .0190], [.036, .0362, .0367, .0170, .0192], [.066, .0412, .0414, .0144, .0172]], at = t => { let i = 0; while (i < W.length - 2 && t > W[i + 1][0]) i++; const e = (t - W[i][0]) / (W[i + 1][0] - W[i][0]); return W[i].map((v, j) => lerp(v, W[i + 1][j], e)); }, R = [];
+      [-.076, -.056, -.037, -.018, .002, .021, .041, .0665].forEach((t, n, A) => { for (const [e, g] of n === 0 ? [[t, -.0010], [t, .0020]] : n === A.length - 1 ? [[t, .0020], [t, -.0010]] : [[t, .0030], [t, .0018]]) { const [, a, b, c, d] = at(e); R.push(M.ring(slab(e, a * k, b * k, c * k, d * k, g).map((q2, i) => [q2[0] + (n && n < A.length - 1 ? (i < 2 || i > 5 ? .003 : -.003) : 0), q2[1], q2[2]]), wrist)); } }); // cada volta termina um degrau acima da seguinte, com a beira enviesada
+      M.loft(R, r => (r >> 1) % 2); thumb(M, 1, 3, 0, null, .0020); put(M, [c1, c2], { rough: [.85, .85], ang: 6 }); },
+    /** luva grande (boxe, treino e liga amadora): almofada fechada, palma mais reta que o dorso, polegar separado preso ao lado e punho com tira */
+    boxe(c1, c3, c3b) { const M = new Mesh(), HD = { hand: 1 };
+      const blob = (t, w, hd, hp, sh = 0) => [[.34, 1], [.80, .66], [1, 0], [.84, -.66], [.42, -1], [-.42, -1], [-.84, -.66], [-1, 0], [-.80, .66], [-.34, 1]].map(([f, o]) => [t - (o < 0 ? sh * -o : 0), f * w * k, o * (o > 0 ? hd : hp) * k]);
+      M.loft([[-.004, .0370, .0300, .0290], [.016, .0450, .0375, .0350], [.052, .0550, .0490, .0420], [.094, .0610, .0560, .0440], [.132, .0590, .0520, .0400, .004], [.158, .0455, .0360, .0300, .008], [.170, .0230, .0160, .0140, .008]].map(e => M.ring(blob(...e), wrist)), () => 0, { ends: [0, 1] });
+      const A = [[.020, .034, -.014], [.052, .058, -.026], [.092, .063, -.034], [.122, .054, -.036]], TR = [[A[0], .0150], [A[1], .0215], [A[2], .0225], [A[3], .0140]], dirs = TR.map((_, i) => unit(sub(A[Math.min(3, i + 1)], A[Math.max(0, i - 1)]))); M.loft(TR.map(([p, r2], i) => { const d = dirs[i], u = unit(go([0, 0, 1], d, -d[2])), s = cross(u, d); return M.ring(sec(p.map((v, j) => j ? v * k : v), d, u, s, r2 * k, 1, 1), HD); }), () => 0, { ends: [1, 1] }); put(M, [c1], { rough: [.38] });
+      const C = new Mesh(), rg = (t, g) => C.ring(blob(t, .0365 + g, .0300 + g, .0290 + g), wrist); C.loft([rg(-.072, -.0020), rg(-.075, .0020), rg(-.070, .0040), rg(-.004, .0034), rg(.006, .0010)], () => 0); C.loft([rg(-.050, .0030), rg(-.049, .0062), rg(-.018, .0060), rg(-.017, .0028)], () => 1); put(C, [c3, c3b], { rough: [.6, .6] }); },
     /** punho da luva: manga com tira de fecho por cima */
-    cuff(c3, c3b) { const M = new Mesh(), rg = (t, g) => M.ring(slab(t, .0265 * k, .0268 * k, .0185 * k, .0186 * k, g), wrist);
+    cuff(c3, c3b) { const M = new Mesh(), rg = (t, g) => { const e = ss(-.004, -.050, t), w = lerp(.0267 * k, .0296, e); return M.ring(slab(t, w, w, lerp(.0185 * k, .0232, e), lerp(.0186 * k, .0236, e), g), wrist); }; /* do lado do antebraço a manga acompanha a grossura dele (igual em homem e mulher) */
       M.loft([rg(-.054, .0030), rg(-.058, .0068), rg(-.044, .0076), rg(-.004, .0074), rg(.0095, .0066), rg(.0095, .0025)], () => 0); M.loft([rg(-.0385, .0070), rg(-.0375, .0102), rg(-.0150, .0100), rg(-.0140, .0068)], () => 1);
       const tb = [[.0040, .0290], [.0150, .0290], [.0150, .0302], [.0040, .0302]]; M.loft([-.0355, -.0335, -.0190, -.0170].map((t, r) => M.ring(tb.map(([f, o]) => [t, f * k, (o + (r % 3 ? .0010 : -.0015)) * k]), wrist)), () => 0, { ends: [1, 1] }); put(M, [c3, c3b], { rough: [.62, .62] }); },
   };

@@ -38,13 +38,12 @@ export function gear(X) {
   }
   const HF = ['index', 'middle', 'ring', 'pinky'], Lh = q.La + q.Lf, loc = (x, y, z) => { const a = Math.abs(x) - q.W[0], b = y - q.W[1], c = z - q.W[2]; return [a * q.d[0] + b * q.d[1] + c * q.d[2], a * q.f[0] + b * q.f[1] + c * q.f[2], a * q.o[0] + b * q.o[1] + c * q.o[2]]; };
   const JH = {}; for (const h of [...HF, 'thumb']) for (const j of [1, 2, 3]) JH[`${h}_0${j}`] = loc(...B.J[`${h}_0${j}_l`].h); for (const h of HF) JH[h] = loc(...B.J[h + '_03_l'].t); JH.tt = loc(...B.J.thumb_03_l.t);
-  /** peça rígida esculpida, presa à mão (luva grande) */
-  const handPart = (name, color, o = {}) => { for (const sd of [1, -1]) { const g = piece(X, name, sd), n = g.P.length / 3, BI = new Uint16Array(n * 4), BW = new Float32Array(n * 4), s = sd > 0 ? '_l' : '_r'; for (let v = 0; v < n; v++) { const k = ss(-.034, .004, loc(g.P[v * 3], g.P[v * 3 + 1], g.P[v * 3 + 2])[0]); BI[v * 4] = nm('hand' + s); BW[v * 4] = k; BI[v * 4 + 1] = nm('lowerarm_tw' + s); BW[v * 4 + 1] = 1 - k; } const c = lin(color); add(g.P, g.T, BI, BW, () => c, { key: g.key, rough: o.rough ?? .5, soft: .2, ang: o.ang ?? 12, jit: .03 }); } };
   /** luvas e mãos: a malha vem de hands.js */
   function gloves(g) {
-    const t = g.type || 'mma', K = handKit(X, JH, Lh), sh = (c, k = .28) => lin(mixc(c, '#000000', k)), nail = lin(mixc(skinHex, '#ffe6da', .34)); if (!/^(mao|bandagem|latex)$/.test(t)) hidden.push((x, y, z, c) => c.startsWith('arm') && t_(x, y, z) > Lh - .028); /* pele que ficaria por baixo do punho */
-    if (t === 'boxe') { handPart('boxe', g.c1, { rough: .38 }); handPart('boxePunho', g.c3 || '#e8e4dc', { rough: .6 }); }
-    else if (t === 'mao' || t === 'bandagem') K.bare(skinL, nail, .60);
+    const t = g.type || 'mma', K = handKit(X, JH, Lh), sh = (c, k = .28) => lin(mixc(c, '#000000', k)), nail = lin(mixc(skinHex, '#ffe6da', .34)); hidden.push((x, y, z, c) => c.startsWith('arm') && t_(x, y, z) > Lh - (t === 'bandagem' ? .050 : t === 'mao' || t === 'latex' ? .036 : .030)); /* pele que ficaria por baixo do punho */
+    if (t === 'boxe') K.boxe(lin(g.c1), lin(g.c3 || '#e8e4dc'), sh(g.c3 || '#e8e4dc', .22));
+    else if (t === 'mao') K.bare(skinL, nail, .60);
+    else if (t === 'bandagem') { K.bare(skinL, nail, .60); K.wrap(lin(g.c1 || '#e9e6df'), sh(g.c1 || '#e9e6df', .13)); }
     else if (t === 'latex') K.bare(lin(g.c1), null, .4);
     else { K.mma(lin(g.c1), sh(g.c1), skinL); K.pad(lin(g.c2 || g.c1), lin(mixc(g.c2 || g.c1, '#ffffff', .05))); K.cuff(lin(g.c3 || g.c1), sh(g.c3 || g.c1)); K.tips(skinL, nail); }
   }
