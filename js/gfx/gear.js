@@ -65,7 +65,7 @@ export function gear(X) {
     if (t === 'boxe') K.boxe(lin(g.c1), lin(g.c3 || '#e8e4dc'), sh(g.c3 || '#e8e4dc', .22));
     else if (t === 'mao') K.bare(skinL, nail, .60);
     else if (t === 'bandagem') { K.bare(skinL, nail, .60); K.wrap(lin(g.c1 || '#e9e6df'), sh(g.c1 || '#e9e6df', .13)); }
-    else if (t === 'latex') K.bare(lin(g.c1), null, .4, -.066, .0020);
+    else if (t === 'latex') K.bare(lin(g.c1), null, .68, -.066, .0020);
     else { K.mma(lin(g.c1), sh(g.c1), skinL); K.pad(lin(g.c2 || g.c1), lin(mixc(g.c2 || g.c1, '#ffffff', .05))); K.cuff(lin(g.c3 || g.c1), sh(g.c3 || g.c1)); K.tips(skinL, nail); }
   }
   const w0 = { shorts: { cut: 'luta', c1: '#1d3557', c2: '#d9d4cc', c3: '#e63946', pat: 'faixa' }, top: { cut: 'top', c1: '#1d3557', c2: '#d9d4cc', c3: '#e63946' }, gloves: { type: 'mma', c1: '#1b1c1f', c2: '#23252a', c3: '#c9c4bb' } }, S = { ...w0.shorts, ...(W.shorts || {}) }, Tp = { ...w0.top, ...(W.top || {}) }, Gl = { ...w0.gloves, ...(W.gloves || {}) }, Wk = { item: 'camiseta', c1: '#17181b', c2: '#e63946', ...(W.walk || {}) };

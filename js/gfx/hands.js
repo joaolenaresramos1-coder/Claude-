@@ -36,13 +36,13 @@ export function handKit(X, J, L0) {
   const sec = (c, d, u, s, r, x = 1, y = 1, S = SEC) => S.map(([a, b]) => c.map((v, i) => v + u[i] * a * r * x + s[i] * b * r * y));
   /** contorno da mão: largura para o polegar e para o mindinho, altura do dorso e da palma */
   const slab = (t, w1, w2, hd, hp, g = 0, of = 0) => [[.58 * w1, hd], [w1, .22 * hd], [.94 * w1, -.5 * hp], [.56 * w1, -hp], [-.56 * w2, -hp], [-.94 * w2, -.5 * hp], [-w2, .22 * hd], [-.58 * w2, hd]].map(([f, o]) => { const e = H(f, o) || 1; return [typeof t === 'function' ? t(f) : t, f + f / e * g + of, o + o / e * g]; });
-  const palmRings = (g, t0) => { const R = [...t0 < -.02 ? [[t0, .0330, .0334, .0276, .0290], [-.016, .0298, .0300, .0242, .0234]] : [[t0, .0262, .0262, .0188, .0186]], [.006, .0268, .0275, .0182, .0186], [.036, .0360, .0365, .0168, .0190], [.066, .0410, .0412, .0142, .0170]].map(([t, a, b, c, d]) => slab(t, a * k, b * k, c * k, d * k, g)); R.push(slab(f => mcp(f) - .007, .0385 * k, .0392 * k, .0112 * k, .0128 * k, g)); return R; };
+  const palmRings = (g, t0, nos) => { const R = [...t0 < -.02 ? [[t0, .0330, .0334, .0276, .0290], [-.016, .0298, .0300, .0242, .0234]] : [[t0, .0262, .0262, .0188, .0186]], [.006, .0268, .0275, .0182, .0186], [.036, .0360, .0365, .0168, .0190], [.066, .0410, .0412, .0142, .0170]].map(([t, a, b, c, d]) => slab(t, a * k, b * k, c * k, d * k, g)); R.push(slab(f => mcp(f) - .007, (nos ? .0412 : .0385) * k, (nos ? .0414 : .0392) * k, (nos ? .0124 : .0112) * k, .0128 * k, g)); /* luva fina de uma cor só: o dorso avança por cima da base dos dedos (a palma não), senão a emenda aparece em dentes */ if (nos) R.push(slab(f => mcp(f), .0418 * k, .0420 * k, .0112 * k, .0128 * k, g).map(([t, f, o]) => [t + (o > 0 ? .0005 : -.0055), f, o])); return R; };
   /** palma e dorso. skin = índice de cor da janela aberta na palma da luva */
-  const palm = (M, g, t0, c, win) => { const R = palmRings(g, t0).map(r => M.ring(r, wrist)); M.loft(R, (r, i) => win != null && i === 3 && r === 2 ? win : typeof c === 'function' ? c(r, i) : c, { ends: [0, 1] }); };
+  const palm = (M, g, t0, c, win, nos) => { const R = palmRings(g, t0, nos).map(r => M.ring(r, wrist)); M.loft(R, (r, i) => win != null && i === 3 && r === 2 ? win : typeof c === 'function' ? c(r, i) : c, { ends: [0, 1] }); };
   const bw = (F, j) => ({ [`${F}_0${j}`]: 1 });
   /** um dedo inteiro. from = em que ponto da primeira falange ele começa (0 = nasce no nó, dentro da palma); g = grossura da luva por cima */
-  const finger = (M, f, from, c, nail, g = 0) => {
-    const { P, tip, d, u, s, r } = f, R = [], rg = (p, e, x, y, w) => R.push(M.ring(sec(go(p, d, e), d, u, s, r + g, x, y), w)); if (from <= 0) { rg(P[0], -.014, .9, .92, { hand: 1 }); rg(P[0], -.0045, 1.42, .98, { hand: 1 }); rg(P[0], .0075, 1.16, 1, bw(f.n, 1)); } else rg(P[0], H(...sub(P[1], P[0])) * from, 1, .97, bw(f.n, 1));
+  const finger = (M, f, from, c, nail, g = 0, nos = 0) => {
+    const { P, tip, d, u, s, r } = f, R = [], rg = (p, e, x, y, w) => R.push(M.ring(sec(go(p, d, e), d, u, s, r + g, x, y), w)); if (from <= 0) { rg(P[0], -.014, nos ? .8 : .9, nos ? .8 : .92, { hand: 1 }); rg(P[0], -.0045, nos ? .90 : 1.42, nos ? .62 : .98, { hand: 1 }); rg(P[0], .0075, nos ? 1.04 : 1.16, nos ? .86 : 1, bw(f.n, 1)); /* nos: a base some dentro do dorso, que avança até o nó */ } else rg(P[0], H(...sub(P[1], P[0])) * from, 1, .97, bw(f.n, 1));
     rg(P[1], -.0060, 1.06, 1, bw(f.n, 1)); rg(P[1], .0052, 1.04, 1, bw(f.n, 2)); rg(P[2], -.0048, .97, .97, bw(f.n, 2)); rg(P[2], .0044, .94, .95, bw(f.n, 3)); rg(tip, -.0052, .82, .88, bw(f.n, 3)); rg(tip, .0008, .46, .56, bw(f.n, 3));
     const n = R.length; M.loft(R, (e, i) => nail != null && e === n - 3 && i === 5 ? nail : c, { ends: [from > 0 ? 1 : 0, 1] });
   };
@@ -57,7 +57,7 @@ export function handKit(X, J, L0) {
   return {
     F, Mesh, put, palm, finger, thumb, slab, wrist,
     /** mão inteira de uma cor (pele ou luva fina), com unha */
-    bare(c, nail, rough, t0 = -.066, g = 0) { const M = new Mesh(); palm(M, g, t0, 0); for (const f of F) finger(M, f, 0, 0, nail && 1); thumb(M, 0, 8, 0, nail && 1); web(M, 2); put(M, [c, nail, c.map(v => v * .86)], { rough: [rough, rough, rough] }); },
+    bare(c, nail, rough, t0 = -.066, g = 0) { const M = new Mesh(); palm(M, g, t0, 0, null, g > 0); for (const f of F) finger(M, f, 0, 0, nail && 1, 0, g > 0); thumb(M, 0, 8, 0, nail && 1); web(M, 2); put(M, [c, nail, c.map(v => v * .86)], { rough: [rough, rough, rough] }); },
     /** dedos que saem de dentro da luva aberta */
     tips(c, nail) { const M = new Mesh(); for (const f of F) finger(M, f, .40, 0, 1); thumb(M, 4, 8, 0, 1); put(M, [c, nail], { rough: [.6, .6] }); },
     /** luva aberta: corpo com janela na palma, um anel por dedo e a manga do polegar */
