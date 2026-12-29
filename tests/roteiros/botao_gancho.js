@@ -1,0 +1,12 @@
+// no celular, o lutador da carreira que sabe o chute giratório ou a joelhada voadora mas não sabe gancho nem chute alto tem o botão "Gancho" na tela?
+// uso: node tests/ui.mjs tests/roteiros/botao_gancho.js pasta 800 380 1
+let falhas = 0; const ok = (c, t) => { console.log(c ? 'ok    ' : 'FALHA', t); if (!c) falhas++; };
+await start(); await ev(() => { app.go('learn'); }); await wait(500); await click('[data-a="les:6"]'); await p.waitForFunction('app.st.ph==="fight" && app.st.mode==="match"', null, { timeout: 60000 }); await wait(1200);
+await ev(async () => { const { Golpes } = await import('/js/world/golpes.js'); window.GX = Golpes; const F = app.F, em = F.emit.bind(F); window.THR = []; F.emit = (ty, o) => { if (ty === 'throw' && o.f === 0) THR.push(o.s); return em(ty, o); }; });
+const caso = async (nome, org, mais) => { const r = await ev(async ([org, mais]) => { const me = app.F.f[0], d = GX.ini(org); for (const k of mais) d[k] = 60; me.dom = d; me.ban = null; app.hud.tm = ''; await new Promise(r => { let i = 0; const g = () => ++i > 4 ? r() : requestAnimationFrame(g); requestAnimationFrame(g); }); const vis = k => { const b = document.querySelector(`.tbs .tb[data-t="${k}"]`); return b && !b.hidden && b.offsetWidth > 0; }; return { hook: vis('hook'), upper: vis('upper'), body: vis('body'), k2: vis('k2'), p1: vis('p1'), sabe: mais.map(k => k + ':' + me.can(k)).join(' ') }; }, [org, mais]);
+  console.log(`${nome}: sabe ${r.sabe} | botões na tela: Gancho ${r.hook ? 'sim' : 'NÃO'}, Upper ${r.upper ? 'sim' : 'NÃO'}, Corpo ${r.body ? 'sim' : 'NÃO'}, chute de trás ${r.k2 ? 'sim' : 'NÃO'}`); return r; };
+let r = await caso('origem muay thai + chute giratório + joelhada voadora', 'mt', ['spinK', 'flyK']); ok(r.hook, 'muay thai que aprendeu o chute giratório (Gancho + Corpo + chute) e a joelhada voadora (passo + Gancho + chute) tem o botão Gancho no celular'); await shot('gancho_mt');
+r = await caso('origem rua + soco giratório', 'rua', ['spinF']); ok(r.hook && r.upper, 'briga de rua que aprendeu o soco giratório (Gancho + Upper + soco) tem os botões Gancho e Upper no celular'); await shot('gancho_rua');
+r = await caso('origem karatê (já nasce com o chute giratório)', 'kbx', []); ok(r.hook, 'karatê tem o botão Gancho'); 
+r = await caso('origem luta olímpica + soco voador', 'wre', ['jab', 'cross', 'onetwo', 'super']); ok(r.p1, 'soco voador não pede botão a mais');
+console.log(falhas ? `FALHA: ${falhas}` : 'OK');

@@ -1,0 +1,5 @@
+await start();
+await ev(async () => { app.sv.d.opt.q = .3; app.quality?.(); const { ready } = await import('/js/world/world.js'); const R = app.ranked('mLig'); const { bout } = await import('/js/ui/bout.js'); window.B = bout(app, { a: ready(R[1]), b: ready(R[4]), human: -1, coach: 0, arena: 'gym', title: 'Na Grade', intro: false, seed: 5, rounds: 3, orders: ['press'] }); });
+await p.waitForFunction('app.st.ph==="fight" && app.st.mode==="match"', null, { timeout: 60000 });
+await ev(() => { window.__TEST = 1; });
+await fast(3); await shot('c0'); const b = await p.$$('[data-o]'); console.log('ordens na tela', b.length); await ev(() => { const e = [...document.querySelectorAll('[data-o]')].find(x => /chão/i.test(x.textContent)) || document.querySelector('[data-o]'); e && e.click(); }); await fast(1); await shot('c1'); await fast(25, 'app.F.mode==="grap"'); await fast(1.6); await shot('c2'); await fast(60, 'app.F.brk||app.F.res'); await fast(40, 'app.F.brk||app.F.res'); await fast(2.5); await shot('c3');

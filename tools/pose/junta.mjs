@@ -1,0 +1,12 @@
+// junta.mjs nome[,nome...] [arquivo de pose ou de caminho .json] : mede as juntas dos braços (limites de gente de tests/juntas.js) numa pose gravada ou ao longo de um caminho, sem abrir o jogo.
+// uso: node --import ./tools/pose/hook.mjs tools/pose/junta.mjs guard_hr,guard_hl            (poses de js/gfx/poses.js)
+//      node --import ./tools/pose/hook.mjs tools/pose/junta.mjs "guard_gp>guard_hr" tools/pose/dados/caminhos/guard_gp_guard_hr.json   (cada ponto do caminho)
+//      node --import ./tools/pose/hook.mjs tools/pose/junta.mjs guard_hr tools/lab/saida/p_guard_hr.json   (pose que ainda não foi gravada)
+// sai, para cada lutador e braço, só o que passa do limite: ombro (cruza, trás, gira) e cotovelo, em graus além do limite. PAR=peso|fem|alto|baixo|mosca troca as medidas dos dois corpos.
+import fs from 'fs'; import * as THREE from 'three'; process.chdir(new URL('../../', import.meta.url).pathname);
+const { Fit, pose, mq } = await import('../../js/gfx/fit.js'), { POSES } = await import('../../js/gfx/poses.js'), { medir } = await import('../../tests/juntas.js'), { SEG } = await import('../../js/gfx/pose.js');
+const M = JSON.parse(fs.readFileSync('tools/pose/dados/medidas.json')), par = process.env.PAR, [a, b] = par ? (par === 'alto' ? [M.alto, M.baixo] : [M[par], M[par]]).map(x => Array.isArray(x) ? x[0] : x) : M.ref, [, , ns, file] = process.argv;
+const ID = new THREE.Quaternion(), rig = m => ({ W: SEG.map((_, i) => new THREE.Quaternion().fromArray(mq(m.C, i * 9))), P: SEG.map((_, i) => new THREE.Vector3(m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2])), fix: SEG.map(() => ID), restDir: SEG.map(n => new THREE.Vector3(n.endsWith('_r') ? -1 : 1, 0, 0)) });
+const mede = (A, B) => { const F = new Fit(a, b, pose(a, A), pose(b, B), [], {}); F.M[0].put(F.x, 0); F.M[1].put(F.x, 0); return [0, 1].map(i => { const R = medir({ rig: rig(F.M[i]) }).L.filter(x => /^(ombro_|cot_(lado|avesso|dobra))/.test(x.m) && x.e > .5); return R.map(x => `${x.m.replace("ombro_", "om.")}_${x.s}+${x.e.toFixed(0)}${process.env.VER && x.x ? " [" + x.x + "]" : ""}`).join(" "); }); };
+for (const n of ns.split(',')) { const J = file ? JSON.parse(fs.readFileSync(file)) : null, P = J ? J[n] : POSES[n]; if (!P) { console.log(n, 'não achei'); continue; }
+  if (Array.isArray(P) && P[0]?.u !== undefined) { for (const k of P) { const [x, y] = mede(k.A, k.B); console.log(`${n} u${k.u.toFixed(2)} A: ${x || '-'} | B: ${y || '-'}`); } } else { const [x, y] = mede(P[0], P[1]); console.log(`${n.padEnd(10)} A: ${x || '-'} | B: ${y || '-'}`); } }

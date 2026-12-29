@@ -1,0 +1,3 @@
+# costs.sh [par] [filtro] : tudo em 3 partes, e a lista dos piores
+. "$(dirname "$0")/base.sh"; rm -f $S/costs_$TG?.json; for i in 0 1 2; do node $LAB/costs.mjs $i 3 "$1" "$2" & done; wait; node -e '
+const fs=require("fs"),A=[0,1,2].flatMap(i=>{try{return JSON.parse(fs.readFileSync(process.argv[1]+"/costs_"+(process.env.TG||"")+i+".json"))}catch{return[]}});A.sort((a,b)=>b.m-a.m);console.log(A.length+" casos; acima de 1: "+A.filter(q=>q.m>1).length+"; acima de 3: "+A.filter(q=>q.m>3).length);for(const q of A.slice(0,+(process.env.TOP||34)))console.log(q.k.padEnd(26),"pior "+q.m.toFixed(2).padStart(6)," t"+q.t.toFixed(2)," p"+q.p.toFixed(2)," quadros>1: "+String(q.f).padStart(3)," trocas "+q.sw," fim "+q.last.toFixed(2)+(process.env.W?"  "+(q.w||""):""));' $S

@@ -1,0 +1,1 @@
+import {open} from './shot.mjs';const {p,close}=await open('tests/music.html',400,300);await p.waitForFunction('window.ready',null,{timeout:20000});for(const k of (await p.evaluate('Object.keys(STY)')).filter((_,i)=>i%4==(process.argv[3]||0)))console.log(await p.evaluate(`ana('${k}',${process.argv[2]||5})`));await close();

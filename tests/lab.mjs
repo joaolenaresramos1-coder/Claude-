@@ -1,0 +1,1 @@
+import fs from 'fs';import {open} from './shot.mjs';const [,,out,scr,w=1500,h=900]=process.argv;const {p,close}=await open('tests/fightlab.html',+w,+h);await p.waitForFunction('window.ready',null,{timeout:60000});console.log(await p.evaluate(fs.readFileSync(scr,'utf8')));const c=await p.$('canvas');await c.screenshot({path:out,type:'jpeg',quality:80});await close();

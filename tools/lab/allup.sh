@@ -1,0 +1,2 @@
+# allup.sh pasta processos sorteios melhores nomes... : resolve caminhos em fit/<pasta>
+. "$(dirname "$0")/base.sh"; O=$1; P=$2; T=$3; B=$4; shift 4; mkdir -p $S/fit/$O; printf '%s\n' "$@" | xargs -P $P -I{} sh -c 'f=$(echo "{}" | tr ">*" "_s"); PIOR=1 NN=${NN:-12} timeout 900 node --import ./tools/pose/hook.mjs tools/pose/band.mjs '$MED' '$GUI' '$S'/fit/'$O'/$f.json "{}" '$T' '$B' > '$S'/fit/'$O'/$f.txt 2>&1'; echo fim > $S/fit/$O/FIM
