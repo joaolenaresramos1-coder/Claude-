@@ -199,6 +199,13 @@ const faceP = (o, x, y, z) => V(x, y, z).multiplyScalar(o.px.headR / .11).applyQ
 /** árbitro solta a luta: braço estendido entre os dois e depois para baixo */
 const solta = (s, t) => { const a = sm(.45, .85, t), d = sm(1.5, 1.75, t); s.limb('r', s.at(-.10, lerp(.08, -.40, d), lerp(.54, .28, d)), a, s.at(-.5, -.32, .08)); s.v.rig.curl.r = .1; s.v.mood = { brow: .7, jaw: d > .1 && d < 1 ? .5 : .1 }; };
 Object.assign(POSE, {
+  /** árbitro que separa a finalização: chega, agacha conforme a altura de quem ataca (s.tgt.v) e põe as duas mãos nas costas dele, com um toque de "acabou" */
+  separa(s, t) {
+    const o = s.tgt?.v, r = s.v.rig; if (!o) return; const C = o.rig.P[SI.spine_03], h = clamp((1.10 * s.v.k - C.y) / .7), k = sm(.02, .34, t), pat = Math.max(0, Math.sin(t * 13)) * .02 * sm(.4, .55, t);
+    s.free({ hip: [0, lerp(.93, .66, h), lerp(-.04, -.20, h)], pel: [lerp(6, 30, h), 0, 0], sp: [lerp(10, 40, h), 0, 0], nk: [lerp(4, -22, h), 0, 0], hl: [.16, lerp(1.15, .55, h), .42], hr: [-.16, lerp(1.15, .55, h), .42], el: [.42, lerp(.95, .7, h), .15], er: [-.42, lerp(.95, .7, h), .15], fl: [.17, .08, .10], fr: [-.17, .08, -.22], kl: [.24, .48, .42], kr: [-.24, .44, .28] }, 13);
+    const d = V(s.x, 0, s.z).sub(V(C.x, 0, C.z)); d.y = .55 * h * d.length(); d.normalize(); const e = V(d.z, 0, -d.x).normalize(), g0 = e.dot(V(1, 0, 0).applyQuaternion(yawQ(s.yaw))) > 0 ? 1 : -1;
+    for (const q of 'lr') { const g = q === 'l' ? 1 : -1, p = C.clone().addScaledVector(d, .165 * o.k + pat).addScaledVector(e, g * g0 * .115 * o.k); s.limb(q, p, k, s.at(g * .5, -.30, .12)); } r.curl.l = r.curl.r = .12; s.v.mood = { brow: .8, jaw: .35 };
+  },
   /** abraço na equipe antes de subir: de frente, cada um um pouco para a sua direita. Braço direito por cima do ombro do outro e esquerdo por baixo; quem é bem mais alto vai com os dois por cima e o mais baixo com os dois por baixo */
   abraco(s, t) {
     s.clip('em_pe', t, { still: 1 }); s.put(); const o = s.tgt?.v, r = s.v.rig; if (!o) return; const k = sm(0, .45, t), my = (r.P[SI.upperarm_l].y + r.P[SI.upperarm_r].y) / 2, his = (o.rig.P[SI.upperarm_l].y + o.rig.P[SI.upperarm_r].y) / 2, h = my - his, pat = t > .65 && t < 1.25 ? Math.max(0, Math.sin((t - .65) * 15.7)) : 0; s.bend(.05 * k); s.gaze(.06, .22 * k, 0, 1);
