@@ -64,8 +64,9 @@ export function handKit(X, J, L0) {
     mma(c1, c1b, skin) { const M = new Mesh(), g = .0034; palm(M, g, -.012, 0, 2);
       for (const f of F) { const l = H(...sub(f.P[1], f.P[0])), R = [[-.012, .88, .98, { hand: 1 }], [-.002, .90, 1, { hand: 1 }], [.0085, .92, 1, bw(f.n, 1)], [l * .56, .98, .99, bw(f.n, 1)]].map(([e, x, y, w]) => M.ring(sec(go(f.P[0], f.d, e), f.d, f.u, f.s, f.r + .0022, x, y * f.r * 1.04 / (f.r + .0022)), w)); M.loft(R, () => 0, { ends: [0, 1] }); }
       thumb(M, 0, 5, 0, null, .0024); web(M, 0, .001);
-      { /* miolo da junta dos nós: um tambor de couro que atravessa a mão por dentro. Redondo, não muda com o dedo dobrando, e fecha com uma face só o vão que se via do lado do polegar e do mindinho entre a palma, o dedo e o acolchoado */
-        const c = f => [mcp(f) - .008, f, -.0075], S8 = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [Math.cos(i * Math.PI / 4 + .39), Math.sin(i * Math.PI / 4 + .39)]), a = F[0].P[0][1] + .0112 * k, b = F[3].P[0][1] - .0108 * k; M.loft([a, (a + b) / 2, b].map(f => { const o = c(f); return M.ring(S8.map(([x, y]) => [o[0] + x * .0160 * k, f, o[2] + y * .0098 * k]), { hand: 1 }); }), () => 0, { ends: [1, 1] }); }
+      { /* miolo da junta dos nós: um bloco de couro que atravessa a mão por dentro, da palma até o nó, com a ponta arredondada. Não dobra com o dedo e fecha com uma face só o vão que se via do lado do polegar e do mindinho entre a palma, o dedo e o acolchoado */
+        // cada ponto: t a partir do nó, altura, e quanto sai para o lado do dedo de fora
+        const S8 = [[.0080, -.0075, .0116], [-.0050, -.0024, .0116], [-.0290, .0030, .0126], [-.0330, -.0145, .0100], [-.0080, -.0152, .0126], [.0055, -.0128, .0118]], a = F[0].P[0][1], b = F[3].P[0][1]; M.loft([[a, 1], [(a + b) / 2, 0], [b, -1]].map(([f, e]) => M.ring(S8.map(([x, y, w]) => [mcp(f) + x * k, f + e * (w + .0014) * k, y * k]), { hand: 1 })), () => 0, { ends: [1, 1] }); }
       put(M, [c1, c1b, skin], { rough: [.72, .72, .6] }); },
     /** acolchoado: uma placa só do punho até a primeira falange, com quatro gomos marcados sobre os nós. As fileiras da frente dobram com os dedos */
     pad(c2, c2b) { const M = new Mesh(), col = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], R = []; /* 11 colunas: 0 e 10 = a borda que entra por baixo (dá grossura à placa); 1 e 9 = a quina; 2, 4, 6, 8 = em cima de cada nó; 3, 5, 7 = entre os nós */
