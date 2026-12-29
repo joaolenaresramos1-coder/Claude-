@@ -53,6 +53,9 @@ python3 -m http.server 8080                                           # joga em 
 | `node tests/ui.mjs tests/roteiros/descanso.js pasta 1280 720` | os dois descansam em pé depois do gongo, antes do banco (troque por `torcida.js pasta 800 380 1` para a torcida de longe no celular) |
 | `node tests/textos.mjs 20` | textos da carreira: sobrenome ou notícia repetida, golpe proibido sem aviso, efeito que a tela não mostra |
 | `node tools/lab/nocaute.mjs` | nenhum nocauteado voa, de perto, de longe ou no bote (tem de dar "certo") |
+| `node tests/amador.mjs 20` | só a liga amadora: quanto se vence por origem e por luta, com quantas lutas sobe, quem fica preso (com `20 fraco,comum,bom 0,1,2,3` mede quem joga na mão, em cada dificuldade; uns minutos) |
+| `node tests/ui.mjs tests/roteiros/amador.js pasta 800 380 1` | propostas do amador: rival que cresce, o que "viu suas lutas" e o que ele vem fazer, ajuda de custo |
+| `node tools/lab/luvatela.mjs tools/lab/saida/luva` | quanto da tela a luva de quem joga ocupa, em três tamanhos de tela, e se o soco encosta |
 | `node tests/golpes.mjs 40` | regras dos golpes aprendidos e equilíbrio do novato de cada origem |
 | `node tools/lab/cabelos.mjs` (veja `docs/CABELO.md`) | folha de fotos de todos os cortes, de quatro lados |
 | `node tools/lab/entradas.mjs pasta nome vegas,gym 0.3` | a cerimônia inteira e o pulo em cada batida terminam no estado certo (troque os nomes das arenas) |

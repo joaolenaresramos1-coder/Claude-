@@ -27,6 +27,16 @@ const START = {
 };
 /** estilo do rival gerado -> origem parecida */
 const SORG = { box: 'box', ko: 'rua', kbx: 'kbx', mt: 'mt', wre: 'wre', bjj: 'bjj', sam: 'sam', cnt: 'box', all: 'cria' };
+/** o rival do amador que viu as lutas do jogador (Golpes.brechas). st: estilos que exploram a brecha; g: golpes que ele traz afiados; a: atributos que pesam mais na ficha dele (o nível da tela continua exato);
+ *  lv: quanto o nível dele muda, porque o casamento de estilos já pesa; p: o plano, que o computador usa de verdade na luta; n: o que a tela conta; d: o que treinar até lá; l: o conselho no dia da luta, quando não dá mais para treinar */
+export const BRECHA = {
+  chao: { st: ['bjj', 'sam', 'wre', 'bjj'], g: ['double', 'pass'], a: { wre: 5, gtop: 4 }, lv: -1.5, p: { td: .52, range: .3 }, n: 'quer te levar para o chão', d: 'Treine defender queda e levantar do chão', l: 'Defenda a queda e, se cair, levante logo' },
+  guarda: { st: ['cnt', 'box'], g: ['onetwo', 'slip'], a: { box: 4, def: 4 }, lv: -3, p: { td: .04, head: .75 }, n: 'vai girar e procurar a sua guarda aberta', d: 'Treine bloqueio e movimentação', l: 'Mãos altas e não fique parado na frente dele' },
+  parado: { st: ['cnt', 'box'], g: ['onetwo', 'slip'], a: { box: 4, def: 4 }, lv: -3, p: { td: .04, head: .75 }, n: 'vai girar em volta de você', d: 'Treine movimentação', l: 'Ande junto e corte o caminho dele' },
+  perna: { st: ['kbx', 'kbx', 'mt'], g: ['lk', 'bk', 'check', 'onetwo'], a: { kick: 5, kpow: 4 }, lv: 1, p: { kick: .55, leg: .5, range: .45, aggr: .66, pace: .66, td: .04, clinch: .3 }, n: 'vem para chutar a sua perna', d: 'Treine bloquear chute', l: 'Bloqueie embaixo e responda com soco' },
+  pe: { st: ['cnt', 'box', 'kbx'], g: ['sprawl', 'getup', 'subEsc', 'deny'], a: { tdd: 8, subd: 6, mov: 4 }, p: { td: .03, clinch: .08, range: .72 }, n: 'vai fugir do agarrão e trocar em pé', d: 'Treine soco e chute', l: 'Encurte a distância e agarre assim que puder' },
+  pescoco: { st: ['bjj'], g: ['guil', 'subEsc', 'regd'], a: { sub: 4, gbot: 5 }, lv: -2, p: { td: .55, sub: .8 }, n: 'quer te finalizar no chão', d: 'Treine escapar de finalização', l: 'No chão, esconda o pescoço e levante logo' },
+};
 /** treinador e camp que ensinam o avançado de cada modalidade */
 const CMOD = { c1: 'box', c2: 'mt', c3: 'wre', c4: 'bjj' }, KMOD = { det: 'box', tai: 'mt', cau: 'wre', rio: 'bjj' };
 const r1 = v => Math.round(v * 10) / 10;
@@ -35,11 +45,19 @@ export const Golpes = {
   ini(org) { return { ...ZERO, ...(START[org] || {}) }; },
   /** origem que combina com um estilo (para quem não escolheu origem) */
   orgOf: st => SORG[st] || 'atl',
-  /** rival das ligas de base: a base da origem dele, quase tudo ainda cru, e alguns golpes a mais conforme o nível. Até 44 (amador) é o novato de sempre: um ou dois fundamentos.
+  /** rival das ligas de base: a base da origem dele, quase tudo ainda cru, e alguns golpes a mais conforme o nível.
+   *  No amador vem am = { q: quanto o jogador já mostrou (0 a 1), est: a brecha que o rival estudou }: na estreia ele sabe um fundamento a mais, perto da subida sabe quatro e traz afiado o que explora a brecha (BRECHA).
    *  Daí para cima (regional, nacional, Noite do Contrato) ele afia mais o que traz e soma intermediários e, perto de 54, avançados: sempre com o golpe anterior já sabido */
-  rival(style, R, lvl = 40) {
-    const hi = Math.max(0, Math.min(1, (lvl - 44) / 14)), d = this.ini(SORG[style] || 'atl'); for (const k in d) if (d[k] >= 70 && !['jab', 'cross', 'guard'].includes(k)) d[k] = Math.round(R.r(46 + hi * 22, 82 + hi * 14));
-    const tm = lvl > 53 ? 2 : lvl > 46 ? 1 : 0, F = () => Object.keys(TEC).filter(k => TEC[k].t <= tm && !(d[k] >= 40) && (!TEC[k].req || d[TEC[k].req] >= 40)); for (let n = lvl > 46 ? 2 + Math.round((lvl - 46) / 2.5) : lvl > 44 ? 2 : lvl > 37 ? 1 : 0; n > 0; n--) { const L = F(); if (!L.length) break; d[L[R.i(0, L.length - 1)]] = Math.round(R.r(42 + hi * 14, 62 + hi * 26)); } return d;
+  rival(style, R, lvl = 40, am = null) {
+    const hi = am ? am.q * .4 : Math.max(0, Math.min(1, (lvl - 44) / 14)), d = this.ini(SORG[style] || 'atl'); for (const k in d) if (d[k] >= 70 && !['jab', 'cross', 'guard'].includes(k)) d[k] = Math.round(R.r(46 + hi * 22, 82 + hi * 14));
+    if (am?.est) for (const k of BRECHA[am.est].g) d[k] = Math.max(d[k] || 0, Math.round(R.r(70, 84)));
+    const tm = am ? (am.q >= .6 ? 1 : 0) : lvl > 53 ? 2 : lvl > 46 ? 1 : 0, F = () => Object.keys(TEC).filter(k => TEC[k].t <= tm && !(d[k] >= 40) && (!TEC[k].req || d[TEC[k].req] >= 40)); for (let n = am ? (lvl > 37 ? 1 : 0) + Math.round(am.q * 3) : lvl > 46 ? 2 + Math.round((lvl - 46) / 2.5) : lvl > 44 ? 2 : lvl > 37 ? 1 : 0; n > 0; n--) { const L = F(); if (!L.length) break; d[L[R.i(0, L.length - 1)]] = Math.round(R.r(42 + hi * 14, 62 + hi * 26)); } return d;
+  },
+  /** por onde quem viu as lutas dele tentaria vencer (lista de chaves de BRECHA, vazia se não há buraco). Quem vive de agarrar: 'pescoco' (derruba, mas não sabe escapar de finalização) ou 'pe' (não deixe agarrar). Os outros: 'guarda' (guarda aberta), 'parado' (a guarda já está afiada, mas o pé não anda nem a cabeça sai), 'chao' (não defende queda nem sabe voltar a ficar em pé), 'perna' (não bloqueia chute baixo; só conta quando não há já duas outras). Treinar o golpe que falta fecha a brecha */
+  brechas(f) {
+    const d = f.dom, A = f.attr, L = []; if (!d) return L; const v = k => d[k] ?? 0, S = K => K.split(' ').reduce((a, k) => a + Math.max(0, Math.min(70, v(k)) - 40), 0), m = Object.values(A).reduce((x, y) => x + y, 0) / Object.keys(A).length, ag = S('double trip cback throw rnc guil arm kim hand'), pe = S('onetwo hookL hookR upper bodyp lk teep bk hk side cKnee');
+    if (ag > 45 && ag > pe * 1.3) { if (Math.max(v('double'), v('trip')) >= 70 && (v('subEsc') < 70 || A.subd < m - 4)) L.push('pescoco'); L.push('pe'); return L; }
+    if (v('guard') < 70) L.push('guarda'); else if (A.def < m + 2 || A.mov < m - 4) L.push('parado'); if (v('sprawl') < 70 || (v('getup') < 70 && v('regd') < 40) || Math.min(A.gbot, A.subd) < m - 6) L.push('chao'); if (L.length < 2 && v('check') < 40) L.push('perna'); return L;
   },
   /** 0 = não sabe, 1 = cru, 2 = afiado */
   est: v => v >= 70 ? 2 : v >= 40 ? 1 : 0,
