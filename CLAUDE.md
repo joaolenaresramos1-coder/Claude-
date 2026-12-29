@@ -59,6 +59,7 @@ python3 -m http.server 8080                                           # joga em 
 | `JT=120 TMO=900 bash tools/lab/juntas.sh nome lutas:21,33` | mede cada junta contra o limite de gente (braço e perna virando errado) e filma o pior caso |
 | `bash tools/lab/cz.sh nome "21\|7"` | filme quadro a quadro de uma luta em `tools/lab/saida/rm.jpg` |
 | `MT=40 bash tools/lab/mt.sh m 21 33` | mede braço atravessando, tranco e pé escorregando |
+| `node tools/lab/pegada.mjs "kim\|side\|a,rnc\|back\|a" REF,PES` | nota de cada finalização: mão que chega na pegada, braço dentro de corpo, junta e pulo (sem nada, roda tudo e demora) |
 | `node tools/lab/fim3.mjs` | três nocautes seguidos: árbitro, perdedor e vencedor sem perna torta nem tranco (tem de dar "certo"); tirinha de qualquer pose com `tools/lab/festa.mjs` (complemento, 6e) |
 
 **Olhe sempre o filme quadro a quadro.** Número bom com movimento feio já aconteceu, e o contrário também.
@@ -69,7 +70,7 @@ python3 -m http.server 8080                                           # joga em 
 | --- | --- |
 | Regras da luta, golpes, rival | `js/sim/fight.js`, `data.js`, `ai.js` |
 | Luta em pé (guarda, passo, soco, chute) | `js/gfx/stand.js`, `contact.js` |
-| Clinch, quedas, chão, finalização | `js/gfx/duo.js`, `bind.js`, `ride.js`, `grips.js` |
+| Clinch, quedas, chão, finalização | `js/gfx/duo.js`, `bind.js`, `ride.js`, `grips.js`; briga e batida da finalização em `struggle.js` |
 | Nocaute e queda do corpo | `js/gfx/falls.js`, `ragdoll.js` |
 | Corpo, rosto, roupa | `js/gfx/human.js`, `looks.js`, `gear.js`, `tattoo.js`, `tools/sculpt` |
 | Mãos e luvas | `js/gfx/hands.js`, `fingers()` de `pose.js`; confira com `tools/lab/maos.mjs` (complemento, 7b) |
@@ -83,10 +84,10 @@ python3 -m http.server 8080                                           # joga em 
 
 ## Por onde continuar
 
-Já feitos: golpes agarrados em pé, volta do golpe pelo caminho da ida, trocas de posição dos pesos-pesados (o que sobrou de cada um está na seção 3 do complemento).
+Já feitos: golpes agarrados em pé, volta do golpe pelo caminho da ida, trocas de posição dos pesos-pesados, as seis finalizações com pegada de verdade e os dois fazendo força (o que sobrou de cada um está na seção 3 do complemento).
 
-1. Finalizações: mãos que seguram de verdade e os dois fazendo força (a kimura da meia-guarda fica parada).
-2. Clinch: o braço que contorna a cabeça às vezes dá uma volta larga; alto contra baixo ainda força a pose.
+1. Finalizações, só restos: a guilhotina saindo da nuca, com corpos de tamanho diferente, ainda afunda a mão no ombro do outro por uns 0,3 s; a pele do ombro torce em três pegadas; o juiz encosta um pouco demais por alguns quadros.
+2. Clinch: na troca para as costas o braço ainda dá uma volta larga; alto contra baixo ainda força a pose.
 3. Cansaço ainda discreto quando os dois não param de bater.
 4. Provar num celular de verdade: som, vibração e velocidade nunca foram conferidos fora do navegador de teste.
 5. Depois, conteúdo novo: a lista de ideias está no complemento.
