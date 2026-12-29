@@ -144,6 +144,17 @@ Tudo desenho, em `js/gfx/stand.js`; o motor não muda.
 - **Conferir o descanso:** `node tools/lab/descanso.mjs [folga] [semente]` (14 linhas, todas "certo") e `node tests/ui.mjs tests/roteiros/descanso.js pasta 1280 720`.
 - **Chute lateral sem espaço** (`kickLeg()`). Com o rival colado ou entrando a perna não estica, e o joelho apontado para fora girava a coxa 126 graus além do limite. Abaixo de uma perna de distância (`SJ`) o joelho passa para a frente da bacia (`SJP`); com espaço o chute é o mesmo de antes. Medir: `juntas.sh nome golpes:side,teep`. Sobra até 10 graus com o rival entrando.
 
+## 5d. Câmera, nocaute e finalização: regras que já custaram caro
+
+- **Queda sofrida.** Quando o rival leva você ao chão, a câmera corta de uma vez para fora (`camera()` em `stage.js`, `F.drop.by`), em vez de girar por dentro dos corpos. Durante o bote dele o olhar não desce mais que uns 33 graus (`eye()`).
+- **Rival bem mais baixo.** O olho sobe um pouco (`this.tall`, `hkv`, `hks`), mais ainda no chute alto, para o rival não sumir atrás da própria perna.
+- **Juiz.** Com os dois colados ele fica um passo atrás do rival (`fw` em `referee()`).
+- **Replay.** Duas tomadas de lado, perpendiculares à linha entre os dois. No celular em pé a câmera fica mais longe.
+- **Entrada com o celular em pé.** A câmera do portão vai para a frente e para trás, e o texto do telão usa só a faixa do meio (`mw` em `show()` de `arena.js`).
+- **Nocaute.** A física começa na pose do golpe, que pode ter junta além do limite. Esse excesso some aos poucos (`b.ex` em `ragdoll.js`): corrigir num passo só virava velocidade e o corpo decolava até 3 m. A queda dura (`tabua`) trava na pose do golpe e só endireita ao longo de 0,9 s; quem está agachado ou no bote desaba. Mexeu em queda, rode `node tools/lab/nocaute.mjs` (tem de dar "certo").
+- **Finalização.** Bater rápido ajuda, mas acima do fôlego só rende um quarto (`subPress` em `fight.js`); técnica e cansaço decidem. `node tools/lab/finaliza.mjs` mostra a chance por toques por segundo (`RAIZ=../outra` compara com outra cópia).
+- **Celular deitado** (`max-height: 520px`): faixas de aviso no alto (classe `alto` no `banner()`), córner do intervalo numa fila (`.crn`), listas com três linhas (`.lst`), caixa do treino no canto (`.aup`). No agarrado, botões que dariam o mesmo golpe viram um só (`rep()` em `hud.js`).
+
 ## 6. Ferramentas de `tools/lab`
 
 Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `rm.jpg`.
@@ -170,6 +181,7 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `juntas.sh nome golpes`, `folha_golpes.py saida.jpg` | juntas de cada golpe novo em pé (limpo, na guarda, no vento); folha de fotos dos cinco em três momentos |
 | `cansaco.mjs`, `descanso.mjs`, `torcida.mjs` | cansaço que se vê, descanso depois do gongo (seção 5c), torcida comemorando em cada arena e qualidade |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
+| `finaliza.mjs`, `nocaute.mjs` | finalização: chance por toques por segundo; nocaute em pé e no bote: ninguém decola (seção 5d) |
 | `festa.mjs saida.jpg '{...}'`, `fim3.mjs` | tirinha de pose, caminhada, comemoração, banco ou veredito; três nocautes seguidos medindo pernas e tranco (seção 6e) |
 
 ## 6b. Arenas: como cada lugar é montado
@@ -208,7 +220,7 @@ Tudo em `js/gfx/entrance.js` (classes `Entrance` e `Center`); `js/gfx/stage.js` 
 - **Primeira pessoa no corredor**: `Entrance.eyes()` aponta o canhão e as duas cores para a frente de quem anda, e `arena.hall` sobe um pouco a luz geral. Sem isso o corredor fica quase preto.
 - **Sem engasgo nos cortes**: `Stage.warm()` desenha todos os corpos e a arena uma vez, num cantinho de 2 x 2 pontos, ainda na tela de carregar. Corpo novo que só aparece num corte tem de existir antes desse ponto, senão o engasgo volta. Medir: `node tools/lab/perto.mjs pasta nome vegas 0.3 '{"human":1,"freio":4}'` (terceiro número de cada batida).
 - **Cor nas telas**: faixa do nome, tabela, placar e cartaz pintam pelo córner (`def.corner`), nunca pelo índice do lutador. Conferir: `node tests/ui.mjs tests/roteiros/revisao_show.js pasta 800 380 1` e, para o campeão, `revisao_show2.js`.
-- **Falta:** as telas ainda não mandam `heat` (rivalidade) nem `main`; não há locutor dentro da grade; em tela em pé o nome no telão sai inteiro no começo, mas cortado na aparição e na caminhada; ninguém ouviu os sons novos.
+- **Falta:** as telas ainda não mandam `heat` (rivalidade) nem `main`; não há locutor dentro da grade; ninguém ouviu os sons novos.
 
 ## 6d. Entrada: o que muda de um lutador para outro e de um lugar para outro
 
