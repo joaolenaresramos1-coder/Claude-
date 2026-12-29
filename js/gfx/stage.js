@@ -129,7 +129,7 @@ export class Stage {
   /** a luta acabou com os dois agarrados: solta a pegada, quem venceu por cima se levanta para um lado livre e o outro fica na lona; senão, os dois ficam de pé. Devolve verdadeiro quando já dá para comemorar */
   leave(raw, t) {
     const F = this.F, r = F.res, w = r.w, D = this.duo, ko = r.method !== 'DEC'; if (F.drop) { F.drop.t += raw; if (F.drop.t >= F.drop.dur) F.drop = null; return false; } if (!this.lev) { if (t < (/KO/.test(r.method) ? 1.0 : r.method === 'SUB' ? 1.55 : .8)) return false; this.lev = 1; F.sub = F.tr = null; for (const f of F.f) { f.act = null; f.rock = 0; } }
-    if (F.mode === 'grap') { if (D.sp > 0 && D.sid) return false; /* a pegada ainda está abrindo */ if (!F.fim) { if (ko && F.top === w && path(F.pos + '>fim')) F.fim = 1; else { F.mode = 'stand'; F.sep(1.5); } return false; } if (D.sq?.v !== 'fim' || D.sq.p < 1) return false; F.fim = 0; F.mode = 'stand'; D.reset(); this.views[1 - w].rest(r.method === 'KO'); for (const v of this.views) { v.s.x = v.rig.hip.x; v.s.z = v.rig.hip.z; } return true; }
+    if (F.mode === 'grap') { if (D.sp > 0 && D.sid) return false; /* a pegada ainda está abrindo */ if (!F.fim) { if (ko && F.top === w && path(F.pos + '>fim')) F.fim = 1; else { F.mode = 'stand'; F.sep(1.5); } return false; } if (D.sq?.v !== 'fim' || D.sq.p < 1) return false; F.fim = 0; F.mode = 'stand'; D.reset(); this.views[1 - w].rest(r.method === 'KO' || !!this.views[1 - w].out); for (const v of this.views) { v.s.x = v.rig.hip.x; v.s.z = v.rig.hip.z; } return true; }
     return !D.on;
   }
   /** o que acontece depois do fim: separa, comemora, levanta */
