@@ -79,7 +79,7 @@ Ideias minhas, nada disso foi começado.
 - Golpes especiais: os cinco primeiros entraram (seção 5b). Faltam a cotovelada giratória, o chute giratório na cabeça e a joelhada voadora saindo da grade.
 - Por baixo: cotovelada da guarda, chute para cima e mais raspagens.
 - Mais finalizações: omoplata, chave de perna, estrangulamentos de frente.
-- Cansaço visível: respiração, guarda caindo, passo pesado, perna mancando depois de muitos chutes baixos.
+- Cansaço visível: feito (seção 5c). O que falta é alguém olhar num celular de verdade e dizer se está no ponto.
 - Reações de golpe mais variadas para o mesmo soco não parecer repetido.
 
 **Visual**
@@ -132,6 +132,32 @@ Cinco golpes que saem dos botões de sempre, sem botão novo. Folha de fotos: `p
 - **Conferir.** `node tests/ui.mjs tests/roteiros/especiais.js pasta 1280 720` joga a lição "Golpes especiais" do treino dos botões só com os botões e confere que cada combinação solta o golpe certo. `bash tools/lab/juntas.sh nome golpes` mede as juntas de cada golpe novo limpo, na guarda e no vento (15 cenas). Filme: `VIEW=lado,frente,fp C=10 bash tools/lab/cena.sh nome def '[["spinF",1.15,{"T":0.95}]]'` (distâncias boas: kneeB 0.82, spinF 1.15, spinK 1.35, super 1.75, flyK 1.4). Botões de verdade: `MODO=tecla node tests/ui.mjs tests/roteiros/botoes_novos.js pasta 1280 720` (troque por `MODO=pad`, ou `MODO=toque ESPERA=3` com `800 380 1`); `botao_gancho.js pasta 800 380 1` confere que o botão Gancho aparece no celular para quem só sabe golpe novo; `resposta_novos.js` confere som e vibração em cada desfecho. Onde a ponta do golpe está no impacto: `bash tools/lab/onde.sh def` (ou PES, FEM, ALT). Canhoto: passe `'{"a":{"south":true}}'` como par (ou `PAR=` no `juntas.sh`); virar `F.f[0].south` com a cena já montada não vale, porque o boneco guarda a base ao nascer.
 - **O que ainda dá para melhorar.** No soco voador a perna de trás encolhe mais do que estica; o ombro esquerdo torce uns 5 graus além do limite no meio do chute giratório (fora da câmera de quem joga); ninguém jogou os cinco num celular de verdade. No canhoto, o soco giratório que para na guarda volta com a mão virando depressa demais (3 ou 4 quadros com o ombro torcido no medidor; no filme é uma virada de punho). O chute alto de um lutador bem mais baixo que o rival (1,68 contra 1,96) para no peito. O painel inicial conta 6 lições no treino dos botões e agora são 7.
 
+## 5c. Cansaço, descanso depois do gongo e chute sem espaço
+
+Tudo desenho, em `js/gfx/stand.js`; o motor não muda.
+
+- **Quem está pior se vê.** `fd` = cansaço do motor mais 0,6 da diferença para o rival (no máximo 0,12); `fv` vai de 0 a 1 entre 0,06 e 0,44, porque o round 3 de uma luta comum fica entre 0,28 e 0,35. Com 0,30 contra 0,35 as mãos do pior ficam uns 5 cm mais baixas que as do outro, e a cabeça e o tronco dele caem 3 a 4 graus a mais.
+- **O que muda com `fv`:** respiração no tronco, nos ombros, no quadril e nas mãos; entre as trocas (`idl`, ninguém batendo e sem correr) a cabeça pende e as mãos descem mais; o braço que bateu volta 15 cm mais baixo e demora a subir (`dr`, 0,2 a 0,45 s no round 3; bloquear levanta na hora); o quadril afunda mais no passo.
+- **Medir:** `node tools/lab/cansaco.mjs 0.30,0.35 0.30` (a primeira lista é o cansaço de A, o segundo número o de B; `RAIZ=/outra/copia` mede outra cópia com a mesma régua). `folego.mjs` diz em que faixa o cansaço do motor fica em cada round. Não compare duas cópias quadro a quadro pela semente: depois de um nocaute o corpo caído devolve a posição ao motor e a luta muda.
+- **Descanso em pé.** Round que acaba com os dois soltos em pé: `toRest()` em `js/gfx/stage.js` segura 1,8 s (`REST`) antes do banco. A fase continua `fight`, com `st.rst` ligado, e a tela recebe a fase `rest` (`js/ui/bout.js` mostra "Ir para o córner" na hora; apertar leva direto). Agarrado, no chão ou com bote no ar vai direto para o banco, como antes. Decisão em pé: descansa até o veredito (`st.rsd`), sem mudar a hora dele.
+- **Pose do descanso** (`rs`), pelo cansaço do motor: até 0,16 só solta os braços; de 0,22 em diante mãos nos quadris (`RHP`); de 0,37 a 0,46 dobra e apoia nas coxas (`RKN`). A mão desce por fora e pela frente das costelas: em linha reta passava por dentro do corpo e o contato a empurrava.
+- **Conferir o descanso:** `node tools/lab/descanso.mjs [folga] [semente]` (14 linhas, todas "certo") e `node tests/ui.mjs tests/roteiros/descanso.js pasta 1280 720`.
+- **Chute lateral sem espaço** (`kickLeg()`). Com o rival colado ou entrando a perna não estica, e o joelho apontado para fora girava a coxa 126 graus além do limite. Abaixo de uma perna de distância (`SJ`) o joelho passa para a frente da bacia (`SJP`); com espaço o chute é o mesmo de antes. Medir: `juntas.sh nome golpes:side,teep`. Sobra até 10 graus com o rival entrando.
+- **Rival nas pausas** (`vis` em `stand.js`): quem é visto por fora relaxa mais entre as trocas (guarda do olho para o queixo, ombros caídos) e volta assim que reage. No próprio corpo em primeira pessoa isso não vale.
+
+## 5d. Câmera, nocaute e finalização: regras que já custaram caro
+
+- **Queda sofrida.** Quando o rival leva você ao chão, a câmera corta de uma vez para fora (`camera()` em `stage.js`, `F.drop.by`), em vez de girar por dentro dos corpos. Durante o bote dele o olhar desce até uns 33 graus; no bote fundo, até uns 45 (50 em rival bem mais baixo), com o olho 12 cm atrás, para as costas dele continuarem à vista (`btv` em `eye()`). Já tentei cortar para fora antes do encaixe: quando a queda é defendida, a câmera sai e volta por dentro da cabeça e fica pior. Recuar mais de 12 cm mostra o próprio peito.
+- **Rival bem mais baixo.** O olho sobe um pouco (`this.tall`, `hkv`, `hks`), mais ainda no chute alto, para o rival não sumir atrás da própria perna.
+- **Juiz.** Com os dois colados ele fica um passo atrás do rival (`fw` em `referee()`).
+- **Replay.** Duas tomadas de lado, perpendiculares à linha entre os dois. No celular em pé a câmera fica mais longe.
+- **Entrada com o celular em pé.** A câmera do portão vai para a frente e para trás, e o texto do telão usa só a faixa do meio (`mw` em `show()` de `arena.js`).
+- **Nocaute.** A física começa na pose do golpe, que pode ter junta além do limite. Esse excesso some aos poucos (`b.ex` em `ragdoll.js`): corrigir num passo só virava velocidade e o corpo decolava até 3 m. A queda dura (`tabua`) trava na pose do golpe e só endireita ao longo de 0,9 s; quem está agachado ou no bote desaba. A colisão com o corpo de quem bateu (`part()` em `ragdoll.js`) só freia quem entra e afasta devagar, sem virar velocidade: virando, a perna do chute alto de perto jogava o nocauteado por cima da grade. Mexeu em queda, rode `node tools/lab/nocaute.mjs` (todo golpe na cabeça de 1,0 a 1,5 m e no bote; tem de dar "certo").
+- **Replay.** As duas tomadas saem de lado para a linha entre os dois. `angle()` em `stage.js` passa o trecho gravado antes de mostrar e fica com o primeiro ângulo em que ninguém passa a menos de 1,6 m da lente nem tapa quem caiu.
+- **Cor do uniforme.** `notSkin()` em `js/world/look.js` troca a cor principal do uniforme sorteado quando ela se confunde com a pele (e a segunda, se a estampa cobre meia peça). Não usa o sorteio, então ninguém mais muda; o que se escolhe no criador fica como está.
+- **Finalização.** Bater rápido ajuda, mas acima do fôlego só rende um quarto (`subPress` em `fight.js`); técnica e cansaço decidem. `node tools/lab/finaliza.mjs` mostra a chance por toques por segundo (`RAIZ=../outra` compara com outra cópia).
+- **Celular deitado** (`max-height: 520px`): faixas de aviso no alto (classe `alto` no `banner()`), córner do intervalo numa fila (`.crn`), listas com três linhas (`.lst`), caixa do treino no canto (`.aup`). No agarrado, botões que dariam o mesmo golpe viram um só (`rep()` em `hud.js`).
+
 ## 6. Ferramentas de `tools/lab`
 
 Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `rm.jpg`.
@@ -156,7 +182,9 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `dbg.mjs semente de até` | o que a dupla está fazendo a cada quadro |
 | `novos.mjs n [ordem] [estilo]` | conta os golpes novos por luta: quantos saem, entram limpos, param na guarda, erram, e se o rival emenda dois |
 | `juntas.sh nome golpes`, `folha_golpes.py saida.jpg` | juntas de cada golpe novo em pé (limpo, na guarda, no vento); folha de fotos dos cinco em três momentos |
+| `cansaco.mjs`, `descanso.mjs`, `torcida.mjs` | cansaço que se vê, descanso depois do gongo (seção 5c), torcida comemorando em cada arena e qualidade |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
+| `finaliza.mjs`, `nocaute.mjs` | finalização: chance por toques por segundo; nocaute em pé e no bote: ninguém decola (seção 5d) |
 | `festa.mjs saida.jpg '{...}'`, `fim3.mjs` | tirinha de pose, caminhada, comemoração, banco ou veredito; três nocautes seguidos medindo pernas e tranco (seção 6e) |
 
 ## 6b. Arenas: como cada lugar é montado
@@ -172,7 +200,7 @@ Cada arena é um prédio diferente, com a produção do tamanho do evento. A tab
 | Las Luces Arena | mesas redondas na beira da grade, anel de camarotes com janela acesa, neon, letreiro de lâmpadas |
 | Kaminari Dome | arquibancada longe e baixa, cúpula clara, lanternas, plateia quieta que estoura no golpe |
 
-- **Torcida no celular**: os lugares são ordenados de perto para longe. Os `n3` mais próximos viram gente em 3D e o resto vira busto chapado (14 triângulos, um desenho só). Na qualidade leve sobra 18% da gente em 3D, mas nenhum lugar fica vazio.
+- **Torcida no celular**: os lugares são ordenados de perto para longe. Os `n3` mais próximos viram gente em 3D e o resto vira busto chapado (18 triângulos, um desenho só). Quatro desses triângulos são os dois braços (parte `aP` 3 em `js/gfx/crowd.js`, altura em `BA`): com a casa calma ficam recolhidos no ombro, sem área; na comemoração o shader estica, balança e o busto pula mais alto. São tiras só de frente, que trocam de lado quando a câmera está atrás. Custo: 8% a 10% de triângulos a mais nas arenas grandes, até uns 3 ms por quadro num navegador sem placa de vídeo. Conferir: `node tools/lab/torcida.mjs` (fotos e tempo, vegas, rio e gym) e `node tests/ui.mjs tests/roteiros/torcida.js pasta 800 380 1`. Na qualidade leve sobra 18% da gente em 3D, mas nenhum lugar fica vazio.
 - **Luz**: a plateia fica escura e a grade clara (`uH` e `uK` em `update()`). Os cones de luz só aparecem na entrada e no intervalo. O anel da treliça muda de cor com `arena.mood('r' | 'b' | 'luta')`.
 - **Lotação**: `arena.lot(f)` enche da frente para trás. `stage.match()` passa 1,1 em luta de cinturão, 1 em luta de 5 rounds e 0,86 nas outras; `o.lot` manda se vier.
 - **Relógio do round** no dado central das arenas grandes: `arena.clk` devolve `[round, segundos]` e `tick()` redesenha 4 vezes por segundo.
@@ -195,7 +223,7 @@ Tudo em `js/gfx/entrance.js` (classes `Entrance` e `Center`); `js/gfx/stage.js` 
 - **Primeira pessoa no corredor**: `Entrance.eyes()` aponta o canhão e as duas cores para a frente de quem anda, e `arena.hall` sobe um pouco a luz geral. Sem isso o corredor fica quase preto.
 - **Sem engasgo nos cortes**: `Stage.warm()` desenha todos os corpos e a arena uma vez, num cantinho de 2 x 2 pontos, ainda na tela de carregar. Corpo novo que só aparece num corte tem de existir antes desse ponto, senão o engasgo volta. Medir: `node tools/lab/perto.mjs pasta nome vegas 0.3 '{"human":1,"freio":4}'` (terceiro número de cada batida).
 - **Cor nas telas**: faixa do nome, tabela, placar e cartaz pintam pelo córner (`def.corner`), nunca pelo índice do lutador. Conferir: `node tests/ui.mjs tests/roteiros/revisao_show.js pasta 800 380 1` e, para o campeão, `revisao_show2.js`.
-- **Falta:** as telas ainda não mandam `heat` (rivalidade) nem `main`; não há locutor dentro da grade; em tela em pé o nome no telão sai inteiro no começo, mas cortado na aparição e na caminhada; ninguém ouviu os sons novos.
+- **Falta:** as telas ainda não mandam `heat` (rivalidade) nem `main`; não há locutor dentro da grade; ninguém ouviu os sons novos.
 
 ## 6d. Entrada: o que muda de um lutador para outro e de um lugar para outro
 
@@ -214,7 +242,7 @@ Tudo em `js/gfx/entrance.js` (classes `Entrance` e `Center`); `js/gfx/stage.js` 
 
 Banco do intervalo, comemoração, árbitro, veredito, caminhadas e poses da entrada. Tudo em `js/gfx/show.js`, `js/gfx/fighter.js` (`blend`, `stand`, `sit`) e, em `js/gfx/stage.js`, `toBreak`, `referee`, `verdict` e `stepVerdict`.
 
-- **Corte de câmera nasce pronto, câmera que acompanha passa devagar.** Na ida para o banco a câmera corta: o lutador já aparece sentado (`toBreak` não mistura). Onde a câmera acompanha (vitória, árbitro, grade) a passagem é contínua.
+- **Corte de câmera nasce pronto, câmera que acompanha passa devagar.** Na ida para o banco (depois do descanso em pé, seção 5c) a câmera corta: o lutador já aparece sentado (`toBreak` não mistura). Onde a câmera acompanha (vitória, árbitro, grade) a passagem é contínua.
 - **Mistura junta por junta** (`FighterView.blend`): fora da luta cada osso vai pelo giro em relação ao osso de cima, não pelo giro no mundo. Era o giro no mundo que fazia o corpo torcer e voar entre duas poses sem parentesco.
 - **Quem vai comemorar primeiro baixa a guarda e se vira** (`Show.turnIn`, `hold`): o corpo sai do rumo em que estava e chega ao novo com passos; a comemoração só começa depois.
 - **Pés plantados** (`Show.plant`): nas poses em pé cada pé fica onde pisou e só sai com um passo, um de cada vez. Roda depois da mistura, por isso troca de pose não escorrega. Os pés plantados valem só enquanto o modo está ligado: ao religar, começam do zero (`start` zera `ft`). Com o joelho muito dobrado o calcanhar sobe o que faltar, com a ponta do pé no lugar (o tornozelo não passa de uns 33 graus).
@@ -319,6 +347,15 @@ Mapa curto das seções 9 e 10, para achar rápido.
 | `c.vm` | quanto rendeu o trabalho pago com que a semana começou, por a conta estar no vermelho (zera em `Career.week`) | 0 |
 | `next.lg`, `next.pl`, `f.lg`, `f.rookie` | degrau e lugar da luta marcada; rival gerado para a liga | luta da Na Grade |
 
+**O que a tela diz tem de bater com o que acontece.**
+
+- Golpe que a liga proíbe (`Golpes.veta(c, k)`, a mesma lista `ban` de `LIGAS` que vai para o motor) aparece como "Proibido no amador" na aba Golpes, avisa na janela da aula, sai da conta "Você usa N golpes na luta" e nunca é a aula sugerida. A aula continua liberada.
+- Preço de treinador sempre com a conta da liga e da origem (na escolha inicial, `pc0`; na aba Equipe, `pr`).
+- As telas mostram só o sobrenome. `semXara(w, f, 1)` (rival da base) evita o sobrenome do jogador, o de quem está na mesa e o dos últimos 12 rivais; `SOB` tem sobrenomes só para eles. O cartão da proposta traz o nome inteiro e diz "Revanche" quando os dois já lutaram (`ja()` em `career.js` das telas).
+- Resposta que mexe no olheiro devolve `ol` em `Career.efeito`, aparece como "Olheiro +2" e entra na conta da última luta na aba Liga. A conversa para em 99: quem enche o medidor é a luta.
+- Comentário da torcida (`feed()`): a frase que ainda está no mural não sai de novo, e a aposta segue o estilo do lutador.
+- Na aula de posição ou finalização, a plaquinha pedida fica dourada (`hud.alvo`, classe `al`).
+
 **Regras que a revisão mudou.** Cada golpe tem uma aula por semana; a primeira aula de um golpe bem cru (abaixo de 55) para em 69, para ninguém ver "Afiado!" no primeiro dia. Repetir o treino da mesma modalidade na semana ensina metade e depois um quarto. Mudar de categoria fora da Na Grade deixa o cinturão da liga vago e zera a conta de vitórias. O que a entrevista mostra na tela sai de `Career.efeito`, a mesma conta que `Career.answer` aplica (fãs vezes o peso da liga, fama no teto da liga). Os rivais das ligas ficaram mais fortes (`lv` em `LIGAS`) e o olheiro paga mais por vitória, para a subida ter derrota sem alongar o caminho.
 
 **Conferir.**
@@ -327,6 +364,7 @@ Mapa curto das seções 9 e 10, para achar rápido.
 | --- | --- |
 | `node tests/sim.mjs 30` | elenco sabe tudo e as ordens do córner mudam a luta |
 | `node tests/golpes.mjs 40` | regras de saber golpe e a primeira luta de cada origem |
+| `node tests/textos.mjs 20` | o que o jogador lê: sobrenome repetido entre rivais da base, frase da torcida repetida no mural, pergunta com letra minúscula, frase para o olheiro que não diz quanto somou, golpe proibido contado como usado (`RAIZ=../outra` mede outra cópia) |
 | `node tests/world.mjs 7 carreira` (`academia`, `antiga`; `PREGUICA=1`, `SEMBICO=1`) | 3 anos de carreira: aprende, sobe de liga, dinheiro |
 | `node tests/revisao_carreira.mjs 40 20` | ritmo de afiar golpe e vitórias por liga em 40 carreiras |
 | `node tests/ui.mjs tests/roteiros/carreira_consertos.js pasta 1280 720` (e `800 380 1`, `390 780 1`) | inscrição, demonstração, botões da aula, uma aula por semana, entrevista, cinturão vago, relógio |

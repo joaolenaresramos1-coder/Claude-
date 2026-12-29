@@ -1,7 +1,7 @@
 // Golpes da carreira: com o que cada origem começa, o que cada técnica pede e quanto cada treino ensina.
 // O domínio (0 a 100) mora na ficha do lutador, em f.dom = { técnica: valor }, e vai junto no salvamento do mundo.
 // Lutador sem f.dom (elenco, academia, carreira antiga) sabe tudo afiado: nada aqui mexe nele.
-import { TEC, MODS } from '../sim/data.js';
+import { TEC, MODS } from '../sim/data.js'; import { LIGAS } from './data.js';
 /** quanto rende: a aula escolhida (um golpe), o treino da semana (todos os da modalidade que ele está aprendendo), cada acerto em luta ou sparring e o teto por luta */
 export const AULA = 18, TREINO = 4, ACERTO = 3, TETO = 10;
 /** aula deixada com o treinador (sem jogar) rende menos que a jogada: 18 x 0,7. A jogada vai de 0,85 a 1,45 (15 a 26 num fundamento).
@@ -47,6 +47,8 @@ export const Golpes = {
   mestre: (c, m) => CMOD[c.co] === m || (!!c.camp && KMOD[c.camp.k] === m),
   /** por que ainda não dá para treinar a técnica (texto curto), ou null se está liberada */
   falta(f, c, k) { const T = TEC[k], d = f.dom; if (!d || !T) return null; if (T.req && !((d[T.req] ?? 0) >= 70)) return `Pede ${TEC[T.req].n} afiado`; if (T.t === 2 && !this.mestre(c, T.m)) return `Pede treinador ou camp de ${MODS[T.m].toLowerCase()}`; return null; },
+  /** a liga em que ele está proíbe o golpe? (amador: cotovelada, joelhada na cabeça, giratório e voador). Dá para aprender antes, mas não sai na luta */
+  veta: (c, k) => !!LIGAS[c?.lg ?? 4]?.ban?.includes(k),
   /** já teve aula deste golpe nesta semana? (uma por semana: o corpo precisa de tempo para fixar) */
   feita: (c, k) => !!c?.au?.includes(k),
   /** quanto o treino da modalidade m ainda ensina de golpe nesta semana: inteiro, metade, um quarto */
@@ -60,7 +62,7 @@ export const Golpes = {
   /** quanto uma aula do golpe k rende com a nota perf (sem contar origem, treinador e cansaço) */
   ganho: (k, perf = 1) => AULA * TM[TEC[k].t] * perf,
   /** aula que o treinador sugere: primeiro o que já está em andamento (o mais adiantado), depois um golpe novo da área dele, do degrau mais baixo */
-  sugere(f, c) { if (!f.dom) return null; const d = f.dom, L = Object.keys(TEC).filter(k => (d[k] ?? 0) < 70 && !this.falta(f, c, k) && !this.feita(c, k)), m = CMOD[c.co], sc = k => (d[k] > 0 ? 100 + d[k] : 0) + (TEC[k].m === m ? 20 : 0) - TEC[k].t * 30; return L.length ? L.sort((a, b) => sc(b) - sc(a))[0] : null; },
+  sugere(f, c) { if (!f.dom) return null; const d = f.dom, L = Object.keys(TEC).filter(k => (d[k] ?? 0) < 70 && !this.falta(f, c, k) && !this.feita(c, k)), m = CMOD[c.co], sc = k => (this.veta(c, k) ? -500 : 0) /* golpe que a liga proíbe fica para o fim */ + (d[k] > 0 ? 100 + d[k] : 0) + (TEC[k].m === m ? 20 : 0) - TEC[k].t * 30; return L.length ? L.sort((a, b) => sc(b) - sc(a))[0] : null; },
   /** nota da aula jogada no ringue: feito = quanto dos passos foi cumprido (0 a 1; quem sai no meio ganha só a parte que fez), limpo = quanto das tentativas saiu do jeito certo (0 a 1) */
   nota: (feito, limpo) => Math.round(Math.max(0, Math.min(1, feito)) * (.85 + .6 * Math.max(0, Math.min(1, limpo * 1.2))) * 100) / 100,
   /** nota do treino da modalidade jogado no ringue: quem faz tudo rende 50% a mais que o automático; quem faz pouco rende menos */
@@ -74,6 +76,6 @@ export const Golpes = {
     if (nv.length) P.push(`aprendeu ${nv.map(N).join(', ')}`); if (af.length) P.push(`afiou ${af.map(N).join(', ')}`); if (up.length) P.push(up.slice(0, n).map(x => `${N(x)} ${Math.floor(x.b)}`).join(', ') + (up.length > n ? ` e mais ${up.length - n}` : '')); return P.length ? `Golpes: ${P.join('; ')}.` : fi ? `Golpes: ${fi === 1 ? 'um golpe afiado ficou mais firme' : fi + ' golpes afiados ficaram mais firmes'}.` : ''; },
   /** árvore para a tela: por modalidade, três degraus, cada técnica com valor, estado e o que falta */
   arvore(f, c) { const out = {}; for (const m in MODS) out[m] = [[], [], []]; for (const k in TEC) { const T = TEC[k], v = f.dom ? f.dom[k] ?? 0 : 100; out[T.m][T.t].push({ k, n: T.n, d: T.d, v, e: this.est(v), falta: this.falta(f, c, k) }); } return out; },
-  /** quantos golpes ele usa em luta (crus e afiados) e quantos estão afiados */
-  conta(f) { let s = 0, a = 0; for (const k in TEC) { const v = f.dom ? f.dom[k] ?? 0 : 100; if (v >= 40) s++; if (v >= 70) a++; } return { s, a, n: Object.keys(TEC).length }; }
+  /** quantos golpes ele usa em luta (crus e afiados), quantos estão afiados e quantos ele sabe mas a liga dele proíbe (p, fora da conta) */
+  conta(f, c) { let s = 0, a = 0, p = 0; for (const k in TEC) { const v = f.dom ? f.dom[k] ?? 0 : 100; if (v >= 40 && c && this.veta(c, k)) { p++; continue; } if (v >= 40) s++; if (v >= 70) a++; } return { s, a, p, n: Object.keys(TEC).length }; }
 };

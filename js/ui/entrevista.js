@@ -4,7 +4,7 @@
 import { Career } from '../world/career.js'; import { tomDe } from '../gfx/interview.js'; import { esc, num, $ } from './app.js'; import { ela } from './calls.js'; import { SFX } from '../core/audio.js';
 const cl = (x, a, b) => Math.max(a, Math.min(b, x));
 /** o que Career.answer mudou de verdade, em uma linha */
-const fx = x => { const e = Object.fromEntries(Object.entries(x || {}).map(([k, v]) => [k, Math.round(v)])), N = [['hype', 'Fama'], ['morale', 'Moral'], ['fans', 'Fãs'], ['heat', 'Rivalidade']].filter(([k]) => e[k]); return N.map(([k, n]) => `<span class="${e[k] > 0 ? 'up' : 'dn'}">${n} ${e[k] > 0 ? '+' : ''}${num(e[k])}</span>`).join(' '); };
+const fx = x => { const e = Object.fromEntries(Object.entries(x || {}).map(([k, v]) => [k, Math.round(v)])), N = [['hype', 'Fama'], ['morale', 'Moral'], ['fans', 'Fãs'], ['heat', 'Rivalidade'], ['ol', 'Olheiro']].filter(([k]) => e[k]); return N.map(([k, n]) => `<span class="${e[k] > 0 ? 'up' : 'dn'}">${n} ${e[k] > 0 ? '+' : ''}${num(e[k])}</span>`).join(' '); };
 /**
  * roda a entrevista na arena da luta que acabou de terminar. Devolve uma promessa: 1 quando a pessoa respondeu tudo, 0 quando a cena não pôde ser montada
  * (aí as perguntas continuam na fila e saem no estúdio). Se a luta for desmontada no meio (app.leaveBout), a promessa não se resolve: quem desmontou já seguiu em frente.
