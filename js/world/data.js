@@ -66,6 +66,7 @@ export const LIGAS = [
   { n: 'Na Grade', s: 'Na Grade', d: 'A liga principal', cost: 1, fk: 1, rg: '3 rounds de 5 minutos (cinturão e luta principal em 5), regras profissionais', up: 'Ranking, cinturão e contrato. Três derrotas seguidas devolvem à Liga Brasa' }];
 /** com o que a carreira começa (dinheiro, fãs, fama e moral): o mesmo número vale para Career.start e para a ficha de inscrição do criador */
 export const INICIO = org => { const o = ORIG[org] || {}; return { cash: o.cash || 4000, fans: o.fans || 150, hype: o.hype || 6, morale: o.morale || 60 }; };
-/** níveis (lv) medidos com tests/revisao_carreira.mjs: quem treina ganha perto de 9 em 10 no amador e de 3 em 4 no regional, na nacional e na Noite do Contrato; quem vence bem enche o olheiro e pula parte do caminho.
+/** níveis (lv) medidos com tests/amador.mjs e tests/revisao_carreira.mjs: quem treina ganha perto de 3 em 4 em todas as ligas de base. No amador a primeira luta é a mais fácil (8 em 10) e as últimas são as mais duras (7 em 10):
+ *  o nível do rival, os golpes que ele sabe e se ele vem explorar a sua brecha saem do que você já mostrou (Career.forma, Golpes.brechas). Quem vence bem do regional para cima enche o olheiro e pula parte do caminho.
  *  o que o olheiro anota depois de cada luta (medidor de 0 a 100 em cada degrau) */
 export const OLH = { win: 18, fin: 10, r1: 4, seq: 5, top: 5, loss: -15, miss: -10, tix: 3 };

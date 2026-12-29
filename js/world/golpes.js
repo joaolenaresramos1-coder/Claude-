@@ -29,10 +29,10 @@ const START = {
 const SORG = { box: 'box', ko: 'rua', kbx: 'kbx', mt: 'mt', wre: 'wre', bjj: 'bjj', sam: 'sam', cnt: 'box', all: 'cria' };
 /** o rival do amador que viu as lutas do jogador (Golpes.brecha): estilos que exploram a brecha, golpes que ele traz afiados, o que muda na ficha (o nível dele continua o mesmo) e no plano, e o que a tela conta. O plano é o que ele faz de verdade na luta */
 export const BRECHA = {
-  chao: { st: ['bjj', 'sam', 'wre', 'bjj'], g: ['double', 'pass'], a: { wre: 5, gtop: 4 }, lv: -1.5, p: { td: .52, range: .3 }, n: 'quer te levar para o chão', d: 'Treine defender queda e levantar' },
-  guarda: { st: ['cnt', 'box'], g: ['onetwo', 'slip'], a: { box: 4, def: 4 }, lv: -1.5, p: { td: .04, head: .75 }, n: 'vai girar e procurar a sua guarda aberta', d: 'Treine bloquear e a movimentação' },
+  chao: { st: ['bjj', 'sam', 'wre', 'bjj'], g: ['double', 'pass'], a: { wre: 5, gtop: 4 }, lv: -1.5, p: { td: .52, range: .3 }, n: 'quer te levar para o chão', d: 'Treine defender queda e levantar do chão' },
+  guarda: { st: ['cnt', 'box'], g: ['onetwo', 'slip'], a: { box: 4, def: 4 }, lv: -1.5, p: { td: .04, head: .75 }, n: 'vai girar e procurar a sua guarda aberta', d: 'Treine bloqueio e movimentação' },
   perna: { st: ['kbx', 'kbx', 'mt'], g: ['lk', 'bk', 'check', 'onetwo'], a: { kick: 5, kpow: 4 }, lv: 1, p: { kick: .55, leg: .5, range: .45, aggr: .66, pace: .66, td: .04 }, n: 'vem para chutar a sua perna', d: 'Treine bloquear chute' },
-  pe: { st: ['cnt', 'box', 'kbx'], g: ['sprawl', 'getup', 'subEsc', 'deny'], a: { tdd: 8, subd: 6, mov: 4 }, p: { td: .03, clinch: .08, range: .72 }, n: 'vai fugir do agarrão e trocar em pé', d: 'Treine socos para chegar perto' },
+  pe: { st: ['cnt', 'box', 'kbx'], g: ['sprawl', 'getup', 'subEsc', 'deny'], a: { tdd: 8, subd: 6, mov: 4 }, p: { td: .03, clinch: .08, range: .72 }, n: 'vai fugir do agarrão e trocar em pé', d: 'Treine soco e chute' },
   pescoco: { st: ['bjj'], g: ['guil', 'subEsc', 'regd'], a: { sub: 4, gbot: 5 }, lv: -1.5, p: { td: .05, sub: .45 }, n: 'vai te esperar no chão para finalizar', d: 'Treine escapar de finalização' },
 };
 /** treinador e camp que ensinam o avançado de cada modalidade */
