@@ -6,7 +6,7 @@ export function MEMBROS(fem, q) {
   const E = q.La, L = q.La + q.Lf, u = v => E + v * (L - E); // u(0) = cotovelo, u(1) = punho
   const pts = {
     // cotovelo: anel logo acima da junta, a ponta do osso atrás e as duas quinas dos lados
-    ...anel('ex', A, [[E - .026, 8], [E - .030, 52], [E - .012, 92], [E - .030, 138], [E - .022, 186], [E - .028, 236], [E - .026, -90], [E - .028, -44]]), eo: A(E + .004, -88),
+    ...anel('ex', A, [[E - .026, 8], [E - .030, 52], [E - .012, 92], [E - .030, 138], [E - .022, 186], [E - .028, 236], [E - .026, -90], [E - .028, -44]]), eo: A(E - .002, -68), ei: A(E + .002, -112),
     // antebraço: anel cheio (barriga dos músculos), meio e punho. 0 = dorso, 90 = lado do polegar, 180 = palma, -90 = osso da ulna
     ...anel('ey', A, [[u(.14), 2], [u(.10), 48], [u(.12), 92], [u(.15), 138], [u(.17), 184], [u(.15), 232], [u(.17), -90], [u(.15), -44]]),
     ...anel('ez', A, [[u(.36), 6], [u(.33), 50], [u(.35), 94], [u(.38), 138], [u(.36), 184], [u(.36), 230], [u(.40), -88], [u(.36), -42]]),
@@ -27,7 +27,7 @@ export function MEMBROS(fem, q) {
   const panels = {};
   // cotovelo
   for (const i of [0, 1, 2, 3, 4, 7]) panels['cot' + i] = ['w' + i, 'w' + (i + 1) % 8, 'ex' + (i + 1) % 8, 'ex' + i]; Object.assign(panels, { cot5: ['w5', 'w6', 'ex6', 'ex5'], cot6: ['w6', 'w7', 'ex7', 'ex6'],
-    olec1: ['ex6', 'ex7', 'eo'], olec2: ['ex5', 'ex6', 'eo'], ulna1: ['ex7', 'ex0', 'ey0', 'ey7', 'eo'], ulna2: ['eo', 'ey7', 'ey6'], ulna3: ['ex4', 'ex5', 'eo', 'ey5', 'ey4'], ulna4: ['eo', 'ey6', 'ey5'] });
+    olec1: ['ex6', 'ex7', 'eo'], olec2: ['ex5', 'ex6', 'ei'], olec3: ['ex6', 'eo', 'ei'], ulna1: ['ex7', 'ex0', 'ey0', 'ey7', 'eo'], ulna2: ['eo', 'ey7', 'ey6', 'ei'], ulna3: ['ex4', 'ex5', 'ei', 'ey5', 'ey4'], ulna4: ['ei', 'ey6', 'ey5'] });
   for (const i of [0, 1, 2, 3]) panels['dobra' + i] = ['ex' + i, 'ex' + (i + 1), 'ey' + (i + 1), 'ey' + i];
   for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; panels['ante' + i] = ['ey' + i, 'ey' + j, 'ez' + j, 'ez' + i]; panels['antb' + i] = [['ez' + i, 'ez' + j, 'ew' + j, 'ew' + i], ['ew' + i, 'ew' + j, 'ep' + j, 'ep' + i]]; panels['antd' + i] = ['ep' + i, 'ep' + j, 'eq' + j, 'eq' + i]; }
   panels.toco = [0, 1, 2, 3, 4, 5, 6, 7].map(i => 'eq' + i);
