@@ -51,5 +51,5 @@ const T = {
     for (const [tp, win] of [['loud', 1], ['wild', 1], ['hum', 1], ['cool', 1], ['loud', 0]]) L.push({ nome: `entrevista ${tp} ${win ? 'venceu' : 'perdeu'}`, seed: sd, pre: kd('cross', 1), cada: iv(tp, win, win ? ['provoca', 'agradece', 'fama', 'calma'] : ['provoca', 'agradece', 'calma']), juntas: 40, fim: 38 }); },
 };
 for (const a of process.argv.slice(2)) { const [t, x, y] = a.split(':'); if (t === 'cenas') for (const k in T) { if (k !== 'lutas' && k !== 'calibra') T[k](); } else if (T[t]) T[t](x, y); else { console.error('tipo desconhecido: ' + t); process.exit(1); } }
-const par = JSON.parse(process.env.PAR || '{}'); for (const c of L) { if (par.a) c.a = { ...par.a, ...c.a }; if (par.b) c.b = { ...par.b, ...c.b }; }
+if (process.env.QUAL) { const q = new RegExp(process.env.QUAL); L.splice(0, L.length, ...L.filter(c => q.test(c.nome))); } const par = JSON.parse(process.env.PAR || '{}'); for (const c of L) { if (par.a) c.a = { ...par.a, ...c.a }; if (par.b) c.b = { ...par.b, ...c.b }; }
 console.log(JSON.stringify(L));

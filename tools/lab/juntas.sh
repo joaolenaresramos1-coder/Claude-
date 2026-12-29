@@ -1,6 +1,6 @@
 # juntas.sh nome [tipo ...] : mede as juntas (tests/juntas.js) em lutas e cenas, imprime a tabela de estado por junta e fotografa os piores casos.
 # tipos (tools/lab/juntas_cenas.mjs): lutas:21,33,7[:segundos] trocas fins clinch chao botes nocautes entrada festa intervalo | cenas = todas as cenas armadas. Sem tipo: lutas:21,33,7,3,12,48
-# env: PAR=PES|FEM|ALT (corpos do pares.sh) ou PAR='{"a":{...},"b":{...}}' ; FOTOS=n piores casos de cada medida (padrão 1; 0 = sem fotos) ; NP=2 processos por vez ; CADA=cenas por processo (padrão 30)
+# env: PAR=PES|FEM|ALT (corpos do pares.sh) ou PAR='{"a":{...},"b":{...}}' ; FOTOS=n piores casos de cada medida (padrão 1; 0 = sem fotos) ; NP=2 processos por vez ; CADA=cenas por processo (padrão 30) ; QUAL='^fim ' só as cenas cujo nome casa
 #      REFOTO=1 não mede de novo: só refaz as fotos da medição que já existe, com SO=medida,medida (só essas), ESTADO=nome (o pior de cada medida nesse estado), CENA=pedaço do nome da cena, MINF=mínimo que passa do limite
 #               FILME=1 cada caso ganha um filme de corpo inteiro dos dois lados (nome.pN_juntas_filme_K.jpg) ; VER='cena|quadro|corpo|lado|segmento|medida;...' fotografa instantes escolhidos à mão ; FW=420 lado de cada foto (padrão 250)
 #      ANTES=saida/outro_juntas.json compara com uma medição anterior ; JT=segundos de cada luta (padrão 60) ; EX=', "chave":valor' opções a mais do film.mjs ; TMO=limite de cada processo
