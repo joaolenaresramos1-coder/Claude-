@@ -136,7 +136,7 @@ export class Fit {
   tolOf(j) { const p = this.B[j].pq; return p[6] + p[5]; }
   /** pares longe demais para se tocar neste quadro ficam de fora da conta */
   near() { for (let i = 0; i < this.ns; i++) { const b = this.B[i]; if (!b.pq) continue; const [m, p, n, q, far] = b.pq, x = m.A[p * 3] + m.E[p * 3] - n.A[q * 3] - n.E[q * 3], y = m.A[p * 3 + 1] + m.E[p * 3 + 1] - n.A[q * 3 + 1] - n.E[q * 3 + 1], z = m.A[p * 3 + 2] + m.E[p * 3 + 2] - n.A[q * 3 + 2] - n.E[q * 3 + 2], f = far + .4; b.w = x * x + y * y + z * z > f * f ? 0 : 1; } }
-  ev(b, R, x) { if (!b.w) { for (let e = b.k; e < b.k + b.n; e++) R[e] = 0; return; } b.f(R, b.k, x); if (b.o) for (let e = 0; e < b.n; e++) R[b.k + e] -= b.r0[e] * b.o; if (b.w !== 1) for (let e = b.k; e < b.k + b.n; e++) R[e] *= b.w; }
+  ev(b, R, x) { if (!b.w) { for (let e = b.k; e < b.k + b.n; e++) R[e] = 0; return; } b.f(R, b.k, x); if (b.o) for (let e = 0; e < b.n; e++) R[b.k + e] -= b.r0[e] * b.o; if (b.lf && b.o > 0) { const h = 4 * b.o * (1 - b.o); for (let e = 0; e < 3; e++) R[b.k + e] -= b.lf[e] * h; } /* a mão que troca de lugar dá a volta (bind.js, arc) */ if (b.w !== 1) for (let e = b.k; e < b.k + b.n; e++) R[e] *= b.w; }
   all(x, R) { this.M[0].put(x, 0); this.M[1].put(x, 0); for (const b of this.B) this.ev(b, R, x); let c = 0; for (let i = 0; i < this.m; i++) c += R[i] * R[i]; for (let j = 0; j < x.length; j++) { const d = (x[j] - this.x0[j]) * this.cw[j]; c += d * d; } return c; }
   /** it passos; devolve o custo */
   run(it = 40) {
