@@ -53,11 +53,11 @@ export const Golpes = {
     if (am?.est) for (const k of BRECHA[am.est].g) d[k] = Math.max(d[k] || 0, Math.round(R.r(70, 84)));
     const tm = am ? (am.q >= .6 ? 1 : 0) : lvl > 53 ? 2 : lvl > 46 ? 1 : 0, F = () => Object.keys(TEC).filter(k => TEC[k].t <= tm && !(d[k] >= 40) && (!TEC[k].req || d[TEC[k].req] >= 40)); for (let n = am ? (lvl > 37 ? 1 : 0) + Math.round(am.q * 3) : lvl > 46 ? 2 + Math.round((lvl - 46) / 2.5) : lvl > 44 ? 2 : lvl > 37 ? 1 : 0; n > 0; n--) { const L = F(); if (!L.length) break; d[L[R.i(0, L.length - 1)]] = Math.round(R.r(42 + hi * 14, 62 + hi * 26)); } return d;
   },
-  /** por onde quem viu as lutas dele tentaria vencer (lista de chaves de BRECHA, vazia se não há buraco). Quem vive de agarrar: 'pescoco' (derruba, mas não sabe escapar de finalização) ou 'pe' (não deixe agarrar). Os outros: 'guarda' (guarda aberta), 'parado' (a guarda já está afiada, mas o pé não anda nem a cabeça sai), 'chao' (não defende queda nem sabe voltar a ficar em pé), 'perna' (não bloqueia chute baixo). Treinar o golpe que falta fecha a brecha */
+  /** por onde quem viu as lutas dele tentaria vencer (lista de chaves de BRECHA, vazia se não há buraco). Quem vive de agarrar: 'pescoco' (derruba, mas não sabe escapar de finalização) ou 'pe' (não deixe agarrar). Os outros: 'guarda' (guarda aberta), 'parado' (a guarda já está afiada, mas o pé não anda nem a cabeça sai), 'chao' (não defende queda nem sabe voltar a ficar em pé), 'perna' (não bloqueia chute baixo; só conta quando não há já duas outras). Treinar o golpe que falta fecha a brecha */
   brechas(f) {
     const d = f.dom, A = f.attr, L = []; if (!d) return L; const v = k => d[k] ?? 0, S = K => K.split(' ').reduce((a, k) => a + Math.max(0, Math.min(70, v(k)) - 40), 0), m = Object.values(A).reduce((x, y) => x + y, 0) / Object.keys(A).length, ag = S('double trip cback throw rnc guil arm kim hand'), pe = S('onetwo hookL hookR upper bodyp lk teep bk hk side cKnee');
     if (ag > 45 && ag > pe * 1.3) { if (Math.max(v('double'), v('trip')) >= 70 && (v('subEsc') < 70 || A.subd < m - 4)) L.push('pescoco'); L.push('pe'); return L; }
-    if (v('guard') < 70) L.push('guarda'); else if (A.def < m + 2 || A.mov < m - 4) L.push('parado'); if (v('sprawl') < 70 || (v('getup') < 70 && v('regd') < 40) || Math.min(A.gbot, A.subd) < m - 6) L.push('chao'); if (!L.length && v('check') < 40) L.push('perna'); return L;
+    if (v('guard') < 70) L.push('guarda'); else if (A.def < m + 2 || A.mov < m - 4) L.push('parado'); if (v('sprawl') < 70 || (v('getup') < 70 && v('regd') < 40) || Math.min(A.gbot, A.subd) < m - 6) L.push('chao'); if (L.length < 2 && v('check') < 40) L.push('perna'); return L;
   },
   /** 0 = não sabe, 1 = cru, 2 = afiado */
   est: v => v >= 70 ? 2 : v >= 40 ? 1 : 0,
