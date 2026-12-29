@@ -92,7 +92,7 @@ let SW = 0; export const role = v => { SW = v; }; const ix = b => (b === 'A') ==
 function point(M, q) {
   if (typeof q === 'string') q = [q]; const [b, n] = q[0].split('.'), m = M[ix(b)], bit = g => 1 << (g + 5 * ix(b)); if (JNT[n]) { const i = SI[JNT[n]]; return { g: bit(JG(i)), f: () => m.jp(i) }; }
   if (n.startsWith('palm')) { const s = n.slice(-1), i = SI['hand_' + s], p = m.B.hand[s].p; return { g: bit(JG(i)), f: () => { const a = m.rot(i, p), o = m.jp(i); return [a[0] + o[0], a[1] + o[1], a[2] + o[2]]; } }; }
-  const c = PI[n], s = SEGOF[c], d = q[2] && nrm(q[2]), rr = d && m.B.cap[c].r + (q[3] || 0) * m.B.k; return { g: bit(GRP[c]), f: () => { const u = q[1] ?? .5 /* lido na hora: nas finalizações a meta anda */, a = m.cA(c), e = m.cB(c), o = [a[0] + (e[0] - a[0]) * u, a[1] + (e[1] - a[1]) * u, a[2] + (e[2] - a[2]) * u]; if (d) { const w = m.rot(s, d); o[0] += w[0] * rr; o[1] += w[1] * rr; o[2] += w[2] * rr; } return o; } };
+  const c = PI[n], s = SEGOF[c], d = q[2] && nrm(q[2]), rr = d && m.B.cap[c].r; return { g: bit(GRP[c]), f: () => { const u = q[1] ?? .5 /* lido na hora: nas finalizações a meta anda */, a = m.cA(c), e = m.cB(c), o = [a[0] + (e[0] - a[0]) * u, a[1] + (e[1] - a[1]) * u, a[2] + (e[2] - a[2]) * u]; if (d) { const w = m.rot(s, d), h = rr + (q[3] || 0) * m.B.k; o[0] += w[0] * h; o[1] += w[1] * h; o[2] += w[2] * h; } return o; } };
 }
 /** rumo: ['A.lar'] eixo do membro; ['A.palm_l'] para onde a palma olha; fing: dedos; ['B.hed', x,y,z] rumo no referencial da parte; [x,y,z] da dupla */
 function direc(M, q) {

@@ -5,7 +5,7 @@ import { POSES } from './poses.js';
 const at = (p, q, w = 1, o = {}) => ({ t: 'at', p, q, w, ...o }), rel = (p, q, a, w = 1, o = {}) => ({ t: 'rel', p, q, at: a, w, ...o }), pos = (p, a, w = 1, o = {}) => ({ t: 'pos', p, at: a, w, ...o }), touch = (a, b, w = 1, o = {}) => ({ t: 'touch', a, b, w, ...o }), grip = (h, on, u, w = 1, o = {}) => ({ t: 'grip', h, on, u, w, ...o }), dir = (a, b, w = 1) => ({ t: 'dir', a, b, w }), low = (p, w = 1, y = 0) => ({ t: 'low', p, w, y }), flat = (p, w = 1, y = 0) => ({ t: 'flat', p, w, y });
 const feet = (m, w = .8) => [flat(m + '.fl', w), flat(m + '.fr', w)], knees = (m, w = 1) => [low(m + '.kl', w), low(m + '.kr', w)], palm = (m, s, q, w = .8, f = .5) => { const h = `${m}.palm_${s}`, [n, , d] = q; return [at([h], q, w), dir([h], [n, -d[0], -d[1], -d[2]], f)]; };
 /** punho perto do próprio queixo, pronto para bater */
-const cheek = (m, s, w = .5) => rel(`${m}.palm_${s}`, m + '.hed', [s === 'l' ? .11 : -.11, .03, .15], w), post = (m, s, w = .8) => [low(`${m}.p${s}`, w), dir([`${m}.palm_${s}`], [0, -1, 0], .6 * w)];
+const cheek = (m, s, w = .5) => rel(`${m}.palm_${s}`, m + '.hed', [s === 'l' ? .11 : -.11, .03, .15], w), post = (m, s, w = .8, y = 0) => [low(`${m}.p${s}`, w, y), dir([`${m}.palm_${s}`], [0, -1, 0], .6 * w)];
 /** para onde aponta a coluna, da bacia para a cabeça */
 const up = (m, d, w = .8, part = 'pel') => dir([`${m}.${part}`, 0, 1, 0], d, w), face = (m, d, w = .8, part = 'pel') => dir([`${m}.${part}`, 0, 0, 1], d, w);
 const legs = (l, r) => ({ ll: l, lr: r || l }), KNEEL = { u: [.35, -.85, .45], p: [0, -.3, -1], fl: 105, an: 0 }, UPK = { u: [.22, .55, .80], p: [0, -1, -.15], fl: 100 };
@@ -99,7 +99,7 @@ Object.assign(HITS, {
   back_ur: () => ({ base: 'back', B: { ar: { u: [.50, .60, -.30], p: [-.6, .5, -.6], fl: 125 } }, G: [...ON.back, ...mine('back', 'r'), ...ufist('r', [-1, .1, .3]), bendB('r', 120, 1)] }),
 });
 /** força zerada: a pose gravada e quem não está numa finalização usam esta */
-const F0 = { e: 0, b: 0, s: 0, t: 0, l: [0, 0, 0], r: [0, 0, 0] }, mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), stepF = (m, f, w = .7) => [flat(m + '.fl', w, f.l[1]), flat(m + '.fr', w, f.r[1])];
+const F0 = { z: 0, e: 0, b: 0, s: 0, t: 0, l: [0, 0, 0], r: [0, 0, 0] }, mx = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), stepF = (m, f, w = .7) => [flat(m + '.fl', w, f.l[1]), flat(m + '.fr', w, f.r[1])];
 /** kimura: braço preso com o cotovelo a 90 graus. No referencial do peito de quem está preso, a mão sai de junto do quadril (p 0) e vai para trás das costas (p 1) */
 const KARM = p => ({ u: mx([.74, -.62, .22], [.52, -.58, -.60], p), p: mx([.1, -.8, .35], [-.95, -.2, -.25], p), fl: 92 }), KIMG = (m, s, p, f) => { const g = s === 'l' ? 1 : -1, x = v => [v[0] * g, v[1], v[2]]; return [{ t: 'ang', b: m, i: s === 'l' ? 19 : 26, v: 92, w: 1.2 }, rel(`${m}.w${s}`, m + '.che', x(mx([.41, -.30, .07], [.15, -.21, -.22], Math.min(1.06, p + f.e * .05))), .8), rel(`${m}.e${s}`, m + '.che', x(mx([.35, -.04, .04], [.33, -.08, -.15], p)), .25)]; };
 export const GRIPS = {
@@ -244,18 +244,18 @@ export const GRIPS = {
   // ---------- juiz (A) segurando o pulso do lutador ao lado (B) ----------
   juiz_l: () => ({ G: [grip('A.l', 'B.lar', .82, 1, { ro: .25 })] }), juiz_r: () => ({ G: [grip('A.r', 'B.lal', .82, 1, { ro: .25 })] }),
 };
-/** mão livre de quem está sendo finalizado: do que ela briga (hi: qual delas entra na pose apertada). A primeira é a da pose gravada; struggle.js alterna entre elas. lona: só apoio */
+/** mão livre de quem está sendo finalizado: do que ela briga (hi: qual delas entra na pose apertada; tap: onde ela bate quando desiste). A primeira é a da pose gravada; struggle.js alterna entre elas. f.z: a mão levanta do lugar (quando desiste, é assim que ela bate) */
 export const FREE = {
-  kim_low: { m: 'A', s: 'l', T: [() => [...post('A', 'l', .7), pos('A.palm_l', [.46, .02, .36], .3, xz)], () => palm('A', 'l', ['B.pel', .14, [-.5, .1, 1], .012], .8, .4), () => palm('A', 'l', ['B.hed', .45, [-.6, -.3, .8], .012], .6, .15)] },
-  kim_half: { m: 'B', s: 'l', T: [() => palm('B', 'l', ['A.che', .30, [.1, .1, -1], .012], .6, .4), () => palm('B', 'l', ['A.hed', .45, [-.8, .1, .5], .012], .7, .4), () => palm('B', 'l', ['A.pel', .12, [-.6, .3, .7], .012], .7, .4)] },
-  kim: { m: 'B', s: 'r', T: [() => palm('B', 'r', ['A.pel', .85, [.5, .2, 1], .012], .6, .4), () => palm('B', 'r', ['A.thr', .72, [0, .1, 1], .012], .7, .4)] },
-  arm: { m: 'B', s: 'l', hi: 1, T: [() => [grip('B.l', 'B.har', .65, .8)], () => palm('B', 'l', ['A.car', .35, [0, 0, 1], .012], .7, .4), () => palm('B', 'l', ['A.cal', .40, [0, .2, 1], .012], .7, .4)] },
-  arm_guard: { m: 'A', s: 'l', T: [() => [...post('A', 'l', .6)], () => palm('A', 'l', ['B.thr', .60, [0, 0, 1], .012], .7, .4), () => palm('A', 'l', ['B.car', .40, [0, 0, 1], .012], .7, .4)] },
-  tri: { m: 'A', s: 'l', T: [() => [...post('A', 'l', .6)], () => palm('A', 'l', ['B.thr', .55, [0, 0, 1], .012], .7, .4), () => palm('A', 'l', ['B.pel', .12, [-.6, .2, .8], .012], .7, .4)] },
+  kim_low: { m: 'A', s: 'l', T: [(p, f) => [...post('A', 'l', .7, f.z), pos('A.palm_l', [.46, .02, .36], .3, xz)], (p, f) => palm('A', 'l', ['B.pel', .14, [-.5, .1, 1], .012 + f.z], .8, .4), (p, f) => palm('A', 'l', ['B.hed', .45, [-.6, -.3, .8], .012 + f.z], .6, .15)] },
+  kim_half: { m: 'B', s: 'l', T: [(p, f) => palm('B', 'l', ['A.che', .30, [.1, .1, -1], .012 + f.z], .6, .4), (p, f) => palm('B', 'l', ['A.hed', .45, [-.8, .1, .5], .012 + f.z], .7, .4), (p, f) => palm('B', 'l', ['A.pel', .12, [-.6, .3, .7], .012 + f.z], .7, .4)] },
+  kim: { m: 'B', s: 'r', T: [(p, f) => palm('B', 'r', ['A.pel', .85, [.5, .2, 1], .012 + f.z], .6, .4), (p, f) => palm('B', 'r', ['A.thr', .72, [0, .1, 1], .012 + f.z], .7, .4)] },
+  arm: { m: 'B', s: 'l', hi: 1, tap: 1, T: [(p, f) => [grip('B.l', 'B.har', .65, .8)], (p, f) => palm('B', 'l', ['A.car', .35, [0, 0, 1], .012 + f.z], .7, .4), (p, f) => palm('B', 'l', ['A.cal', .40, [0, .2, 1], .012 + f.z], .7, .4)] },
+  arm_guard: { m: 'A', s: 'l', T: [(p, f) => [...post('A', 'l', .6, f.z)], (p, f) => palm('A', 'l', ['B.thr', .60, [0, 0, 1], .012 + f.z], .7, .4), (p, f) => palm('A', 'l', ['B.car', .40, [0, 0, 1], .012 + f.z], .7, .4)] },
+  tri: { m: 'A', s: 'l', T: [(p, f) => [...post('A', 'l', .6, f.z)], (p, f) => palm('A', 'l', ['B.thr', .55, [0, 0, 1], .012 + f.z], .7, .4), (p, f) => palm('A', 'l', ['B.pel', .12, [-.6, .2, .8], .012 + f.z], .7, .4)] },
 };
 /** este golpe tem lista própria do que nunca solta? */
 export const ownOn = n => !!ON[n];
 /** pegada pelo nome. Batendo no chão ela vem em duas partes: `guard_on` é o que nunca solta (joelhos, pernas dele em volta) e `guard_hr!` só o que muda no golpe */
-export const grips = (name, p, f) => { const z = name.indexOf('~'); if (z > 0) return { G: FREE[name.slice(0, z)].T[+name.slice(z + 1)](p) } /* mão livre na finalização */; const e = name.endsWith('_on') ? name.slice(0, -3) : name.replace(/!$/, ''), on = ON[e] || ON[name.split('_')[0]]; return name.endsWith('_on') ? { G: on } : name.endsWith('!') ? { G: GRIPS[e](p).G.slice(on.length) } : GRIPS[name](p, f); };
+export const grips = (name, p, f) => { const z = name.indexOf('~'); if (z > 0) return { G: FREE[name.slice(0, z)].T[+name.slice(z + 1)](p, f || F0) } /* mão livre na finalização */; const e = name.endsWith('_on') ? name.slice(0, -3) : name.replace(/!$/, ''), on = ON[e] || ON[name.split('_')[0]]; return name.endsWith('_on') ? { G: on } : name.endsWith('!') ? { G: GRIPS[e](p).G.slice(on.length) } : GRIPS[name](p, f); };
 /** a pose inteira, com a mão livre no primeiro lugar dela: é assim que ela é calculada e gravada */
-export const whole = (name, p) => { const g = GRIPS[name](p), h = FREE[name]; return h ? { ...g, G: [...g.G, ...h.T[p > .5 ? h.hi || 0 : 0](p)] } : g; };
+export const whole = (name, p) => { const g = GRIPS[name](p), h = FREE[name]; return h ? { ...g, G: [...g.G, ...h.T[p > .5 ? h.hi || 0 : 0](p, F0)] } : g; };

@@ -12,15 +12,15 @@ const KIND = {
   rnc: { b: .8, s: .9, t: .7, k: .5, ft: .09, cu: [.35, .85] }, hand: { b: 1, s: .9, t: .6, k: .4, ft: .09, cu: [.8, .8] }, hand_mount: { b: 1, s: .9, t: .6, k: .4, ft: .09, cu: [.8, .8] }, guil: { b: .5, s: .7, t: .6, k: .4, ft: 0, cu: [.85, .9] },
 };
 export class Struggle {
-  constructor() { this.seed = 7; this.f = { e: 0, b: 0, s: 0, t: 0, k: 0, br: 0, l: [0, 0, 0], r: [0, 0, 0], h: [1, 0, 0] }; this.reset(); }
+  constructor() { this.seed = 7; this.f = { z: 0, e: 0, b: 0, s: 0, t: 0, k: 0, br: 0, l: [0, 0, 0], r: [0, 0, 0], h: [1, 0, 0] }; this.reset(); }
   /** sorteio próprio: o desenho não pode gastar o sorteio da luta */
   rnd(a = 0, b = 1) { this.seed = (this.seed * 1103515245 + 12345) % 2147483648; return a + (b - a) * this.seed / 2147483648; }
   reset(id = null) {
     this.id = id; this.t = 0; this.p = 0; this.q = 0; this.v = 0; this.on = 0; this.A = { t: 0, u: .3, h: .4, d: .4, z: .25, a: .7 }; this.D = null; this.wt = this.rnd(.2, .6); this.ph = this.rnd(0, 6); this.st = { l: { t: 9, x: 0, z: 0, X: 0, Z: 0 }, r: { t: 9, x: 0, z: 0, X: 0, Z: 0 } }; this.sw = this.rnd(1, 1.8); this.i = 0;
-    const f = this.f; f.e = f.b = f.s = f.t = f.k = f.br = 0; f.l.fill(0); f.r.fill(0); f.h[0] = 1; f.h[1] = f.h[2] = 0;
+    this.tt = 0; const f = this.f; f.z = f.e = f.b = f.s = f.t = f.k = f.br = 0; f.l.fill(0); f.r.fill(0); f.h[0] = 1; f.h[1] = f.h[2] = 0;
   }
-  /** raw: barra de 0 a 1; on: a pegada já chegou e ninguém bateu nem soltou */
-  step(id, raw, on, dt) {
+  /** raw: barra de 0 a 1; on: a pegada já chegou e ninguém bateu nem soltou; fim: acabou, a mão livre vai para onde ela bate */
+  step(id, raw, on, dt, fim) {
     if (id !== this.id) this.reset(id); const f = this.f, K = KIND[id] || KIND.kim, ex = r => 1 - Math.exp(-dt * r); this.t += dt; this.on += ((on ? 1 : 0) - this.on) * ex(on ? 3 : 8); const n = this.on;
     // a barra mexe na maior parte do tempo entre 0 e 60: a curva faz esse pedaço aparecer
     const q = 1 - Math.pow(1 - cl(raw), 1.35), v = dt > 0 ? (q - this.q) / dt : 0; this.q = q; this.v += (Math.max(-1, Math.min(1, v * 4)) - this.v) * ex(3);
@@ -29,7 +29,8 @@ export class Struggle {
       const w = D ? wave(D.t, D.u, D.h, D.d) * n : 0, y = ex(16); f.b += ((D?.b || 0) * w * K.b - f.b) * y; f.s += ((D?.s || 0) * w * K.s - f.s) * y; f.t += ((D?.T || 0) * w * K.t - f.t) * y; f.k += ((D?.k || 0) * w * K.k - f.k) * y; if (D && (D.t += dt) > D.u + D.h + D.d) { this.D = null; this.wt = this.rnd(.25, .8) * (1 - .3 * q); } }
     for (const s of 'lr') { const S = this.st[s], o = f[s], u = S.t < .3 ? sm(S.t / .3) : 1; S.t += dt; o[0] = (S.x + (S.X - S.x) * u) * n; o[2] = (S.z + (S.Z - S.z) * u) * n; o[1] = S.t < .3 && K.ft ? .055 * 4 * u * (1 - u) * n : 0; }
     f.br = Math.sin(this.t * 6.2 + this.ph) * (.6 + .4 * q);
-    /* mão livre: troca de lugar de tempos em tempos; com a barra alta larga o apoio e vai brigar com a pegada */ const N = FREE[id]?.T.length || 0, F = FREE[id]; if (N) { if ((this.sw -= dt) <= 0) { this.sw = this.rnd(1.2, 2.5) * (1 - .25 * q); let j = 1 + Math.floor(this.rnd() * (N - 1)); if (j === this.i) j = j % (N - 1) + 1; if (F.hi) this.i = q < .42 ? 0 : j; else if (this.i) { /* de uma briga para a outra passa pelo primeiro lugar (o apoio): é o caminho por onde o braço cabe */ this.i = 0; this.sw = this.rnd(.5, 1.2); } else this.i = this.last = j === this.last && N > 2 ? j % (N - 1) + 1 : j; } if (F.hi && this.i === 0 && q > .5) { this.i = 1; this.sw = 1.5; } for (let j = 0; j < 3; j++) f.h[j] = j === (n > .15 ? this.i : 0) ? 1 : 0; }
+    /* mão livre: troca de lugar de tempos em tempos; com a barra alta larga o apoio e vai brigar com a pegada */ const N = FREE[id]?.T.length || 0, F = FREE[id]; if (N) { if ((this.sw -= dt) <= 0) { this.sw = this.rnd(1.2, 2.5) * (1 - .25 * q); let j = 1 + Math.floor(this.rnd() * (N - 1)); if (j === this.i) j = j % (N - 1) + 1; if (F.hi) this.i = q < .42 ? 0 : j; else if (this.i) { /* de uma briga para a outra passa pelo primeiro lugar (o apoio): é o caminho por onde o braço cabe */ this.i = 0; this.sw = this.rnd(.5, 1.2); } else this.i = this.last = j === this.last && N > 2 ? j % (N - 1) + 1 : j; } if (F.hi && this.i === 0 && q > .5) { this.i = 1; this.sw = 1.5; } for (let j = 0; j < 3; j++) f.h[j] = j === (fim ? F.tap || 0 : n > .15 ? this.i : 0) ? 1 : 0; }
+    { /* desistiu: a mão chega e bate, três a quatro vezes por segundo, até o juiz parar */ this.tt = fim ? this.tt + dt : 0; const u = this.tt - .3; f.z = u > 0 ? .2 * (.5 - .5 * Math.cos(u * 21)) : 0; }
     /* fechado agora: a barra, mais a onda de quem aperta, menos o arranco de quem escapa */ const r = Math.max(f.b, Math.abs(f.s), Math.abs(f.t)); this.p = cl(q + (.09 * f.e - .07 * r) * n * (q < .97 ? 1 : 0)); return this.p;
   }
   /** o que não é meta: coluna, pescoço, pés e dedos. R 0: papel A (quem domina a posição); att: este é quem ataca */
