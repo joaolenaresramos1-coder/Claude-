@@ -75,7 +75,12 @@ export class Stage {
   /** desenha tudo uma vez num cantinho de 2 x 2 pontos, ainda na tela de carregar: todos os corpos (roupa de luta, roupa de entrada, equipe, árbitro) e a arena inteira vão para a placa de vídeo agora, e não no corte de câmera em que aparecem (era um engasgo de 0,2 a 0,3 s num celular fraco) */
   warm() {
     const r = this.r, vp = r.getViewport(new THREE.Vector4()), c = new THREE.PerspectiveCamera(100, 1, .05, 260), L = [...new Set([...this.views, ...this.walk, this.ref, this.coach, ...Object.values(this.crew)])].filter(Boolean).map(v => v.b.root), was = L.map(o => o.visible); c.position.set(0, 55, .01); c.lookAt(0, 0, 0); c.updateMatrixWorld();
-    for (const o of L) o.visible = true; r.setViewport(0, 0, 2, 2); r.render(this.scene, c); r.setViewport(vp); L.forEach((o, i) => { o.visible = was[i]; });
+    for (const o of L) o.visible = true; r.setViewport(0, 0, 2, 2); r.render(this.scene, c); r.setViewport(vp); L.forEach((o, i) => { o.visible = was[i]; }); this.warmPair();
+  }
+  /** ensaio dos agarrados sem desenhar, uma vez por sessão e ainda na tela de carregar: o navegador só deixa a conta da dupla rápida depois de rodá-la algumas dezenas de vezes, e sem isto o primeiro agarrado da sessão engasgava num celular fraco. Usa bonecos e luta de mentira: nada da luta de verdade é tocado */
+  warmPair() {
+    if (this.wp) return; this.wp = 1; const F = this.F, o = Object.create(F), f = F.f.map(s => Object.assign(Object.create(s), { x: s.x, z: s.z, yaw: s.yaw, act: null })); Object.assign(o, { f, mode: 'grap', pos: 'clinch', top: 0, posT: 0, tr: null, sub: null, G: null, drop: null, res: null }); const v = this.views.map((w, i) => new FighterView(w.b, f[i])), d = new Duo(...v);
+    try { for (const [pos, sub, n] of [['clinch', null, 34], ['guard', null, 14], ['guard', 'arm', 14]]) { o.pos = pos; o.sub = sub && { id: sub, by: 1, p: 40, t: 0 }; for (let i = 0; i < n; i++) { o.posT += 1 / 60; d.step(o, 1 / 60); } } } catch (e) { console.warn('ensaio', e); } d.reset();
   }
   /** entrevista no centro da grade depois do resultado (js/gfx/interview.js): a tela chama ask() e answer() no que este método devolve */
   talk(o = {}) { if (!this.F?.res || this.mode !== 'match') return null; if (this.iv) return this.iv; this.rp = null; this.grabs = null; this.todo = []; this.ph = 'talk'; this.pt = 0; this.vwin = 0; this.slow = this.stop = 0; return this.iv = new Interview(this, o); }
