@@ -84,7 +84,7 @@ Ideias minhas, nada disso foi começado.
 
 **Visual**
 - Peito, costas e barriga com planos maiores e mais limpos: hoje há triângulos pequenos demais.
-- Mãos e pés mais bem formados, principalmente os dedos na luva aberta e a mão em primeira pessoa.
+- Mãos, luvas, tronco, ombro, braço, canela e pés: feito (seções 7b e 7c). Ainda na malha esculpida antiga: coxa e joelho, quadril, cotovelo e antebraço, pescoço.
 - Público com silhuetas e gestos diferentes, celulares acesos, bandeiras. Equipe do córner e cinegrafista junto da grade.
 - Mais diferença entre as arenas e luz de entrada com cara de cada lutador.
 
@@ -193,6 +193,8 @@ Saídas em `tools/lab/saida` (fora do git). As que fazem filme juntam tudo em `r
 | `cansaco.mjs`, `descanso.mjs`, `torcida.mjs` | cansaço que se vê, descanso depois do gongo (seção 5c), torcida comemorando em cada arena e qualidade |
 | `perf.mjs`, `subsim.mjs` | desempenho; equilíbrio da finalização |
 | `finaliza.mjs`, `nocaute.mjs` | finalização: chance por toques por segundo; nocaute em pé e no bote: ninguém decola (seção 5d) |
+| `corpos.mjs saida [poses=guarda,bracos] [zona=tronco\|corpo\|pes\|sola] ...` | corpos do elenco em várias vistas e poses, para ver se os planos estão limpos e se a roupa encaixa (seção 7c) |
+| `maos.mjs saida [modo=folha\|jogo] ...` | mãos e luvas ampliadas: folha por tipo de luva, dedo e lado (`luvas=mma,mao,bandagem,latex,boxe,amador poses=1,.5,.08`), ou dentro da luta (`modo=jogo cenas=guarda,direto,clinch,half:0,rival`); `RAIZ=outra/copia` fotografa outra versão com a mesma régua (seção 7b) |
 | `festa.mjs saida.jpg '{...}'`, `fim3.mjs` | tirinha de pose, caminhada, comemoração, banco ou veredito; três nocautes seguidos medindo pernas e tranco (seção 6e) |
 
 ## 6b. Arenas: como cada lugar é montado
@@ -282,6 +284,35 @@ Banco do intervalo, comemoração, árbitro, veredito, caminhadas e poses da ent
 ## 7. Sobras para limpar
 
 `key()` e `closest`/`cp` em `duo.js`; em `holds.js`, `HUG`, parte de `WAY`, `DROP.k`, `SUB.k`, `LIMP`; `tools/pose/guides.mjs`. (`knee()` de `duo.js` e os golpes em pé de `BLOW` já foram apagados.) Confira o uso antes de apagar: `Solo` ainda usa `KNEELUP`, `GETUP`, `STANCE` e `DOWN`, e `gUp` ainda usa `BLOW`.
+
+## 7b. Mão e luva: como são feitas
+
+A mão inteira e todas as luvas são desenhadas por código em `js/gfx/hands.js` (`handKit`), em anéis de planos grandes, e `gloves()` de `js/gfx/gear.js` escolhe quais peças entram. Não há mais mão nem luva no pacote esculpido (`assets/human.b64.json`): para mudar uma, mexa só em `hands.js` e recarregue.
+
+- **Régua.** Tudo é medido no sistema da própria mão: `t` corre do punho para os dedos, `f` vai para o lado do polegar, `o` sai pelo dorso (`bonesOf(fem).q`). Os dedos seguem as juntas do esqueleto, que não mudaram: nem tamanho, nem lugar, nem nome.
+- **Peças.** `bare` (mão nua, com unha em plano mais claro, e a pele entre polegar e indicador), `mma` (corpo da luva aberta, janela de pele na palma, um anel por dedo, manga do polegar), `pad` (acolchoado: uma placa só, que dobra junto com os dedos e desce pelos lados dos nós), `cuff` (punho com tira), `wrap` (bandagem em voltas), `boxe` (luva grande com polegar separado), `tips` (pontas de dedo que saem da luva).
+- **Fechar a mão.** `rig.fingers(lado, c)` em `js/gfx/pose.js`: 0 aberta, 1 punho. A tabela `CURL` diz quanto cada junta dobra. Ao fechar, o leque dos dedos some, os quatro dobram no mesmo eixo e viram um bloco; o polegar chega por último e cruza por fora do indicador e do médio (direções em `THUMB`, no começo de `hands.js`).
+- **Miolo da junta.** Dentro da luva aberta há um bloco de couro que atravessa a mão e fecha cada lado com uma face lisa (`S8` do lado do polegar, `M8` do lado do mindinho). Ele não dobra com o dedo. A parede de baixo do acolchoado é inclinada para dentro, e a palma e o anel do dedo a atravessam em pontas rasgadas; por isso a face fica por fora deles, com a borda de cima logo abaixo da quina do acolchoado. Mais alta ou mais larga, fura a placa; mais estreita, as pontas voltam. Confira com duas cores bem diferentes, na bancada e na luta: `node tools/lab/maos.mjs pasta/x g=f,m peso=l,p poses=1,.65,.08 c1=#ee2266 c2=#eeeeee vistas=polegar,mindinho,olhos` e o mesmo com `modo=jogo cenas=guarda,bloqueio,rival`.
+- **Pele escondida.** `gloves()` esconde o antebraço que ficaria dentro da luva. Se a pele furar o punho ou abrir um buraco nele, o ponto de corte é ali, um por tipo de luva. Confira no pesado e na mulher, que são os extremos.
+- **Borda do acolchoado.** As duas últimas medidas de cada fileira são a altura da quina e a da borda de baixo. Borda baixa demais vira aba solta atravessando o dedo; alta demais mostra a placa oca. O sulco entre os nós (quarta medida) tem de ficar raso nas duas últimas fileiras: fundo, a borda vira garra branca com a mão meio fechada.
+- **Conferir.** `node tools/lab/maos.mjs saida luvas=mma,mao,bandagem,boxe g=m,f peso=l,p pele=2,8`, depois `modo=jogo` com `cenas=guarda,jab,direto,bloqueio,rival,rival3` e, no chão, `cenas=clinch,montada,embaixo,half:0,side:1` (posição:quem). Olhe sempre a mão pelos olhos do jogador: é a vista mais comum e a que mais engana.
+
+## 7c. Tronco, ombro, braço, canela e pé: como são feitos
+
+São painéis desenhados à mão: cada um é uma face grande de um músculo, com um tom só, igual nos dois lados do corpo. O desenho mora em `tools/sculpt/tronco.mjs`; quem monta é `tools/sculpt/planos.mjs`, que corta essa parte da malha guardada em `assets/`, costura a nova e grava.
+
+- **Mudar um plano.** Mexa em `tronco.mjs` (os pontos em `pts`, as faces em `panels`; a mulher troca só os pontos dela em `if (fem)`), rode `node tools/sculpt/planos.mjs mf` e recarregue o jogo. Pode rodar por cima da malha pronta; só não rode à toa, porque peso de osso e sombra são tirados de novo da malha que está lá e mudam um fio a cada vez.
+- **Ponto por raio.** Um ponto não tem posição fixa: diz de onde sai um raio e onde ele acha a pele (a lista de letras está no começo de `planos.mjs`). No corpo mais forte, mais gordo ou mais magro o mesmo raio acha a pele daquele corpo, então nada escorrega nem vira do avesso.
+- **Trava.** O programa não grava se houver buraco, aresta dobrada, face do avesso em qualquer forma do corpo ou mais de 255 painéis. "faces fora do painel" é só aviso: são dobrinhas que ficam com tom próprio.
+- **Barriga: pele lisa mais relevo.** A malha guarda a barriga lisa de cada forma do corpo, e o relevo dos gomos vem à parte (`m.gomo` / `f.gomo`, altura de cada ponto em `RELEVO`, lugar em `gomos` de `tronco.mjs`). `gomos(sp)` em `js/gfx/human.js` diz quanto dele aparece: cresce com o músculo, some com a gordura (de .15 a .37), é menor na mulher, e os gomos de baixo somem primeiro. Se todo mundo parecer ter a mesma barriga, é essa conta.
+- **Barriga lisa em planos grandes.** Sem relevo, os painéis miúdos dos gomos ainda se liam como grade. Por isso eles se juntam em poucos (`UNE` em `tronco.mjs`, lista `m.une`, `B.PANL` no jogo).
+- **Barriga do gordo.** `queda` empurra a pele logo acima do cós para fora, só na forma gorda.
+- **Peso dividido.** `macio` divide o peso de osso de um ponto com os vizinhos. Está nos pontos entre a escápula e o braço: sem isso o ombro puxava a pele das costas num degrau escuro na guarda.
+- **Painel no jogo.** A lista `m.pan` / `f.pan` diz de que painel é cada triângulo, e `facetNormals` em `js/gfx/human.js` dá a mesma luz a todos os do painel.
+- **Pontos de medida.** `m.med` / `f.med` são pontos da malha de antes que não aparecem: `js/gfx/proxy.js` mede neles o tamanho do corpo para o contato da luta (pegada, pé no chão, corpo contra corpo). Por isso mudar um painel não muda a luta. Se mudar o volume do corpo de verdade, eles têm de ser refeitos: `--de PASTA` com os dois arquivos `human` de antes dos painéis (`git show 2f1bc61:assets/human.json` e `human.b64.json`).
+- **Roupa justa.** Top, camisa de compressão, cotoveleira, joelheira, tornozeleira e caneleira são recortados do corpo por `tight()` em `js/gfx/gear.js`. Face grande é repartida perto da borda (`refine`) para o corte sair liso. Elástico do top e tiras da caneleira são tinta, não peça. Camisa de compressão, regata e top passam por `X.XL`, o corpo com a barriga lisa, para o pano não copiar os gomos; de camisa ou regata a pele por baixo também fica lisa. A borda de trás do top desce em direção à axila: ali a pele acompanha o braço e uma borda reta saltava do corpo com o braço no alto.
+- **Duas pessoas mexendo em `assets/human.b64.json`.** O git não junta esse arquivo. Fique com o que tem os painéis e ponha as peças da outra por cima com `tools/sculpt/troca.mjs`.
+- **Conferir.** `node tools/lab/corpos.mjs saida por=4 poses=guarda,bracos` (também `dobra`, `giro`, `parado`), `zona=pes` ou `zona=corpo`, `roupa=amador|ref|coach|walk`, `fio=1` mostra os triângulos, `RAIZ=/outra/copia` fotografa outra versão na mesma régua. Veja sempre um magro, um gordo, um forte e uma mulher, e depois na luz da luta (`maos.mjs modo=jogo cenas=rival,rival3,clinch,montada`).
 
 ## 8. Cabelos: como criar um corte
 

@@ -71,7 +71,9 @@ python3 -m http.server 8080                                           # joga em 
 | Luta em pé (guarda, passo, soco, chute) | `js/gfx/stand.js`, `contact.js` |
 | Clinch, quedas, chão, finalização | `js/gfx/duo.js`, `bind.js`, `ride.js`, `grips.js` |
 | Nocaute e queda do corpo | `js/gfx/falls.js`, `ragdoll.js` |
-| Corpo, rosto, roupa, luva | `js/gfx/human.js`, `looks.js`, `gear.js`, `tattoo.js`, `tools/sculpt` |
+| Corpo, rosto, roupa | `js/gfx/human.js`, `looks.js`, `gear.js`, `tattoo.js`, `tools/sculpt` |
+| Mãos e luvas | `js/gfx/hands.js`, `fingers()` de `pose.js`; confira com `tools/lab/maos.mjs` (complemento, 7b) |
+| Planos do tronco, braço, canela e pé; mão e luva | `tools/sculpt/tronco.mjs`, `planos.mjs`; `js/gfx/hands.js` (seções 7b e 7c do complemento) |
 | Cabelo (65 cortes, degradê, risco, mechas) | `js/gfx/hair.js`, `tools/sculpt/hair.mjs`, `hairkit.mjs`; guia em `docs/CABELO.md` |
 | Arenas e torcida | `js/gfx/arena.js`, `places.js`, `crowd.js` |
 | Câmera, juiz, entrada, comemoração | `js/gfx/stage.js`, `show.js`, `entrance.js`, `cast.js` (equipe, cinegrafista, bandeira) |
