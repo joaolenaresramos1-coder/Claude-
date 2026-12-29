@@ -50,6 +50,9 @@ python3 -m http.server 8080                                           # joga em 
 | `node tests/ui.mjs tests/roteiros/ligas.js pasta 800 380 1` | a escada de ligas da carreira, do amador de bairro até a Na Grade, com foto (uns minutos) |
 | `node tests/ui.mjs tests/roteiros/aula.js pasta 800 380 1` | a aula jogada no ringue, o treino e o sparring da carreira (troque por `golpes.js` para a aba Golpes e a luta só com o que ele sabe) |
 | `node tests/ui.mjs tests/roteiros/uniao.js pasta 800 380 1` | a carreira no celular depois da revisão: pausa para a aula, toque de luvas à vista, luva grande e caneleira no amador, lona da liga, conta no vermelho (troque por `saves.js pasta 1280 720` para fechar e reabrir no meio de tudo) |
+| `node tests/ui.mjs tests/roteiros/descanso.js pasta 1280 720` | os dois descansam em pé depois do gongo, antes do banco (troque por `torcida.js pasta 800 380 1` para a torcida de longe no celular) |
+| `node tests/textos.mjs 20` | textos da carreira: sobrenome ou notícia repetida, golpe proibido sem aviso, efeito que a tela não mostra |
+| `node tools/lab/nocaute.mjs` | nenhum nocauteado voa, de perto, de longe ou no bote (tem de dar "certo") |
 | `node tests/golpes.mjs 40` | regras dos golpes aprendidos e equilíbrio do novato de cada origem |
 | `node tools/lab/cabelos.mjs` (veja `docs/CABELO.md`) | folha de fotos de todos os cortes, de quatro lados |
 | `node tools/lab/entradas.mjs pasta nome vegas,gym 0.3` | a cerimônia inteira e o pulo em cada batida terminam no estado certo (troque os nomes das arenas) |
@@ -78,7 +81,10 @@ python3 -m http.server 8080                                           # joga em 
 
 ## Por onde continuar
 
-1. Terminar os golpes agarrados em pé que ainda são improvisados (lista e receita no complemento).
-2. Fazer a volta do golpe usar o mesmo caminho da ida, para a mão não raspar na cabeça.
-3. Corrigir as trocas de posição mais feias dos pesos-pesados.
-4. Depois, detalhe visual e conteúdo novo: a lista de ideias está no complemento.
+Já feitos: golpes agarrados em pé, volta do golpe pelo caminho da ida, trocas de posição dos pesos-pesados (o que sobrou de cada um está na seção 3 do complemento).
+
+1. Finalizações: mãos que seguram de verdade e os dois fazendo força (a kimura da meia-guarda fica parada).
+2. Clinch: o braço que contorna a cabeça às vezes dá uma volta larga; alto contra baixo ainda força a pose.
+3. Cansaço ainda discreto quando os dois não param de bater.
+4. Provar num celular de verdade: som, vibração e velocidade nunca foram conferidos fora do navegador de teste.
+5. Depois, conteúdo novo: a lista de ideias está no complemento.
