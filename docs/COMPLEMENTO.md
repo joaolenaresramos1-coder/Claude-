@@ -344,6 +344,15 @@ Mapa curto das seções 9 e 10, para achar rápido.
 | `c.vm` | quanto rendeu o trabalho pago com que a semana começou, por a conta estar no vermelho (zera em `Career.week`) | 0 |
 | `next.lg`, `next.pl`, `f.lg`, `f.rookie` | degrau e lugar da luta marcada; rival gerado para a liga | luta da Na Grade |
 
+**O que a tela diz tem de bater com o que acontece.**
+
+- Golpe que a liga proíbe (`Golpes.veta(c, k)`, a mesma lista `ban` de `LIGAS` que vai para o motor) aparece como "Proibido no amador" na aba Golpes, avisa na janela da aula, sai da conta "Você usa N golpes na luta" e nunca é a aula sugerida. A aula continua liberada.
+- Preço de treinador sempre com a conta da liga e da origem (na escolha inicial, `pc0`; na aba Equipe, `pr`).
+- As telas mostram só o sobrenome. `semXara(w, f, 1)` (rival da base) evita o sobrenome do jogador, o de quem está na mesa e o dos últimos 12 rivais; `SOB` tem sobrenomes só para eles. O cartão da proposta traz o nome inteiro e diz "Revanche" quando os dois já lutaram (`ja()` em `career.js` das telas).
+- Resposta que mexe no olheiro devolve `ol` em `Career.efeito`, aparece como "Olheiro +2" e entra na conta da última luta na aba Liga. A conversa para em 99: quem enche o medidor é a luta.
+- Comentário da torcida (`feed()`): a frase que ainda está no mural não sai de novo, e a aposta segue o estilo do lutador.
+- Na aula de posição ou finalização, a plaquinha pedida fica dourada (`hud.alvo`, classe `al`).
+
 **Regras que a revisão mudou.** Cada golpe tem uma aula por semana; a primeira aula de um golpe bem cru (abaixo de 55) para em 69, para ninguém ver "Afiado!" no primeiro dia. Repetir o treino da mesma modalidade na semana ensina metade e depois um quarto. Mudar de categoria fora da Na Grade deixa o cinturão da liga vago e zera a conta de vitórias. O que a entrevista mostra na tela sai de `Career.efeito`, a mesma conta que `Career.answer` aplica (fãs vezes o peso da liga, fama no teto da liga). Os rivais das ligas ficaram mais fortes (`lv` em `LIGAS`) e o olheiro paga mais por vitória, para a subida ter derrota sem alongar o caminho.
 
 **Conferir.**
@@ -352,6 +361,7 @@ Mapa curto das seções 9 e 10, para achar rápido.
 | --- | --- |
 | `node tests/sim.mjs 30` | elenco sabe tudo e as ordens do córner mudam a luta |
 | `node tests/golpes.mjs 40` | regras de saber golpe e a primeira luta de cada origem |
+| `node tests/textos.mjs 20` | o que o jogador lê: sobrenome repetido entre rivais da base, frase da torcida repetida no mural, pergunta com letra minúscula, frase para o olheiro que não diz quanto somou, golpe proibido contado como usado (`RAIZ=../outra` mede outra cópia) |
 | `node tests/world.mjs 7 carreira` (`academia`, `antiga`; `PREGUICA=1`, `SEMBICO=1`) | 3 anos de carreira: aprende, sobe de liga, dinheiro |
 | `node tests/revisao_carreira.mjs 40 20` | ritmo de afiar golpe e vitórias por liga em 40 carreiras |
 | `node tests/ui.mjs tests/roteiros/carreira_consertos.js pasta 1280 720` (e `800 380 1`, `390 780 1`) | inscrição, demonstração, botões da aula, uma aula por semana, entrevista, cinturão vago, relógio |
